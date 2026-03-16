@@ -1,0 +1,59 @@
+# ─── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── IDE ──────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.settings/
+
+# ─── Frontend (React + Vite) ──────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/.cache/
+frontend/coverage/
+
+# ─── Backend (Spring Boot / Kotlin / Gradle) ──────────────────────────────────
+backend/.gradle/
+backend/build/
+backend/out/
+backend/*.jar
+backend/*.war
+backend/application-local.yml
+backend/src/main/resources/application-secret*.yml
+
+# ─── Terraform ────────────────────────────────────────────────────────────────
+infrastructure/.terraform/
+infrastructure/**/.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfstate.lock.info
+*.tfvars
+!infrastructure/environments/example.tfvars
+.terraform.lock.hcl
+infrastructure/**/crash.log
+
+# ─── Docker ───────────────────────────────────────────────────────────────────
+.docker/
+
+# ─── Secrets & env files ──────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
