@@ -1,10 +1,10 @@
-package com.budget.api
+package com.cashlock.api
 
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 
 @SpringBootTest
-class BudgetApiApplicationTests {
+class CashlockApiApplicationTests {
 
 	@Test
 	fun contextLoads() {
