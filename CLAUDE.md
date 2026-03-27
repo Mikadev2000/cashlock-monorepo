@@ -7,11 +7,12 @@ Cashlock — full-stack expense tracking app. Android companion syncs transactio
 ## Stack
 
 - **Frontend:** React 19, TypeScript, Vite, TanStack Query v5, React Router v7, shadcn/ui, Tailwind CSS, Recharts
-- **Backend:** Spring Boot 3, Kotlin, Spring Security (JWT), Spring Data JPA, Flyway, Spring Kafka
-- **Data:** PostgreSQL 16, Redis 7, Apache Kafka (KRaft mode)
-- **Infra (local):** Docker Compose (Postgres, Redis, Kafka)
-- **Infra (live demo):** Neon (Postgres), Upstash (Redis + Kafka), Render (backend), Vercel (frontend)
-- **Infra (production IaC):** Terraform → AWS (RDS, ElastiCache, MSK, ECS Fargate, S3, CloudFront)
+- **Backend:** Spring Boot 3, Kotlin, Spring Data JPA, Flyway, Spring Security
+- **Auth:** Supabase Auth (JWT) — shared across Android, web, and backend. Backend validates Supabase JWTs via Spring Security filter.
+- **Data:** PostgreSQL 16 (via Supabase), Redis 7
+- **Events / Async:** Postgres triggers (audit log), Supabase Realtime (dashboard push), Spring `@Async` + `ApplicationEventPublisher` (exports and side effects)
+- **Infra (local):** Docker Compose (Postgres, Redis)
+- **Infra (live demo):** Supabase (Postgres + Auth + Realtime, free), Upstash (Redis, free), Render (backend, free), Vercel (frontend, free)
 - **CI/CD:** GitHub Actions
 
 ## Repo Structure
@@ -20,8 +21,7 @@ Cashlock — full-stack expense tracking app. Android companion syncs transactio
 cashlock/
 ├── frontend/          # React + Vite SPA
 ├── backend/           # Spring Boot API (Kotlin, Gradle)
-├── infrastructure/    # Terraform modules + environments
-├── docker-compose.yml # Local dev: Postgres, Redis, Kafka
+├── docker-compose.yml # Local dev: Postgres, Redis
 └── .github/workflows/ # CI/CD pipelines
 ```
 
@@ -46,45 +46,34 @@ npm run lint         # ESLint
 
 ### Docker
 ```
-docker compose up -d       # Start Postgres, Redis, Kafka
+docker compose up -d       # Start Postgres + Redis
 docker compose ps          # Check health
 docker compose logs -f     # Tail all logs
 docker compose down        # Stop (keeps data)
 docker compose down -v     # Stop + delete volumes
 ```
 
-### Terraform (`cd infrastructure`)
-```
-terraform init
-terraform plan -var-file=environments/dev.tfvars
-terraform apply -var-file=environments/dev.tfvars
-```
+## Deployment
 
-## Deployment Environments
+Two tiers — same application code, different connection strings via environment variables.
 
-Three tiers — same application code, different connection strings via environment variables.
-
-| Environment | Postgres | Redis | Kafka | Backend | Frontend |
-|-------------|----------|-------|-------|---------|----------|
-| **Local** | Docker (5432) | Docker (6379) | Docker KRaft (29092) | gradlew bootRun (8080) | Vite dev (5173) |
-| **Live demo** | Neon (free) | Upstash (free) | Upstash Kafka (free) | Render (free) | Vercel (free) |
-| **AWS (IaC)** | RDS | ElastiCache | MSK | ECS Fargate | S3 + CloudFront |
-
-The live demo runs on free tiers. The Terraform in `infrastructure/` provisions the full AWS stack to demonstrate IaC skills — it can be `terraform apply`'d briefly for a demo then torn down.
+| Environment | Postgres + Auth | Redis | Events / Async | Backend | Frontend |
+|-------------|-----------------|-------|----------------|---------|----------|
+| **Local** | Docker Postgres (5432) + Supabase Auth | Docker (6379) | Postgres triggers + Spring @Async | gradlew bootRun (8080) | Vite dev (5173) |
+| **Live demo** | Supabase (free: Postgres + Auth + Realtime) | Upstash (free) | Postgres triggers + Supabase Realtime + Spring @Async | Render (free) | Vercel (free) |
 
 ### Environment Variables
 
 Backend reads these from `application.yml` with env var overrides:
 
 ```
-DATABASE_URL        # jdbc:postgresql://host:5432/cashlock
-REDIS_HOST          # localhost | your-instance.upstash.io
-REDIS_PORT          # 6379 | 6380 (Upstash TLS)
-REDIS_PASSWORD      # empty locally, set for Upstash/ElastiCache
-KAFKA_BOOTSTRAP     # localhost:29092 | your-instance.upstash.io:9092
-KAFKA_USERNAME      # empty locally, set for Upstash
-KAFKA_PASSWORD      # empty locally, set for Upstash
-JWT_SECRET          # signing key for tokens
+DATABASE_URL          # jdbc:postgresql://host:5432/cashlock
+SUPABASE_URL          # https://your-project.supabase.co
+SUPABASE_JWT_SECRET   # Supabase JWT secret (for token validation in Spring Security)
+SUPABASE_ANON_KEY     # Supabase anonymous/public key
+REDIS_HOST            # localhost | your-instance.upstash.io
+REDIS_PORT            # 6379 | 6380 (Upstash TLS)
+REDIS_PASSWORD        # empty locally, set for Upstash
 ```
 
 ## Conventions
@@ -94,8 +83,11 @@ JWT_SECRET          # signing key for tokens
 - Kotlin backend follows Controller → Service → Repository pattern
 - Frontend API layer: Axios client in `src/api/client.ts`, TanStack Query hooks in `src/api/`
 - JWT stored in httpOnly cookies, not localStorage
-- Kafka topic naming: `transaction-events`, `export-requests`
+- Auth handled by Supabase — backend validates Supabase-issued JWTs (not self-managed tokens)
+- Android app uses Supabase Kotlin SDK for auth (shared user pool with web)
 - All transactions carry a `client_uuid` (UUID) for idempotent sync from Android
+- Async side effects (audit log, exports) use Spring `ApplicationEventPublisher` + `@Async` listeners
+- Audit log is also populated by a Postgres trigger on `transactions` (`V2__audit_trigger.sql`)
 
 ## Key Ports (Local Dev)
 
@@ -105,11 +97,10 @@ JWT_SECRET          # signing key for tokens
 | Backend    | 8080  |
 | PostgreSQL | 5432  |
 | Redis      | 6379  |
-| Kafka      | 29092 |
 
 ## Database
 
-PostgreSQL with Flyway. Core tables: `users`, `transactions`, `categories`, `cards`, `budgets`, `audit_log`. Key indexes on `transactions(user_id, date DESC)` and `transactions(client_uuid) UNIQUE`.
+PostgreSQL via Supabase (live) or Docker (local), with Flyway managing migrations. Core tables: `users` (managed by Supabase Auth), `transactions`, `categories`, `cards`, `budgets`, `audit_log`. Key indexes on `transactions(user_id, date DESC)` and `transactions(client_uuid) UNIQUE`. The `users` table references Supabase's `auth.users` table via foreign key. Postgres trigger on `transactions` auto-populates `audit_log`. Supabase Realtime enabled on `transactions` for live dashboard updates.
 
 ## Testing
 
