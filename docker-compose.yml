@@ -23,25 +23,5 @@ services:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
 
-
-  kafka:
-    image: apache/kafka:latest
-    environment:
-      # KRaft mode (no Zookeeper!)
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
-    ports:
-      - '29092:29092'    # External listener for your machine
-    volumes:
-      - kafkadata:/var/lib/kafka/data
-
 volumes:
   pgdata:
-  kafkadata:
