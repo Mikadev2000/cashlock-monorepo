@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cashlock — Architecture Overview</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #181c27;
+      --surface2: #1e2335;
+      --border: #2a2f45;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --accent: #6366f1;
+      --accent2: #22d3ee;
+      --green: #34d399;
+      --orange: #fb923c;
+      --red: #f87171;
+      --yellow: #fbbf24;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 0 0 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1f35 0%, #0f1117 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 48px 40px 40px;
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(99,102,241,0.15);
+      border: 1px solid rgba(99,102,241,0.4);
+      color: #a5b4fc;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+    header h1 { font-size: 2.4rem; font-weight: 700; letter-spacing: -.02em; }
+    header h1 span { color: var(--accent); }
+    header p { color: var(--muted); max-width: 640px; margin-top: 10px; font-size: 1rem; }
+
+    /* ── Layout ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 40px; }
+
+    section { margin-top: 64px; }
+    section > h2 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    section > h2::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    section > .lead { color: var(--muted); margin-bottom: 28px; font-size: .95rem; }
+
+    /* ── Stack table ── */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .stack-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .stack-card .layer { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .stack-card .tech { font-size: .95rem; font-weight: 600; color: var(--text); }
+    .stack-card .provider { font-size: .8rem; color: var(--accent2); margin-top: 4px; }
+
+    /* ── Info box ── */
+    .info-box {
+      background: rgba(99,102,241,0.07);
+      border: 1px solid rgba(99,102,241,0.25);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 28px;
+      font-size: .9rem;
+      color: #c7d2fe;
+    }
+    .info-box strong { color: #a5b4fc; }
+
+    /* ── Diagrams ── */
+    .diagram-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px 24px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+    }
+    .diagram-wrap svg { display: block; margin: 0 auto; }
+
+    /* ── Env compare ── */
+    .env-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 700px) { .env-grid { grid-template-columns: 1fr; } }
+
+    .env-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+    .env-card h3 {
+      font-size: .95rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: var(--green); }
+    .dot-blue  { background: var(--accent2); }
+    .env-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+    .env-row:last-child { border-bottom: none; }
+    .env-row .svc { color: var(--muted); }
+    .env-row .val { color: var(--text); text-align: right; max-width: 58%; word-break: break-all; }
+    .env-row .val code { background: rgba(255,255,255,.06); border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: .82rem; }
+
+    /* ── Step list ── */
+    .steps { display: flex; flex-direction: column; gap: 0; }
+    .step {
+      display: flex;
+      gap: 16px;
+      position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 17px; top: 38px;
+      width: 2px; bottom: 0;
+      background: var(--border);
+    }
+    .step-num {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem; font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+      position: relative; z-index: 1;
+    }
+    .step-body { padding: 6px 0 28px; }
+    .step-body strong { display: block; font-size: .95rem; margin-bottom: 4px; }
+    .step-body p { font-size: .85rem; color: var(--muted); }
+    .step-body code { background: rgba(255,255,255,.07); border-radius: 4px; padding: 1px 5px; font-family: monospace; font-size: .8rem; color: var(--accent2); }
+
+    /* ── Caption ── */
+    .caption { font-size: .8rem; color: var(--muted); margin-top: 10px; text-align: center; }
+
+    /* ── HR ── */
+    hr { border: none; border-top: 1px solid var(--border); margin: 60px 0 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="badge">Developer Onboarding</div>
+    <h1><span>Cashlock</span> — Architecture Overview</h1>
+    <p>Full-stack expense tracking platform. Android companion syncs transactions to a web dashboard backed by cloud infrastructure. This document is a complete guide to how the system fits together.</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── 1. Stack ── -->
+  <section>
+    <h2>Stack at a Glance</h2>
+    <p class="lead">Each layer maps to a free-tier cloud provider for the live demo. Locally everything runs in Docker.</p>
+    <div class="stack-grid">
+      <div class="stack-card">
+        <div class="layer">Frontend</div>
+        <div class="tech">React 19 + TypeScript + Vite</div>
+        <div class="provider">Vercel (live)</div>
+      </div>
+      <div class="stack-card">
+        <div class="layer">Backend API</div>
+        <div class="tech">Spring Boot 4 + Kotlin</div>
+        <div class="provider">Render (live)</div>
+      </div>
+      <div class="stack-card">
+        <div class="layer">Database + Auth</div>
+        <div class="tech">PostgreSQL 16 + Supabase Auth</div>
+        <div class="provider">Supabase (500 MB free)</div>
+      </div>
+      <div class="stack-card">
+        <div class="layer">Cache / Rate Limiting</div>
+        <div class="tech">Redis 7</div>
+        <div class="provider">Upstash (10k cmds/day free)</div>
+      </div>
+      <div class="stack-card">
+        <div class="layer">Real-time Updates</div>
+        <div class="tech">Supabase Realtime (WebSockets)</div>
+        <div class="provider">Supabase (included)</div>
+      </div>
+      <div class="stack-card">
+        <div class="layer">CI/CD</div>
+        <div class="tech">GitHub Actions</div>
+        <div class="provider">GitHub (free for public repos)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2. High-level architecture ── -->
+  <section>
+    <h2>System Architecture</h2>
+    <p class="lead">Three entry points (Web, Android, API clients) all share the same backend and database. Auth is unified through Supabase.</p>
+    <div class="diagram-wrap">
+      <svg width="900" height="380" viewBox="0 0 900 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#4b5563"/>
+          </marker>
+          <marker id="arr-accent" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#6366f1"/>
+          </marker>
+          <marker id="arr-cyan" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#22d3ee"/>
+          </marker>
+        </defs>
+
+        <!-- Clients row -->
+        <!-- Web -->
+        <rect x="30" y="30" width="140" height="70" rx="10" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="100" y="58" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">Web Browser</text>
+        <text x="100" y="76" text-anchor="middle" fill="#8892a4" font-size="11">React + Vite</text>
+        <text x="100" y="92" text-anchor="middle" fill="#6366f1" font-size="10">Vercel</text>
+
+        <!-- Android -->
+        <rect x="200" y="30" width="140" height="70" rx="10" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="270" y="58" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">Android App</text>
+        <text x="270" y="76" text-anchor="middle" fill="#8892a4" font-size="11">Jetpack Compose</text>
+        <text x="270" y="92" text-anchor="middle" fill="#22d3ee" font-size="10">Room local cache</text>
+
+        <!-- Supabase Auth (top right) -->
+        <rect x="680" y="30" width="190" height="70" rx="10" fill="#1e2335" stroke="#34d399" stroke-width="1.5"/>
+        <text x="775" y="55" text-anchor="middle" fill="#34d399" font-size="12" font-weight="600">Supabase Auth</text>
+        <text x="775" y="72" text-anchor="middle" fill="#8892a4" font-size="11">Issues JWT tokens</text>
+        <text x="775" y="88" text-anchor="middle" fill="#8892a4" font-size="11">Shared user pool</text>
+
+        <!-- Arrow: Web → Auth -->
+        <line x1="170" y1="55" x2="676" y2="55" stroke="#34d399" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arr-cyan)"/>
+        <!-- Arrow: Android → Auth -->
+        <line x1="340" y1="65" x2="676" y2="65" stroke="#34d399" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arr-cyan)"/>
+
+        <!-- Spring Boot API -->
+        <rect x="330" y="170" width="240" height="80" rx="10" fill="#1e2335" stroke="#6366f1" stroke-width="2"/>
+        <text x="450" y="200" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">Spring Boot API</text>
+        <text x="450" y="218" text-anchor="middle" fill="#a5b4fc" font-size="11">Kotlin · port 8080</text>
+        <text x="450" y="234" text-anchor="middle" fill="#8892a4" font-size="11">Validates JWT → serves /api/v1/*</text>
+
+        <!-- Arrow: Web → API -->
+        <line x1="100" y1="100" x2="380" y2="170" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arr-accent)"/>
+        <!-- Arrow: Android → API -->
+        <line x1="270" y1="100" x2="420" y2="170" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arr-accent)"/>
+
+        <!-- Arrow: Auth → API (JWT secret) -->
+        <line x1="680" y1="90" x2="575" y2="170" stroke="#34d399" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arr-cyan)"/>
+        <text x="650" y="140" fill="#34d399" font-size="10" text-anchor="middle">JWT secret</text>
+
+        <!-- PostgreSQL -->
+        <rect x="100" y="295" width="160" height="65" rx="10" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="180" y="320" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">PostgreSQL 16</text>
+        <text x="180" y="337" text-anchor="middle" fill="#8892a4" font-size="11">via Supabase</text>
+        <text x="180" y="352" text-anchor="middle" fill="#22d3ee" font-size="10">Flyway migrations</text>
+
+        <!-- Redis -->
+        <rect x="290" y="295" width="160" height="65" rx="10" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="370" y="320" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">Redis 7</text>
+        <text x="370" y="337" text-anchor="middle" fill="#8892a4" font-size="11">via Upstash</text>
+        <text x="370" y="352" text-anchor="middle" fill="#fb923c" font-size="10">Rate limiting cache</text>
+
+        <!-- Supabase Realtime -->
+        <rect x="480" y="295" width="180" height="65" rx="10" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="570" y="320" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">Supabase Realtime</text>
+        <text x="570" y="337" text-anchor="middle" fill="#8892a4" font-size="11">WebSocket push</text>
+        <text x="570" y="352" text-anchor="middle" fill="#fbbf24" font-size="10">Listens to DB changes</text>
+
+        <!-- Arrow: API → Postgres -->
+        <line x1="390" y1="250" x2="230" y2="295" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arr)"/>
+        <!-- Arrow: API → Redis -->
+        <line x1="430" y1="250" x2="390" y2="295" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arr)"/>
+        <!-- Arrow: API → Realtime (trigger) -->
+        <line x1="510" y1="250" x2="550" y2="295" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Arrow: Realtime → Web (push) -->
+        <path d="M 570 295 Q 570 140 170 100" stroke="#fbbf24" stroke-width="1" stroke-dasharray="5 3" fill="none" marker-end="url(#arr-cyan)"/>
+        <text x="430" y="165" fill="#fbbf24" font-size="10">live push</text>
+      </svg>
+    </div>
+    <p class="caption">Dashed lines = auth / push flows. Solid lines = direct API calls.</p>
+  </section>
+
+  <!-- ── 3. Web request flow ── -->
+  <section>
+    <h2>Request Flow — Web App</h2>
+    <p class="lead">Every authenticated request from the browser follows this path. The JWT is the thread that connects every layer.</p>
+
+    <div class="diagram-wrap">
+      <svg width="860" height="110" viewBox="0 0 860 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#6366f1"/>
+          </marker>
+        </defs>
+        <!-- boxes -->
+        <!-- Browser -->
+        <rect x="10" y="25" width="110" height="58" rx="8" fill="#1e2335" stroke="#6366f1" stroke-width="1.5"/>
+        <text x="65" y="50" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Browser</text>
+        <text x="65" y="66" text-anchor="middle" fill="#8892a4" font-size="10">TanStack Query</text>
+        <text x="65" y="79" text-anchor="middle" fill="#a5b4fc" font-size="10">sends JWT cookie</text>
+
+        <!-- Spring -->
+        <rect x="160" y="25" width="130" height="58" rx="8" fill="#1e2335" stroke="#6366f1" stroke-width="1.5"/>
+        <text x="225" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Spring Boot</text>
+        <text x="225" y="64" text-anchor="middle" fill="#8892a4" font-size="10">SupabaseJwtFilter</text>
+        <text x="225" y="78" text-anchor="middle" fill="#8892a4" font-size="10">validates + extracts userId</text>
+
+        <!-- Redis -->
+        <rect x="340" y="25" width="130" height="58" rx="8" fill="#1e2335" stroke="#fb923c" stroke-width="1.5"/>
+        <text x="405" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Redis</text>
+        <text x="405" y="64" text-anchor="middle" fill="#8892a4" font-size="10">rate:userId:minute</text>
+        <text x="405" y="78" text-anchor="middle" fill="#fb923c" font-size="10">429 if &gt; 100 req/min</text>
+
+        <!-- Controller -->
+        <rect x="520" y="25" width="130" height="58" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="585" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Controller</text>
+        <text x="585" y="64" text-anchor="middle" fill="#8892a4" font-size="10">→ Service</text>
+        <text x="585" y="78" text-anchor="middle" fill="#8892a4" font-size="10">→ Repository</text>
+
+        <!-- Postgres -->
+        <rect x="700" y="25" width="140" height="58" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="770" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">PostgreSQL</text>
+        <text x="770" y="64" text-anchor="middle" fill="#8892a4" font-size="10">JPA query</text>
+        <text x="770" y="78" text-anchor="middle" fill="#22d3ee" font-size="10">returns rows</text>
+
+        <!-- Arrows -->
+        <line x1="120" y1="54" x2="158" y2="54" stroke="#6366f1" stroke-width="1.5" marker-end="url(#a2)"/>
+        <line x1="290" y1="54" x2="338" y2="54" stroke="#6366f1" stroke-width="1.5" marker-end="url(#a2)"/>
+        <line x1="470" y1="54" x2="518" y2="54" stroke="#6366f1" stroke-width="1.5" marker-end="url(#a2)"/>
+        <line x1="650" y1="54" x2="698" y2="54" stroke="#6366f1" stroke-width="1.5" marker-end="url(#a2)"/>
+      </svg>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <strong>User logs in via Supabase Auth</strong>
+          <p>The React app calls Supabase's auth SDK. Supabase returns a signed JWT. This token is stored in an <code>httpOnly</code> cookie — never in <code>localStorage</code> (XSS protection).</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <strong>Browser sends request with JWT cookie</strong>
+          <p>TanStack Query calls <code>GET /api/v1/transactions</code>. The browser automatically attaches the cookie. The Axios client in <code>src/api/client.ts</code> sets <code>withCredentials: true</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <strong>SupabaseJwtFilter validates the token</strong>
+          <p>Spring Security runs the <code>SupabaseJwtFilter</code> before any controller code. It reads the JWT secret from <code>SUPABASE_JWT_SECRET</code>, verifies the signature, and extracts the <code>userId</code> (UUID). If invalid → <code>401 Unauthorized</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <strong>Redis rate limit check</strong>
+          <p>Before the controller runs, <code>RateLimitService</code> increments a key <code>rate:userId:minute</code> in Redis. If the user has made more than 100 requests in the current minute → <code>429 Too Many Requests</code>. The counter expires automatically after 2 minutes.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <strong>Controller → Service → Repository → PostgreSQL</strong>
+          <p>The request reaches the controller with a verified <code>userId</code> in the security context. The service passes it to the JPA repository which runs <code>SELECT * FROM transactions WHERE user_id = ? ORDER BY date DESC</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-body">
+          <strong>JSON response returned to browser</strong>
+          <p>Spring serialises the result with Jackson (kotlin-module). TanStack Query caches it. The React component re-renders with the data.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 4. Android flow ── -->
+  <section>
+    <h2>Request Flow — Android App</h2>
+    <p class="lead">Android uses the exact same backend. The key difference is offline-first sync: transactions are written to local Room DB first, then synced to the API.</p>
+
+    <div class="diagram-wrap">
+      <svg width="860" height="110" viewBox="0 0 860 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="a3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#22d3ee"/>
+          </marker>
+        </defs>
+        <rect x="10" y="25" width="120" height="58" rx="8" fill="#1e2335" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="70" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Android App</text>
+        <text x="70" y="64" text-anchor="middle" fill="#8892a4" font-size="10">Jetpack Compose</text>
+        <text x="70" y="78" text-anchor="middle" fill="#22d3ee" font-size="10">Supabase Kotlin SDK</text>
+
+        <rect x="180" y="25" width="120" height="58" rx="8" fill="#1e2335" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="240" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Room DB</text>
+        <text x="240" y="64" text-anchor="middle" fill="#8892a4" font-size="10">Local SQLite</text>
+        <text x="240" y="78" text-anchor="middle" fill="#22d3ee" font-size="10">offline-first write</text>
+
+        <rect x="350" y="25" width="130" height="58" rx="8" fill="#1e2335" stroke="#6366f1" stroke-width="1.5"/>
+        <text x="415" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Spring Boot</text>
+        <text x="415" y="64" text-anchor="middle" fill="#8892a4" font-size="10">POST /api/v1/transactions</text>
+        <text x="415" y="78" text-anchor="middle" fill="#a5b4fc" font-size="10">idempotent (client_uuid)</text>
+
+        <rect x="530" y="25" width="120" height="58" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="590" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">PostgreSQL</text>
+        <text x="590" y="64" text-anchor="middle" fill="#8892a4" font-size="10">INSERT ... ON CONFLICT</text>
+        <text x="590" y="78" text-anchor="middle" fill="#8892a4" font-size="10">DO NOTHING</text>
+
+        <rect x="700" y="25" width="140" height="58" rx="8" fill="#1e2335" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="770" y="49" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Supabase Realtime</text>
+        <text x="770" y="64" text-anchor="middle" fill="#8892a4" font-size="10">DB trigger fires</text>
+        <text x="770" y="78" text-anchor="middle" fill="#fbbf24" font-size="10">pushes to web dashboard</text>
+
+        <line x1="130" y1="54" x2="178" y2="54" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#a3)"/>
+        <line x1="300" y1="54" x2="348" y2="54" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#a3)"/>
+        <line x1="480" y1="54" x2="528" y2="54" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#a3)"/>
+        <line x1="650" y1="54" x2="698" y2="54" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#a3)"/>
+      </svg>
+    </div>
+
+    <div class="info-box">
+      <strong>Idempotent sync via <code>client_uuid</code></strong><br/>
+      Every transaction created on Android has a <code>client_uuid</code> (UUID generated on device). If the sync request is sent twice (e.g. network retry), the <code>UNIQUE</code> constraint on <code>transactions(client_uuid)</code> means the second insert is silently ignored — no duplicates.
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <strong>User adds a transaction offline</strong>
+          <p>Written immediately to Room (local SQLite). The UI updates instantly — no network required. The transaction is marked <code>synced = false</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <strong>Sync worker sends to backend</strong>
+          <p>When connectivity is available, the app posts to <code>POST /api/v1/transactions</code> with a Bearer JWT (obtained from Supabase Kotlin SDK) and the <code>client_uuid</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <strong>Backend saves to PostgreSQL</strong>
+          <p>The same JWT filter validates the token. The transaction is inserted. The Postgres <code>trg_audit_transaction</code> trigger automatically writes to <code>audit_log</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <strong>Web dashboard updates in real time</strong>
+          <p>The DB insert fires the Postgres trigger. Supabase Realtime detects the change and pushes a WebSocket event to any connected web browser. The React dashboard re-renders without a page refresh.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 5. Async events ── -->
+  <section>
+    <h2>Async Side Effects (Spring ApplicationEvents)</h2>
+    <p class="lead">Instead of Kafka, Spring's built-in event system handles background work. The API responds immediately; listeners run in a thread pool after the response is sent.</p>
+
+    <div class="diagram-wrap">
+      <svg width="800" height="120" viewBox="0 0 800 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="a4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#4b5563"/>
+          </marker>
+        </defs>
+
+        <rect x="10" y="30" width="140" height="56" rx="8" fill="#1e2335" stroke="#6366f1" stroke-width="1.5"/>
+        <text x="80" y="54" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">TransactionService</text>
+        <text x="80" y="70" text-anchor="middle" fill="#8892a4" font-size="10">saves transaction</text>
+        <text x="80" y="83" text-anchor="middle" fill="#a5b4fc" font-size="10">publishes event</text>
+
+        <rect x="210" y="30" width="140" height="56" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="280" y="54" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Spring Event Bus</text>
+        <text x="280" y="70" text-anchor="middle" fill="#8892a4" font-size="10">ApplicationEvent</text>
+        <text x="280" y="83" text-anchor="middle" fill="#8892a4" font-size="10">Publisher</text>
+
+        <rect x="410" y="10" width="160" height="44" rx="8" fill="#1e2335" stroke="#34d399" stroke-width="1.5"/>
+        <text x="490" y="30" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">@Async AuditListener</text>
+        <text x="490" y="45" text-anchor="middle" fill="#8892a4" font-size="10">writes to audit_log table</text>
+
+        <rect x="410" y="68" width="160" height="44" rx="8" fill="#1e2335" stroke="#fb923c" stroke-width="1.5"/>
+        <text x="490" y="88" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">@Async ExportListener</text>
+        <text x="490" y="103" text-anchor="middle" fill="#8892a4" font-size="10">generates CSV export</text>
+
+        <rect x="630" y="30" width="140" height="56" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="700" y="54" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Thread Pool</text>
+        <text x="700" y="70" text-anchor="middle" fill="#8892a4" font-size="10">@EnableAsync</text>
+        <text x="700" y="83" text-anchor="middle" fill="#fbbf24" font-size="10">non-blocking</text>
+
+        <line x1="150" y1="58" x2="208" y2="58" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="350" y1="48" x2="408" y2="35" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="350" y1="68" x2="408" y2="85" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="570" y1="35" x2="628" y2="50" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="570" y1="85" x2="628" y2="70" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a4)"/>
+      </svg>
+    </div>
+    <p class="caption">The service returns a 201 response immediately. Listeners run after — the client never waits for them.</p>
+  </section>
+
+  <!-- ── 6. Docker dev ── -->
+  <section>
+    <h2>Local Dev with Docker Desktop</h2>
+    <p class="lead">Docker Desktop runs lightweight containers that simulate the cloud services on your machine. No accounts, no internet needed for the database or cache.</p>
+
+    <div class="info-box">
+      <strong>What Docker Desktop is actually doing:</strong> it runs a tiny Linux VM on your machine (via WSL2 on Windows). Inside that VM, containers run as isolated processes. Each container has its own filesystem and network, but ports are forwarded to your Windows localhost so your apps can connect to them normally.
+    </div>
+
+    <div class="diagram-wrap">
+      <svg width="860" height="280" viewBox="0 0 860 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Your machine -->
+        <rect x="10" y="10" width="840" height="260" rx="14" fill="#0f1117" stroke="#2a2f45" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="30" y="34" fill="#4b5563" font-size="11" font-weight="600">YOUR MACHINE (Windows 11)</text>
+
+        <!-- WSL2 VM -->
+        <rect x="30" y="45" width="500" height="210" rx="10" fill="#181c27" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="50" y="66" fill="#4b5563" font-size="10" font-weight="600">DOCKER DESKTOP (WSL2 Linux VM)</text>
+
+        <!-- Postgres container -->
+        <rect x="50" y="78" width="200" height="80" rx="8" fill="#1e2335" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="150" y="102" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">cashlock-postgres-1</text>
+        <text x="150" y="118" text-anchor="middle" fill="#8892a4" font-size="11">postgres:16-alpine</text>
+        <text x="150" y="133" text-anchor="middle" fill="#8892a4" font-size="10">DB: cashlock / User: cashlockuser</text>
+        <text x="150" y="148" text-anchor="middle" fill="#22d3ee" font-size="10">container:5432 → localhost:5432</text>
+
+        <!-- Redis container -->
+        <rect x="290" y="78" width="200" height="80" rx="8" fill="#1e2335" stroke="#fb923c" stroke-width="1.5"/>
+        <text x="390" y="102" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">cashlock-redis-1</text>
+        <text x="390" y="118" text-anchor="middle" fill="#8892a4" font-size="11">redis:7-alpine</text>
+        <text x="390" y="133" text-anchor="middle" fill="#8892a4" font-size="10">No password (local only)</text>
+        <text x="390" y="148" text-anchor="middle" fill="#fb923c" font-size="10">container:6379 → localhost:6379</text>
+
+        <!-- Volume -->
+        <rect x="50" y="180" width="440" height="58" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="270" y="203" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">pgdata volume</text>
+        <text x="270" y="220" text-anchor="middle" fill="#8892a4" font-size="11">Postgres data persists here between container restarts.</text>
+        <text x="270" y="235" text-anchor="middle" fill="#8892a4" font-size="11">Run <tspan fill="#22d3ee">docker compose down -v</tspan> to wipe it.</text>
+
+        <!-- Spring Boot (outside docker) -->
+        <rect x="560" y="45" width="270" height="210" rx="10" fill="#181c27" stroke="#6366f1" stroke-width="1.5"/>
+        <text x="695" y="66" text-anchor="middle" fill="#4b5563" font-size="10" font-weight="600">RUNNING ON YOUR MACHINE</text>
+
+        <rect x="580" y="78" width="230" height="80" rx="8" fill="#1e2335" stroke="#6366f1" stroke-width="1.5"/>
+        <text x="695" y="102" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Spring Boot (Gradle)</text>
+        <text x="695" y="118" text-anchor="middle" fill="#8892a4" font-size="11">./gradlew bootRun</text>
+        <text x="695" y="133" text-anchor="middle" fill="#8892a4" font-size="10">localhost:8080</text>
+        <text x="695" y="148" text-anchor="middle" fill="#a5b4fc" font-size="10">connects via default application.yml</text>
+
+        <rect x="580" y="178" width="230" height="60" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="695" y="200" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Vite Dev Server</text>
+        <text x="695" y="216" text-anchor="middle" fill="#8892a4" font-size="11">npm run dev — localhost:5173</text>
+        <text x="695" y="230" text-anchor="middle" fill="#8892a4" font-size="10">proxies /api/* → :8080</text>
+
+        <!-- Arrows -->
+        <line x1="560" y1="118" x2="532" y2="118" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4 2"/>
+        <text x="545" y="113" text-anchor="middle" fill="#6366f1" font-size="9">:5432</text>
+        <line x1="560" y1="138" x2="492" y2="138" stroke="#fb923c" stroke-width="1" stroke-dasharray="4 2"/>
+        <text x="528" y="133" text-anchor="middle" fill="#fb923c" font-size="9">:6379</text>
+      </svg>
+    </div>
+
+    <div class="env-grid" style="margin-top:24px">
+      <div class="env-card">
+        <h3><span class="dot dot-green"></span>Local Dev (Docker)</h3>
+        <div class="env-row"><span class="svc">PostgreSQL</span><span class="val"><code>localhost:5432</code></span></div>
+        <div class="env-row"><span class="svc">Redis</span><span class="val"><code>localhost:6379</code></span></div>
+        <div class="env-row"><span class="svc">Redis SSL</span><span class="val"><code>false</code></span></div>
+        <div class="env-row"><span class="svc">Auth</span><span class="val">Supabase cloud (shared)</span></div>
+        <div class="env-row"><span class="svc">.env loaded?</span><span class="val">No — application.yml defaults apply</span></div>
+        <div class="env-row"><span class="svc">Start command</span><span class="val"><code>docker compose up -d</code></span></div>
+      </div>
+      <div class="env-card">
+        <h3><span class="dot dot-blue"></span>Live Demo (Cloud)</h3>
+        <div class="env-row"><span class="svc">PostgreSQL</span><span class="val">Supabase pgBouncer :6543</span></div>
+        <div class="env-row"><span class="svc">Redis</span><span class="val">Upstash :6379 (TLS)</span></div>
+        <div class="env-row"><span class="svc">Redis SSL</span><span class="val"><code>true</code></span></div>
+        <div class="env-row"><span class="svc">Auth</span><span class="val">Supabase cloud (same)</span></div>
+        <div class="env-row"><span class="svc">.env loaded?</span><span class="val">Render env vars override</span></div>
+        <div class="env-row"><span class="svc">Deploy trigger</span><span class="val">Push to <code>main</code> branch</span></div>
+      </div>
+    </div>
+
+    <div class="info-box" style="margin-top:20px">
+      <strong>Why Docker and not just install Postgres locally?</strong><br/>
+      Containers are isolated — you can have Postgres 14, 15, and 16 running simultaneously without conflicts. When you're done, <code>docker compose down</code> stops everything cleanly. No uninstalling, no leftover services. Every developer on the project gets identical versions with a single command.
+    </div>
+  </section>
+
+  <!-- ── 7. Database schema ── -->
+  <section>
+    <h2>Database Schema (Flyway-managed)</h2>
+    <p class="lead">Flyway runs migrations on startup. Tables are never edited manually — only by adding new <code>V3__...</code> files.</p>
+
+    <div class="diagram-wrap">
+      <svg width="820" height="300" viewBox="0 0 820 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- users -->
+        <rect x="10" y="10" width="160" height="100" rx="8" fill="#1e2335" stroke="#34d399" stroke-width="1.5"/>
+        <rect x="10" y="10" width="160" height="28" rx="8" fill="#34d399" fill-opacity=".15"/>
+        <text x="90" y="28" text-anchor="middle" fill="#34d399" font-size="12" font-weight="700">users</text>
+        <text x="22" y="52" fill="#8892a4" font-size="10">id (UUID, PK)</text>
+        <text x="22" y="67" fill="#8892a4" font-size="10">email (VARCHAR)</text>
+        <text x="22" y="82" fill="#8892a4" font-size="10">created_at (TIMESTAMPTZ)</text>
+        <text x="22" y="100" fill="#4b5563" font-size="9" font-style="italic">managed by Supabase Auth</text>
+
+        <!-- categories -->
+        <rect x="10" y="130" width="160" height="100" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <rect x="10" y="130" width="160" height="28" rx="8" fill="#6366f1" fill-opacity=".12"/>
+        <text x="90" y="148" text-anchor="middle" fill="#a5b4fc" font-size="12" font-weight="700">categories</text>
+        <text x="22" y="172" fill="#8892a4" font-size="10">id, user_id (FK), name</text>
+        <text x="22" y="187" fill="#8892a4" font-size="10">icon, colour</text>
+        <text x="22" y="202" fill="#8892a4" font-size="10">is_default (BOOL)</text>
+
+        <!-- cards -->
+        <rect x="10" y="250" width="160" height="40" rx="8" fill="#1e2335" stroke="#2a2f45" stroke-width="1.5"/>
+        <text x="90" y="270" text-anchor="middle" fill="#a5b4fc" font-size="12" font-weight="700">cards</text>
+        <text x="22" y="284" fill="#8892a4" font-size="10">id, user_id (FK), name, last_four</text>
+
+        <!-- transactions (centre) -->
+        <rect x="230" y="80" width="220" height="180" rx="8" fill="#1e2335" stroke="#6366f1" stroke-width="2"/>
+        <rect x="230" y="80" width="220" height="30" rx="8" fill="#6366f1" fill-opacity=".18"/>
+        <text x="340" y="100" text-anchor="middle" fill="#a5b4fc" font-size="13" font-weight="700">transactions</text>
+        <text x="242" y="128" fill="#8892a4" font-size="10">id (UUID, PK)</text>
+        <text x="242" y="143" fill="#8892a4" font-size="10">user_id (FK → users)</text>
+        <text x="242" y="158" fill="#8892a4" font-size="10">amount (DECIMAL 12,2)</text>
+        <text x="242" y="173" fill="#8892a4" font-size="10">category_id (FK, nullable)</text>
+        <text x="242" y="188" fill="#8892a4" font-size="10">card_id (FK, nullable)</text>
+        <text x="242" y="203" fill="#8892a4" font-size="10">date, note, client_uuid</text>
+        <text x="242" y="218" fill="#22d3ee" font-size="10">client_uuid UNIQUE (idempotency)</text>
+        <text x="242" y="233" fill="#8892a4" font-size="10">created_at, updated_at</text>
+
+        <!-- audit_log -->
+        <rect x="520" y="80" width="180" height="140" rx="8" fill="#1e2335" stroke="#fbbf24" stroke-width="1.5"/>
+        <rect x="520" y="80" width="180" height="28" rx="8" fill="#fbbf24" fill-opacity=".1"/>
+        <text x="610" y="99" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">audit_log</text>
+        <text x="532" y="123" fill="#8892a4" font-size="10">id (UUID, PK)</text>
+        <text x="532" y="138" fill="#8892a4" font-size="10">user_id (FK)</text>
+        <text x="532" y="153" fill="#8892a4" font-size="10">entity_type, entity_id</text>
+        <text x="532" y="168" fill="#8892a4" font-size="10">action (INSERT/UPDATE/DELETE)</text>
+        <text x="532" y="183" fill="#8892a4" font-size="10">payload (JSON text)</text>
+        <text x="532" y="198" fill="#8892a4" font-size="10">timestamp</text>
+
+        <!-- Trigger label -->
+        <rect x="520" y="240" width="180" height="40" rx="8" fill="#1e2335" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4 2"/>
+        <text x="610" y="258" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="600">trg_audit_transaction</text>
+        <text x="610" y="273" text-anchor="middle" fill="#8892a4" font-size="10">Postgres trigger (V2)</text>
+
+        <!-- FK arrows -->
+        <defs>
+          <marker id="a5" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L6,3 z" fill="#4b5563"/>
+          </marker>
+        </defs>
+        <line x1="170" y1="55" x2="230" y2="130" stroke="#4b5563" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#a5)"/>
+        <line x1="170" y1="185" x2="230" y2="185" stroke="#4b5563" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#a5)"/>
+        <line x1="170" y1="265" x2="230" y2="210" stroke="#4b5563" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#a5)"/>
+        <line x1="450" y1="170" x2="518" y2="170" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#a5)"/>
+        <line x1="610" y1="220" x2="610" y2="238" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#a5)"/>
+        <text x="460" y="162" fill="#fbbf24" font-size="9">trigger</text>
+      </svg>
+    </div>
+  </section>
+
+  <hr/>
+  <p style="text-align:center; color: #4b5563; font-size:.85rem; margin-top:32px;">
+    Cashlock Architecture — generated 2026-03-28
+  </p>
+
+</div>
+</body>
+</html>
