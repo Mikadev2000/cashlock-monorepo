@@ -9,7 +9,9 @@
       "Bash(python scripts/create_jira_tickets.py)",
       "Bash(pip3 install:*)",
       "Bash(yarn add:*)",
-      "Bash(npx:*)"
+      "Bash(npx:*)",
+      "Bash(gh repo:*)",
+      "Bash(npm install:*)"
     ]
   }
 }

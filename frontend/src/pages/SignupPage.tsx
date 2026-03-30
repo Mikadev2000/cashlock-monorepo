@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import logo from '@/assets/ic_cashlock_logo.png'
 import { Link, Navigate } from 'react-router'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
@@ -44,8 +45,8 @@ export function SignupPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-7 h-7 rounded-md bg-primary" />
-            <span className="font-semibold">Cashlock</span>
+            <img src={logo} alt="" className="h-7 w-auto" />
+            <span className="font-display text-primary font-semibold text-xl leading-none">Cashlock</span>
           </div>
           <CardTitle className="text-2xl">Create an account</CardTitle>
           <CardDescription>Enter your details to get started</CardDescription>

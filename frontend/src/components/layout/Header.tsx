@@ -1,3 +1,4 @@
+import logo from '@/assets/ic_cashlock_logo.png'
 import { useAuth } from '@/context/AuthContext'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -15,10 +16,10 @@ export function Header() {
 
   return (
     <header className="h-14 border-b flex items-center justify-between px-6 shrink-0 bg-background">
-      {/* Logo placeholder */}
+      {/* Logo */}
       <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-md bg-primary" />
-        <span className="font-semibold text-sm">Cashlock</span>
+        <img src={logo} alt="" className="h-7 w-auto" />
+        <span className="font-display text-primary font-semibold text-lg leading-none">Cashlock</span>
       </div>
 
       {/* Profile */}
