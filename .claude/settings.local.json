@@ -7,7 +7,8 @@
       "Bash(git check-ignore:*)",
       "Bash(pip install:*)",
       "Bash(python scripts/create_jira_tickets.py)",
-      "Bash(pip3 install:*)"
+      "Bash(pip3 install:*)",
+      "Bash(yarn add:*)"
     ]
   }
 }
