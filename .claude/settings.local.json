@@ -4,7 +4,10 @@
       "Bash(curl:*)",
       "Bash(unzip:*)",
       "Bash(python3:*)",
-      "Bash(git check-ignore:*)"
+      "Bash(git check-ignore:*)",
+      "Bash(pip install:*)",
+      "Bash(python scripts/create_jira_tickets.py)",
+      "Bash(pip3 install:*)"
     ]
   }
 }

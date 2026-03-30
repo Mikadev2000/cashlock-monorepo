@@ -45,6 +45,9 @@ infrastructure/**/crash.log
 # ─── Docker ───────────────────────────────────────────────────────────────────
 .docker/
 
+# ─── Scripts (may contain credentials) ───────────────────────────────────────
+scripts/
+
 # ─── Secrets & env files ──────────────────────────────────────────────────────
 .env
 .env.*

@@ -12,6 +12,7 @@ spring:
       connection-timeout: 20000
 
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     properties:
