@@ -12,7 +12,12 @@
       "Bash(npx:*)",
       "Bash(gh repo:*)",
       "Bash(npm install:*)",
-      "Bash(find /mnt/c/Users/Charm/Documents/Projects/Cashlock/backend -type f -name *.kt)"
+      "Bash(find /mnt/c/Users/Charm/Documents/Projects/Cashlock/backend -type f -name *.kt)",
+      "Bash(npm list:*)",
+      "Bash(grep -l \"themeQuartz\\\\|Theme\" /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/types/*.d.ts)",
+      "Bash(grep -o floatingFilter[a-zA-Z]*b /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/package/main.cjs.js)",
+      "Bash(grep -o ag-icon-filter[^}]*} /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/package/main.cjs.js)",
+      "Bash(grep -o \"\"filter\"\":[^,}]* /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/package/main.cjs.js)"
     ]
   }
 }

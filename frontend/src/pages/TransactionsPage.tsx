@@ -1,109 +1,146 @@
 import { useMemo } from 'react'
-import { type ColumnDef, getCoreRowModel, useReactTable, type VisibilityState } from '@tanstack/react-table'
-import { format } from 'date-fns'
+import { AgGridReact } from 'ag-grid-react'
+import {
+  AllCommunityModule,
+  ModuleRegistry,
+  themeQuartz,
+  type ColDef,
+} from 'ag-grid-community'
+import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { Card } from '@/components/ui/card'
-import { DataTable } from '@/components/transactions/DataTable'
+import { FloatingFilter } from '@/components/transactions/FloatingFilter'
 import { useTransactions } from '@/api/transactions'
 import { useContainerWidth } from '@/hooks/useContainerWidth'
 import type { Transaction } from '@/types/transaction'
 
-const columns: ColumnDef<Transaction>[] = [
-  {
-    accessorKey: 'date',
-    header: 'Date',
-    cell: ({ getValue }) => format(new Date(getValue<string>()), 'dd MMM yyyy'),
-  },
-  {
-    accessorKey: 'categoryName',
-    header: 'Category',
-    cell: ({ getValue }) => {
-      const v = getValue<string | null>()
-      return v ?? <span className="text-muted-foreground">—</span>
-    },
-  },
-  {
-    accessorKey: 'subcategoryName',
-    header: 'Subcategory',
-    cell: ({ getValue }) => {
-      const v = getValue<string | null>()
-      return v ?? <span className="text-muted-foreground">—</span>
-    },
-  },
-  {
-    accessorKey: 'locationName',
-    header: 'Location',
-    cell: ({ getValue }) => {
-      const v = getValue<string | null>()
-      return v ?? <span className="text-muted-foreground">—</span>
-    },
-  },
-  {
-    accessorKey: 'description',
-    header: 'Description',
-    cell: ({ getValue }) => {
-      const v = getValue<string | null>()
-      return v ?? <span className="text-muted-foreground">—</span>
-    },
-  },
-  {
-    accessorKey: 'amount',
-    header: () => <span className="block text-right">Amount</span>,
-    cell: ({ row }) => {
-      const { amount, currency, type } = row.original
-      const sign = type === 'CREDIT' ? '+' : type === 'DEBIT' ? '-' : ''
-      const formatted = new Intl.NumberFormat('en-GB', {
-        style: 'currency',
-        currency,
-      }).format(amount)
-      return (
-        <span
-          className={cn(
-            'block text-right font-mono tabular-nums',
-            type === 'CREDIT' && 'text-green-600',
-            type === 'DEBIT' && 'text-red-500',
-          )}
-        >
-          {sign}{formatted}
-        </span>
-      )
-    },
-  },
-]
+ModuleRegistry.registerModules([AllCommunityModule])
+
+const agTheme = themeQuartz.withParams({
+  backgroundColor: 'oklch(1 0 0)',
+  foregroundColor: 'oklch(0.12 0.012 142)',
+  borderColor: 'oklch(0.79 0.02 140)',
+  headerBackgroundColor: 'oklch(0.89 0.02 140)',
+  rowHoverColor: 'oklch(0.91 0.04 140)',
+  accentColor: 'oklch(0.43 0.12 142)',
+  chromeBackgroundColor: 'oklch(0.978 0.012 120)',
+  fontFamily: 'Inter Variable, Inter, sans-serif',
+  fontSize: 14,
+  rowHeight: 44,
+  headerHeight: 42,
+})
 
 export function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions()
   const { ref: containerRef, width: containerWidth } = useContainerWidth()
 
-  const columnVisibility = useMemo<VisibilityState>(
-    () => ({
-      subcategoryName: containerWidth >= 700,
-      locationName: containerWidth >= 900,
-      description: containerWidth >= 900,
-    }),
+  const columnDefs = useMemo<ColDef<Transaction>[]>(
+    () => [
+      {
+        field: 'date',
+        headerName: 'Date',
+        filter: 'agDateColumnFilter',
+        sort: 'desc',
+        width: 160,
+        valueFormatter: ({ value }) =>
+          value ? format(parseISO(value as string), 'dd MMM yyyy') : '—',
+        filterParams: {
+          comparator: (filterDate: Date, cellValue: string) => {
+            if (!cellValue) return -1
+            const d = parseISO(cellValue)
+            if (d < filterDate) return -1
+            if (d > filterDate) return 1
+            return 0
+          },
+        },
+      },
+      {
+        field: 'categoryName',
+        headerName: 'Category',
+        filter: 'agTextColumnFilter',
+        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        flex: 1,
+        minWidth: 110,
+      },
+      {
+        field: 'subcategoryName',
+        headerName: 'Subcategory',
+        filter: 'agTextColumnFilter',
+        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        hide: containerWidth < 700,
+        flex: 1,
+        minWidth: 120,
+      },
+      {
+        field: 'locationName',
+        headerName: 'Location',
+        filter: 'agTextColumnFilter',
+        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        hide: containerWidth < 900,
+        flex: 1,
+        minWidth: 110,
+      },
+      {
+        field: 'description',
+        headerName: 'Description',
+        filter: 'agTextColumnFilter',
+        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        hide: containerWidth < 900,
+        flex: 1,
+        minWidth: 120,
+      },
+      {
+        field: 'amount',
+        headerName: 'Amount',
+        filter: 'agNumberColumnFilter',
+        type: 'numericColumn',
+        cellStyle: { textAlign: 'left' },
+        headerClass: 'ag-left-aligned-header',
+        width: 150,
+        cellRenderer: ({ data }: { data: Transaction | undefined }) => {
+          if (!data) return null
+          const formatted = new Intl.NumberFormat('en-GB', {
+            style: 'currency',
+            currency: data.currency,
+          }).format(data.amount)
+          const sign = data.type === 'CREDIT' ? '+' : data.type === 'DEBIT' ? '−' : ''
+          return (
+            <span
+              className={cn(
+                'font-mono tabular-nums',
+                data.type === 'CREDIT' && 'text-green-600',
+                data.type === 'DEBIT' && 'text-red-500',
+              )}
+            >
+              {sign}{formatted}
+            </span>
+          )
+        },
+      },
+    ],
     [containerWidth],
   )
-
-  const table = useReactTable({
-    data: transactions ?? [],
-    columns,
-    state: { columnVisibility },
-    getCoreRowModel: getCoreRowModel(),
-  })
 
   return (
     <div ref={containerRef} className="max-w-5xl mx-auto w-full">
       <h1 className="text-2xl font-semibold mb-6">Transactions</h1>
-
-      {isLoading ? (
-        <Card className="p-8 text-center text-muted-foreground text-sm">
-          Loading transactions…
-        </Card>
-      ) : (
-        <Card className="overflow-hidden">
-          <DataTable table={table} />
-        </Card>
-      )}
+      <div className="rounded-lg overflow-hidden border border-border">
+        <AgGridReact
+          rowData={transactions ?? []}
+          columnDefs={columnDefs}
+          theme={agTheme}
+          domLayout="autoHeight"
+          loading={isLoading}
+          defaultColDef={{
+            sortable: true,
+            resizable: true,
+            filter: true,
+            floatingFilter: true,
+            floatingFilterComponent: FloatingFilter,
+            suppressFloatingFilterButton: true,
+            suppressHeaderFilterButton: true,
+          }}
+        />
+      </div>
     </div>
   )
 }
