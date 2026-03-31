@@ -11,7 +11,8 @@
       "Bash(yarn add:*)",
       "Bash(npx:*)",
       "Bash(gh repo:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(find /mnt/c/Users/Charm/Documents/Projects/Cashlock/backend -type f -name *.kt)"
     ]
   }
 }

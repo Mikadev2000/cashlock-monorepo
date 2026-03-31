@@ -22,14 +22,33 @@ class Transaction(
     @Column(name = "category_id")
     val categoryId: UUID?,
 
+    @Column(name = "subcategory_id")
+    val subcategoryId: UUID?,
+
     @Column(name = "card_id")
     val cardId: UUID?,
+
+    @Column(name = "to_card_id")
+    val toCardId: UUID?,
+
+    @Column(name = "brand_id")
+    val brandId: UUID?,
+
+    @Column(name = "location_id")
+    val locationId: UUID?,
 
     @Column(name = "date", nullable = false)
     val date: LocalDate,
 
-    @Column(name = "note")
-    val note: String?,
+    @Column(name = "description")
+    val description: String?,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type")
+    val type: TransactionType?,
+
+    @Column(name = "currency", nullable = false)
+    val currency: String = "GBP",
 
     @Column(name = "client_uuid", unique = true)
     val clientUuid: UUID?,
