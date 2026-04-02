@@ -15,14 +15,15 @@
     height: 100%;
     border-radius: var(--cl-size-radius-3);
     padding: 0 var(--cl-size-space-2);
-    font-size: 11px;
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-regular);
     cursor: pointer;
     transition: background-color 0.1s ease, color 0.1s ease;
-    background-color: var(--cl-colour-base-black-a3);
-    color: var(--cl-colour-text-disabled);
+    background-color: var(--cl-colour-background-secondary);
+    color: var(--cl-colour-text-muted);
 
     &:hover {
-      background-color: var(--cl-colour-base-black-a4);
+      background-color: var(--cl-colour-surface-secondary);
       color: var(--cl-colour-text-muted);
     }
 
