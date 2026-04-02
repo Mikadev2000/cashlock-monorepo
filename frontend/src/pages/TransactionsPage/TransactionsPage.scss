@@ -22,6 +22,14 @@
       --ag-row-border: 1px solid var(--cl-colour-border-light);
     }
 
+    .ag-header-cell.ag-floating-filter {
+      padding-inline: 4px;
+    }
+
+    .ag-floating-filter-body {
+      padding-inline: 0;
+    }
+
     .ag-header-cell-text {
       font-weight: var(--cl-font-weight-bold);
     }
