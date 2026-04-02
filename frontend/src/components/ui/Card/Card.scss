@@ -1,0 +1,67 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-size-space-4);
+  overflow: hidden;
+  border-radius: var(--cl-size-radius-5);
+  background-color: var(--cl-colour-panel);
+  padding: var(--cl-size-space-4) 0;
+  font-size: var(--cl-size-font-14);
+  color: var(--cl-colour-text);
+  box-shadow: 0 0 0 1px var(--cl-colour-border-light);
+
+  &--sm {
+    gap: var(--cl-size-space-3);
+    padding: var(--cl-size-space-3) 0;
+
+    .card__header { padding: 0 var(--cl-size-space-3); }
+    .card__content { padding: 0 var(--cl-size-space-3); }
+    .card__footer { padding: var(--cl-size-space-3); }
+    .card__title { font-size: var(--cl-size-font-14); }
+  }
+
+  &__header {
+    display: grid;
+    gap: var(--cl-size-space-1);
+    padding: 0 var(--cl-size-space-4);
+    border-radius: var(--cl-size-radius-5) var(--cl-size-radius-5) 0 0;
+
+    // Two-column layout when an action slot is present
+    &:has([data-slot="card-action"]) {
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto;
+    }
+  }
+
+  &__title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: var(--cl-size-font-16);
+    font-weight: var(--cl-font-weight-semi);
+    line-height: var(--cl-size-line-height-sm);
+  }
+
+  &__description {
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__action {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    justify-self: end;
+  }
+
+  &__content {
+    padding: 0 var(--cl-size-space-4);
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    border-radius: 0 0 var(--cl-size-radius-5) var(--cl-size-radius-5);
+    border-top: 1px solid var(--cl-colour-border-muted);
+    background-color: var(--cl-colour-surface-secondary);
+    padding: var(--cl-size-space-4);
+  }
+}

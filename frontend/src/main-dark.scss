@@ -402,6 +402,16 @@
   --cl-size-z-index-modal: 800;
   --cl-size-z-index-popout: 900;
   --cl-size-z-index-notification: 1000;
+
+  /* Sidebar Semantic Tokens */
+  --cl-sidebar-bg: var(--cl-colour-base-gray-2);
+  --cl-sidebar-text: var(--cl-colour-text);
+  --cl-sidebar-text-muted: var(--cl-colour-text-muted);
+  --cl-sidebar-primary-bg: var(--cl-colour-base-gray-12);
+  --cl-sidebar-primary-text: var(--cl-colour-base-gray-1);
+  --cl-sidebar-accent-bg: var(--cl-colour-surface-secondary);
+  --cl-sidebar-accent-text: var(--cl-colour-text);
+  --cl-sidebar-border: var(--cl-colour-border-muted);
 }
 
 /* Global Focus Styles */

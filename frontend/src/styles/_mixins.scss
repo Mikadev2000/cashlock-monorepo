@@ -1,0 +1,58 @@
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin flex-row($gap: 0) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  @if $gap != 0 { gap: $gap; }
+}
+
+@mixin flex-col($gap: 0) {
+  display: flex;
+  flex-direction: column;
+  @if $gap != 0 { gap: $gap; }
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin focus-ring {
+  outline: 2px solid var(--cl-accent-focus);
+  outline-offset: 2px;
+}
+
+@mixin sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Breakpoints using the design token values
+@mixin breakpoint-up($bp) {
+  @if $bp == xs  { @media (min-width: 640px)  { @content; } }
+  @else if $bp == sm  { @media (min-width: 960px)  { @content; } }
+  @else if $bp == md  { @media (min-width: 1240px) { @content; } }
+  @else if $bp == lg  { @media (min-width: 1440px) { @content; } }
+  @else if $bp == xl  { @media (min-width: 1920px) { @content; } }
+}
+
+@mixin breakpoint-down($bp) {
+  @if $bp == xs  { @media (max-width: 639px)  { @content; } }
+  @else if $bp == sm  { @media (max-width: 959px)  { @content; } }
+  @else if $bp == md  { @media (max-width: 1239px) { @content; } }
+  @else if $bp == lg  { @media (max-width: 1439px) { @content; } }
+  @else if $bp == xl  { @media (max-width: 1919px) { @content; } }
+}

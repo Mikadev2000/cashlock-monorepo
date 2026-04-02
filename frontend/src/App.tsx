@@ -1,10 +1,10 @@
 import { Routes, Route } from 'react-router'
-import { AppLayout } from '@/components/layout/AppLayout'
-import { ProtectedRoute } from '@/components/ProtectedRoute'
-import { LoginPage } from '@/pages/LoginPage'
-import { SignupPage } from '@/pages/SignupPage'
-import { DashboardPage } from '@/pages/DashboardPage'
-import { TransactionsPage } from '@/pages/TransactionsPage'
+import { AppLayout } from '@/components/layout/AppLayout/AppLayout'
+import { ProtectedRoute } from '@/components/ProtectedRoute/ProtectedRoute'
+import { LoginPage } from '@/pages/LoginPage/LoginPage'
+import { SignupPage } from '@/pages/SignupPage/SignupPage'
+import { DashboardPage } from '@/pages/DashboardPage/DashboardPage'
+import { TransactionsPage } from '@/pages/TransactionsPage/TransactionsPage'
 
 export default function App() {
   return (

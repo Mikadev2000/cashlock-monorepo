@@ -1,0 +1,26 @@
+.transactions-page {
+  max-width: 64rem;
+  margin: 0 auto;
+  width: 100%;
+
+  &__title {
+    font-size: var(--cl-size-font-24);
+    font-weight: var(--cl-font-weight-bold);
+    color: var(--cl-colour-text);
+    margin-bottom: var(--cl-size-space-5);
+  }
+
+  &__grid {
+    border-radius: var(--cl-size-radius-4);
+    overflow: hidden;
+    border: 1px solid var(--cl-colour-border-muted);
+  }
+
+  &__amount {
+    font-family: 'InterVariable', 'Inter', monospace;
+    font-variant-numeric: tabular-nums;
+
+    &--credit { color: var(--cl-colour-success-text); }
+    &--debit  { color: var(--cl-colour-error-text); }
+  }
+}

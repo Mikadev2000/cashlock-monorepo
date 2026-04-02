@@ -17,7 +17,11 @@
       "Bash(grep -l \"themeQuartz\\\\|Theme\" /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/types/*.d.ts)",
       "Bash(grep -o floatingFilter[a-zA-Z]*b /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/package/main.cjs.js)",
       "Bash(grep -o ag-icon-filter[^}]*} /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/package/main.cjs.js)",
-      "Bash(grep -o \"\"filter\"\":[^,}]* /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/package/main.cjs.js)"
+      "Bash(grep -o \"\"filter\"\":[^,}]* /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/node_modules/ag-grid-community/dist/package/main.cjs.js)",
+      "Bash(yarn remove:*)",
+      "Bash(yarn tsc:*)",
+      "Bash(yarn build:*)",
+      "Bash(grep -E \"\\\\.\\(tsx|ts|jsx|js\\)$\")"
     ]
   }
 }
