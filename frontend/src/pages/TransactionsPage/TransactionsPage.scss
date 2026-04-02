@@ -6,14 +6,29 @@
   &__title {
     font-size: var(--cl-size-font-24);
     font-weight: var(--cl-font-weight-bold);
-    color: var(--cl-colour-text);
     margin-bottom: var(--cl-size-space-5);
   }
 
   &__grid {
-    border-radius: var(--cl-size-radius-4);
-    overflow: hidden;
-    border: 1px solid var(--cl-colour-border-muted);
+    &.card {
+      border-radius: var(--cl-size-radius-4);
+      padding: var(--cl-size-space-3);
+      box-shadow: none;
+      border: 1px solid var(--cl-colour-border-light);
+    }
+
+    .ag-root-wrapper {
+      border: none;
+      --ag-row-border: 1px solid var(--cl-colour-border-light);
+    }
+
+    .ag-header-cell-text {
+      font-weight: var(--cl-font-weight-bold);
+    }
+
+    .ag-cell {
+      font-weight: var(--cl-font-weight-semi);
+    }
   }
 
   &__amount {

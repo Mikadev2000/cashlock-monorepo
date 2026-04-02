@@ -8,6 +8,7 @@ import {
 } from 'ag-grid-community'
 import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
+import { Card } from '@/components/ui/Card/Card'
 import { FloatingFilter } from '@/components/transactions/FloatingFilter/FloatingFilter'
 import { useTransactions } from '@/api/transactions'
 import { useContainerWidth } from '@/hooks/useContainerWidth'
@@ -18,14 +19,15 @@ ModuleRegistry.registerModules([AllCommunityModule])
 
 const agTheme = themeQuartz.withParams({
   backgroundColor: 'oklch(1 0 0)',
-  foregroundColor: 'oklch(0.12 0.012 142)',
-  borderColor: 'oklch(0.79 0.02 140)',
-  headerBackgroundColor: 'oklch(0.89 0.02 140)',
+  foregroundColor: '#1c1c1c',
+  headerTextColor: '#4e4e4e',
+  borderColor: 'rgba(0, 0, 0, 0.3)',
+  headerBackgroundColor: 'oklch(1 0 0)',
   rowHoverColor: 'oklch(0.91 0.04 140)',
   accentColor: 'oklch(0.43 0.12 142)',
-  chromeBackgroundColor: 'oklch(0.978 0.012 120)',
+  chromeBackgroundColor: 'oklch(1 0 0)',
   fontFamily: 'Inter Variable, Inter, sans-serif',
-  fontSize: 14,
+  fontSize: 12,
   rowHeight: 44,
   headerHeight: 42,
 })
@@ -122,7 +124,7 @@ export function TransactionsPage() {
   return (
     <div ref={containerRef} className="transactions-page">
       <h1 className="transactions-page__title">Transactions</h1>
-      <div className="transactions-page__grid">
+      <Card className="transactions-page__grid">
         <AgGridReact
           rowData={transactions ?? []}
           columnDefs={columnDefs}
@@ -139,7 +141,7 @@ export function TransactionsPage() {
             suppressHeaderFilterButton: true,
           }}
         />
-      </div>
+      </Card>
     </div>
   )
 }
