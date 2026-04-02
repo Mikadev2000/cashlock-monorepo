@@ -22,7 +22,7 @@
   }
 
   &__title {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--cl-font-family);
     font-weight: var(--cl-font-weight-bold);
     font-size: var(--cl-size-font-18);
     color: var(--cl-accent-fill);

@@ -15,7 +15,7 @@ html {
 }
 
 body {
-  font-family: 'InterVariable', 'Inter', sans-serif;
+  font-family: var(--cl-font-family);
   font-size: var(--cl-size-font-14);
   line-height: var(--cl-size-line-height-xl);
   color: var(--cl-colour-text);
