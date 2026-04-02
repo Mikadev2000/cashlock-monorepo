@@ -1,0 +1,66 @@
+// Keyframe definitions
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@keyframes zoom-in {
+  from { transform: scale(0.95); }
+  to   { transform: scale(1); }
+}
+
+@keyframes zoom-out {
+  from { transform: scale(1); }
+  to   { transform: scale(0.95); }
+}
+
+@keyframes slide-in-from-top {
+  from { transform: translateY(-4px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+@keyframes slide-in-from-bottom {
+  from { transform: translateY(4px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+
+@keyframes slide-in-from-left {
+  from { transform: translateX(-4px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+@keyframes slide-in-from-right {
+  from { transform: translateX(4px); opacity: 0; }
+  to   { transform: translateX(0);   opacity: 1; }
+}
+
+// Composable animation helpers used by popup components.
+// Usage: add .animate-in + a direction class on open,
+//        add .animate-out + a direction class on close.
+.animate-in {
+  animation-duration: 150ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+
+  &.fade-in     { animation-name: fade-in; }
+  &.zoom-in-95  { animation-name: zoom-in; }
+
+  &.slide-in-from-top    { animation-name: slide-in-from-top; }
+  &.slide-in-from-bottom { animation-name: slide-in-from-bottom; }
+  &.slide-in-from-left   { animation-name: slide-in-from-left; }
+  &.slide-in-from-right  { animation-name: slide-in-from-right; }
+}
+
+.animate-out {
+  animation-duration: 100ms;
+  animation-timing-function: ease-in;
+  animation-fill-mode: both;
+
+  &.fade-out    { animation-name: fade-out; }
+  &.zoom-out-95 { animation-name: zoom-out; }
+}

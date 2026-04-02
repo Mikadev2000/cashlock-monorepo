@@ -1,0 +1,76 @@
+@use '@/styles/mixins' as *;
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--cl-colour-background);
+  padding: 0 var(--cl-size-space-4);
+
+  &__card {
+    width: 100%;
+    max-width: 24rem;
+  }
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    margin-bottom: var(--cl-size-space-2);
+  }
+
+  &__logo {
+    height: 1.75rem;
+    width: auto;
+  }
+
+  &__brand-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: var(--cl-font-weight-bold);
+    font-size: var(--cl-size-font-20);
+    color: var(--cl-accent-fill);
+    line-height: 1;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-size-space-4);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-size-space-2);
+  }
+
+  &__label {
+    font-size: var(--cl-size-font-14);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text);
+  }
+
+  &__error {
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-error-text);
+  }
+
+  &__footer-text {
+    text-align: center;
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+
+    a {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      color: var(--cl-colour-text-muted);
+
+      &:hover { color: var(--cl-colour-text); }
+    }
+  }
+
+  &__submit {
+    width: 100%;
+  }
+}

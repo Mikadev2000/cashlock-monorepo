@@ -1,3 +1,17 @@
+// SCSS partials — @use must come first
+@use 'styles/reset';
+@use 'styles/animations';
+@use 'styles/mixins' as *;
+
+// Fonts
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource/cormorant-garamond/600.css';
+
+// Dark mode tokens
+@import 'main-dark';
+
+// ─── Design Tokens ────────────────────────────────────────────────────────────
+
 :root,
 [data-mode="light"] {
   color-scheme: light;
@@ -388,6 +402,16 @@
   --cl-size-z-index-modal: 800;
   --cl-size-z-index-popout: 900;
   --cl-size-z-index-notification: 1000;
+
+  /* Sidebar Semantic Tokens */
+  --cl-sidebar-bg: var(--cl-colour-background);
+  --cl-sidebar-text: var(--cl-colour-text);
+  --cl-sidebar-text-muted: var(--cl-colour-text-muted);
+  --cl-sidebar-primary-bg: var(--cl-accent-fill);
+  --cl-sidebar-primary-text: var(--cl-colour-base-white);
+  --cl-sidebar-accent-bg: var(--cl-colour-surface-secondary);
+  --cl-sidebar-accent-text: var(--cl-colour-text);
+  --cl-sidebar-border: var(--cl-colour-border-muted);
 }
 
 /* Global Focus Styles */

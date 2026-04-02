@@ -1,0 +1,73 @@
+@use '@/styles/mixins' as *;
+
+.header {
+  height: 3.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--cl-size-space-5);
+  background-color: var(--cl-colour-background);
+  border-bottom: 1px solid var(--cl-colour-border-muted);
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+  }
+
+  &__logo {
+    height: 1.75rem;
+    width: auto;
+  }
+
+  &__title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: var(--cl-font-weight-bold);
+    font-size: var(--cl-size-font-18);
+    color: var(--cl-accent-fill);
+    line-height: 1;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+  }
+
+  &__theme-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--cl-size-radius-3);
+    color: var(--cl-colour-icon);
+    outline: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  &__avatar-trigger {
+    border-radius: 50%;
+    outline: none;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}

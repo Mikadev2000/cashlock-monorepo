@@ -6,7 +6,7 @@ Cashlock — full-stack expense tracking app. Android companion syncs transactio
 
 ## Stack
 
-- **Frontend:** React 19, TypeScript, Vite, TanStack Query v5, React Router v7, shadcn/ui, Tailwind CSS, Recharts
+- **Frontend:** React 19, TypeScript, Vite, TanStack Query v5, React Router v7, Base UI (headless primitives), custom SCSS + BEM + CSS design tokens (`--cl-*`), Recharts
 - **Backend:** Spring Boot 3, Kotlin, Spring Data JPA, Flyway, Spring Security
 - **Auth:** Supabase Auth (JWT) — shared across Android, web, and backend. Backend validates Supabase JWTs via Spring Security filter.
 - **Data:** PostgreSQL 16 (via Supabase), Redis 7
@@ -82,6 +82,8 @@ REDIS_PASSWORD        # empty locally, set for Upstash
 - Flyway migrations: `V1__description.sql`, `V2__description.sql` — never edit a committed migration
 - Kotlin backend follows Controller → Service → Repository pattern
 - Frontend API layer: Axios client in `src/api/client.ts`, TanStack Query hooks in `src/api/`
+- UI components live in `src/components/ui/` — custom-built on `@base-ui/react` headless primitives, styled with SCSS using BEM naming and `--cl-*` design tokens (not shadcn/Tailwind)
+- Design tokens defined in `src/main.scss` (light) and `src/main-dark.scss` (dark, applied via `[data-mode="dark"]` on `<html>`); theme toggled via `ThemeContext`
 - JWT stored in httpOnly cookies, not localStorage
 - Auth handled by Supabase — backend validates Supabase-issued JWTs (not self-managed tokens)
 - Android app uses Supabase Kotlin SDK for auth (shared user pool with web)

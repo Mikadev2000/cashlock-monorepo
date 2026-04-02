@@ -1,0 +1,50 @@
+.tooltip {
+  &__content {
+    z-index: var(--cl-size-z-index-popout);
+    display: inline-flex;
+    width: fit-content;
+    max-width: 20rem;
+    align-items: center;
+    gap: 6px;
+    border-radius: var(--cl-size-radius-3);
+    background-color: var(--cl-colour-text);
+    padding: 6px var(--cl-size-space-3);
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-background);
+    transform-origin: var(--transform-origin);
+
+    &[data-state="delayed-open"],
+    &[data-open] {
+      animation: fade-in 100ms ease-out, zoom-in 100ms ease-out;
+      animation-fill-mode: both;
+    }
+
+    &[data-closed] {
+      animation: fade-out 80ms ease-in, zoom-out 80ms ease-in;
+      animation-fill-mode: both;
+    }
+  }
+
+  &__arrow {
+    z-index: var(--cl-size-z-index-popout);
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    background-color: var(--cl-colour-text);
+    fill: var(--cl-colour-text);
+    transform: translateY(calc(-50% - 2px)) rotate(45deg);
+
+    [data-side="bottom"] & { top: 0.25rem; }
+    [data-side="top"] & { bottom: -0.625rem; }
+    [data-side="left"] & {
+      top: 50%;
+      right: -0.25rem;
+      transform: translateY(-50%) rotate(45deg);
+    }
+    [data-side="right"] & {
+      top: 50%;
+      left: -0.25rem;
+      transform: translateY(-50%) rotate(45deg);
+    }
+  }
+}

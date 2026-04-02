@@ -1,0 +1,94 @@
+.sidebar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--cl-sidebar-bg);
+  border-right: 1px solid var(--cl-sidebar-border);
+  width: 14rem;
+  transition: width 300ms ease-in-out, filter 300ms ease-in-out;
+
+  &:not(&--collapsed) {
+    filter: var(--cl-shadow-filter-medium);
+  }
+
+  &--collapsed {
+    width: 3.5rem;
+  }
+
+  &__nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-size-space-1);
+    padding: var(--cl-size-space-2);
+    flex: 1;
+    overflow: hidden;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-3);
+    padding: var(--cl-size-space-2) var(--cl-size-space-3);
+    border-radius: var(--cl-size-radius-3);
+    font-size: var(--cl-size-font-14);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-sidebar-text);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+
+    &:hover {
+      background-color: var(--cl-sidebar-accent-bg);
+      color: var(--cl-sidebar-accent-text);
+    }
+
+    &--active {
+      background-color: var(--cl-sidebar-primary-bg);
+      color: var(--cl-sidebar-primary-text);
+
+      &:hover {
+        background-color: var(--cl-sidebar-primary-bg);
+        color: var(--cl-sidebar-primary-text);
+      }
+    }
+
+    &--collapsed {
+      justify-content: center;
+      padding: var(--cl-size-space-2);
+    }
+
+    svg {
+      flex-shrink: 0;
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  &__footer {
+    padding: var(--cl-size-space-2);
+    border-top: 1px solid var(--cl-sidebar-border);
+    overflow: hidden;
+  }
+
+  &__toggle {
+    width: 100%;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--cl-size-radius-3);
+    color: var(--cl-sidebar-text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background-color: var(--cl-sidebar-accent-bg);
+      color: var(--cl-sidebar-accent-text);
+    }
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
