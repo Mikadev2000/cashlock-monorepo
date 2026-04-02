@@ -3,10 +3,6 @@
 @use 'styles/animations';
 @use 'styles/mixins' as *;
 
-// Fonts
-@import '@fontsource-variable/inter/index.css';
-@import '@fontsource/cormorant-garamond/600.css';
-
 // Dark mode tokens
 @import 'main-dark';
 
@@ -323,6 +319,10 @@
 
   /* Chart Stacked Area */
   --cl-colour-chart-stacked-area-04: #ffeef0;
+
+  /* Typography & Font Family */
+  --cl-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Ubuntu', 'Helvetica Neue', sans-serif;
 
   /* Typography & Weight */
   --cl-font-weight-regular: 400;
