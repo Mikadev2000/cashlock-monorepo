@@ -55,14 +55,18 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.06);
     overflow: hidden;
     animation-duration: 120ms;
+    padding: var(--cl-size-space-2) 0;
   }
 
   &__search {
     display: flex;
     align-items: center;
     gap: var(--cl-size-space-2);
-    padding: var(--cl-size-space-2) var(--cl-size-space-3);
-    border-bottom: 1px solid var(--cl-colour-border-muted);
+    margin: 0 var(--cl-size-space-3) var(--cl-size-space-2);
+    padding: var(--cl-size-space-2);
+    border-radius: var(--cl-size-radius-2);
+    box-shadow: var(--cl-shadow-box-inner);
+    border: 1px solid var(--cl-colour-border);
 
     svg {
       flex-shrink: 0;
@@ -86,37 +90,10 @@
     }
   }
 
-  &__controls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--cl-size-space-1) var(--cl-size-space-3);
-    border-bottom: 1px solid var(--cl-colour-border-muted);
-
-    &__btn {
-      font-size: var(--cl-size-font-12);
-      color: var(--cl-accent-text);
-      cursor: pointer;
-      background: none;
-      border: none;
-      padding: 2px 0;
-      font-family: inherit;
-      font-weight: var(--cl-font-weight-medium);
-
-      &:hover:not(:disabled) {
-        text-decoration: underline;
-      }
-
-      &--disabled {
-        color: var(--cl-colour-text-muted);
-        cursor: default;
-      }
-
-      &--clear {
-        color: var(--cl-colour-text-muted);
-        font-weight: var(--cl-font-weight-regular);
-      }
-    }
+  &__divider {
+    height: 1px;
+    background-color: var(--cl-colour-border-muted);
+    margin: 0 var(--cl-size-space-3);
   }
 
   &__list {
@@ -176,6 +153,10 @@
     &__label {
       @include truncate;
       flex: 1;
+
+      &--select-all {
+        font-weight: var(--cl-font-weight-medium);
+      }
     }
   }
 
@@ -184,5 +165,34 @@
     font-size: var(--cl-size-font-12);
     color: var(--cl-colour-text-muted);
     text-align: center;
+  }
+
+  &__footer {
+    padding: var(--cl-size-space-2) var(--cl-size-space-3) 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  &__clear {
+    padding: 5px var(--cl-size-space-2);
+    font-size: var(--cl-size-font-12);
+    font-family: inherit;
+    color: var(--cl-colour-text-muted);
+    background: none;
+    border: none;
+    border-radius: var(--cl-size-radius-2);
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.1s ease, color 0.1s ease;
+
+    &:hover:not(:disabled) {
+      background-color: var(--cl-colour-surface-secondary);
+      color: var(--cl-colour-text);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
   }
 }
