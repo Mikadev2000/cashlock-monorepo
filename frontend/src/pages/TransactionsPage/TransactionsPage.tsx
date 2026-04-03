@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import {
   AllCommunityModule,
@@ -9,9 +9,13 @@ import {
 import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/Card/Card'
+import { Button } from '@/components/ui/Button/Button'
+import { Separator } from '@/components/ui/Separator/Separator'
+import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { FloatingFilter } from '@/components/transactions/FloatingFilter/FloatingFilter'
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
+import { AddTransactionModal } from '@/components/transactions/AddTransactionModal/AddTransactionModal'
 import { useTransactions } from '@/api/transactions'
 import { useContainerWidth } from '@/hooks/useContainerWidth'
 import type { Transaction } from '@/types/transaction'
@@ -37,6 +41,13 @@ const agTheme = themeQuartz.withParams({
 export function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions()
   const { ref: containerRef, width: containerWidth } = useContainerWidth()
+  const [modalOpen, setModalOpen] = useState(false)
+
+  const lastSynced = useMemo(() => {
+    if (!transactions?.length) return '—'
+    const latest = transactions.reduce((a, b) => (a.date > b.date ? a : b))
+    return format(parseISO(latest.date), 'dd MMM yyyy')
+  }, [transactions])
 
   const columnDefs = useMemo<ColDef<Transaction>[]>(
     () => [
@@ -128,25 +139,76 @@ export function TransactionsPage() {
 
   return (
     <div ref={containerRef} className="transactions-page">
-      <h1 className="transactions-page__title">Transactions</h1>
-      <Card className="transactions-page__grid">
-        <AgGridReact
-          rowData={transactions ?? []}
-          columnDefs={columnDefs}
-          theme={agTheme}
-          domLayout="autoHeight"
-          loading={isLoading}
-          defaultColDef={{
-            sortable: true,
-            resizable: true,
-            filter: true,
-            floatingFilter: true,
-            floatingFilterComponent: FloatingFilter,
-            suppressFloatingFilterButton: true,
-            suppressHeaderFilterButton: true,
-          }}
-        />
-      </Card>
+      <div className="transactions-page__header">
+        <div className="transactions-page__header-top">
+          <h1 className="transactions-page__title">Transactions</h1>
+          <div className="transactions-page__actions">
+            <Button size="sm" onClick={() => setModalOpen(true)}>
+              Add Transaction
+            </Button>
+          </div>
+        </div>
+        <div className="transactions-page__meta">
+          <div className="transactions-page__meta-item">
+            <span className="transactions-page__meta-label">Account</span>
+            <span className="transactions-page__meta-value">All Cards</span>
+          </div>
+          <div className="transactions-page__meta-item">
+            <span className="transactions-page__meta-label">Period</span>
+            <span className="transactions-page__meta-value">Last 30 days</span>
+          </div>
+          <div className="transactions-page__meta-item">
+            <span className="transactions-page__meta-label">Last Synced</span>
+            <span className="transactions-page__meta-value">{lastSynced}</span>
+          </div>
+        </div>
+      </div>
+
+      <Tabs defaultValue="overview">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="calendar">Calendar</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline</TabsTrigger>
+          <TabsTrigger value="recurring">Recurring</TabsTrigger>
+        </TabsList>
+
+        <Separator className="transactions-page__divider" />
+
+        <TabsPanel value="overview">
+          <Card className="transactions-page__grid">
+            <AgGridReact
+              rowData={transactions ?? []}
+              columnDefs={columnDefs}
+              theme={agTheme}
+              domLayout="autoHeight"
+              loading={isLoading}
+              defaultColDef={{
+                sortable: true,
+                resizable: true,
+                filter: true,
+                floatingFilter: true,
+                floatingFilterComponent: FloatingFilter,
+                suppressFloatingFilterButton: true,
+                suppressHeaderFilterButton: true,
+              }}
+            />
+          </Card>
+        </TabsPanel>
+
+        <TabsPanel value="calendar">
+          <div className="transactions-page__placeholder">Calendar view coming soon</div>
+        </TabsPanel>
+
+        <TabsPanel value="timeline">
+          <div className="transactions-page__placeholder">Timeline view coming soon</div>
+        </TabsPanel>
+
+        <TabsPanel value="recurring">
+          <div className="transactions-page__placeholder">Recurring view coming soon</div>
+        </TabsPanel>
+      </Tabs>
+
+      <AddTransactionModal open={modalOpen} onOpenChange={setModalOpen} />
     </div>
   )
 }
