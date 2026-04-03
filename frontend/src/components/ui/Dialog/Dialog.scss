@@ -1,0 +1,52 @@
+@use '@/styles/mixins' as *;
+
+.dialog {
+  &__backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: 50;
+  }
+
+  &__popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 51;
+    background-color: var(--cl-colour-panel);
+    border: 1px solid var(--cl-colour-border-light);
+    border-radius: var(--cl-size-radius-5);
+    padding: var(--cl-size-space-5);
+    min-width: 20rem;
+    max-width: 28rem;
+    width: 90vw;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+    outline: none;
+  }
+
+  &__title {
+    font-size: var(--cl-size-font-18);
+    font-weight: var(--cl-font-weight-bold);
+    color: var(--cl-colour-text);
+    margin: 0 0 var(--cl-size-space-2);
+  }
+
+  &__description {
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+    margin: 0 0 var(--cl-size-space-5);
+  }
+
+  &__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    outline: none;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}

@@ -21,7 +21,8 @@
       "Bash(yarn remove:*)",
       "Bash(yarn tsc:*)",
       "Bash(yarn build:*)",
-      "Bash(grep -E \"\\\\.\\(tsx|ts|jsx|js\\)$\")"
+      "Bash(grep -E \"\\\\.\\(tsx|ts|jsx|js\\)$\")",
+      "Bash(npm run:*)"
     ]
   }
 }

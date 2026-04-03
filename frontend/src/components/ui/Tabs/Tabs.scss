@@ -1,0 +1,44 @@
+@use '@/styles/mixins' as *;
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+
+  &__list {
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+  }
+
+  &__trigger {
+    position: relative;
+    padding: var(--cl-size-space-2) var(--cl-size-space-3);
+    font-size: var(--cl-size-font-14);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text-muted);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    outline: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--cl-colour-text);
+    }
+
+    &[data-active] {
+      color: var(--cl-colour-text);
+      border-bottom-color: var(--cl-accent-fill);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__panel {
+    outline: none;
+  }
+}
