@@ -118,32 +118,29 @@ export function SetFloatingFilter(props: CustomFloatingFilterProps) {
             <input
               ref={searchRef}
               type="text"
-              placeholder="Search..."
+              placeholder="Search"
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
           </div>
-          <div className="set-floating-filter__controls">
-            <button
-              className={cn(
-                'set-floating-filter__controls__btn',
-                allChecked && 'set-floating-filter__controls__btn--disabled',
-              )}
-              onClick={() => props.onModelChange(null)}
-              disabled={allChecked}
-            >
-              Select all
-            </button>
-            {isActive && (
+          <div className="set-floating-filter__divider" />
+          <div className="set-floating-filter__list">
+            {!search && (
               <button
-                className="set-floating-filter__controls__btn set-floating-filter__controls__btn--clear"
-                onClick={() => props.onModelChange(null)}
+                className={cn(
+                  'set-floating-filter__item',
+                  allChecked && 'set-floating-filter__item--checked',
+                )}
+                onClick={() => props.onModelChange(allChecked ? { values: [] } : null)}
               >
-                Clear
+                <span className="set-floating-filter__item__checkbox">
+                  {allChecked && <Check />}
+                </span>
+                <span className="set-floating-filter__item__label set-floating-filter__item__label--select-all">
+                  Select All
+                </span>
               </button>
             )}
-          </div>
-          <div className="set-floating-filter__list">
             {filteredValues.map(value => (
               <button
                 key={value}
@@ -162,6 +159,16 @@ export function SetFloatingFilter(props: CustomFloatingFilterProps) {
             {filteredValues.length === 0 && (
               <div className="set-floating-filter__empty">No results</div>
             )}
+          </div>
+          <div className="set-floating-filter__divider" />
+          <div className="set-floating-filter__footer">
+            <button
+              className="set-floating-filter__clear"
+              onClick={() => props.onModelChange(null)}
+              disabled={!isActive}
+            >
+              Clear Filter
+            </button>
           </div>
         </div>,
         document.body,
