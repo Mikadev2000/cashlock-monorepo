@@ -28,6 +28,11 @@
       color: var(--cl-colour-text-muted);
     }
 
+    &:focus-visible {
+      outline: 2px solid var(--cl-accent-focus);
+      outline-offset: -2px;
+    }
+
     &--active {
       background-color: var(--cl-colour-base-blue-a3);
       color: var(--cl-accent-text);
