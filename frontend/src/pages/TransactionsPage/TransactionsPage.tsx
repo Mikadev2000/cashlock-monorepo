@@ -10,6 +10,8 @@ import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/Card/Card'
 import { FloatingFilter } from '@/components/transactions/FloatingFilter/FloatingFilter'
+import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
+import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
 import { useTransactions } from '@/api/transactions'
 import { useContainerWidth } from '@/hooks/useContainerWidth'
 import type { Transaction } from '@/types/transaction'
@@ -59,7 +61,8 @@ export function TransactionsPage() {
       {
         field: 'categoryName',
         headerName: 'Category',
-        filter: 'agTextColumnFilter',
+        filter: SetFilter,
+        floatingFilterComponent: SetFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
         flex: 1,
         minWidth: 110,
@@ -67,7 +70,8 @@ export function TransactionsPage() {
       {
         field: 'subcategoryName',
         headerName: 'Subcategory',
-        filter: 'agTextColumnFilter',
+        filter: SetFilter,
+        floatingFilterComponent: SetFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
         hide: containerWidth < 700,
         flex: 1,
@@ -76,7 +80,8 @@ export function TransactionsPage() {
       {
         field: 'locationName',
         headerName: 'Location',
-        filter: 'agTextColumnFilter',
+        filter: SetFilter,
+        floatingFilterComponent: SetFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
         hide: containerWidth < 900,
         flex: 1,
