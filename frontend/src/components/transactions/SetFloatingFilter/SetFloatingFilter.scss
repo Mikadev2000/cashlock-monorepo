@@ -1,0 +1,188 @@
+@use '@/styles/mixins' as *;
+
+.set-floating-filter {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 5px 0;
+
+  &__button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--cl-size-radius-3);
+    padding: 0 var(--cl-size-space-2);
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-regular);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.1s ease, color 0.1s ease;
+    background-color: var(--cl-colour-background-secondary);
+    color: var(--cl-colour-text-muted);
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+      color: var(--cl-colour-text-muted);
+    }
+
+    &--active {
+      background-color: var(--cl-colour-base-blue-a3);
+      color: var(--cl-accent-text);
+      font-weight: var(--cl-font-weight-semi);
+    }
+
+    &__label {
+      @include truncate;
+      flex: 1;
+    }
+
+    svg {
+      flex-shrink: 0;
+      margin-left: auto;
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+
+  &__dropdown {
+    z-index: var(--cl-size-z-index-popout);
+    background-color: var(--cl-colour-panel-elevated);
+    border: 1px solid var(--cl-colour-border);
+    border-radius: var(--cl-size-radius-3);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    animation-duration: 120ms;
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    padding: var(--cl-size-space-2) var(--cl-size-space-3);
+    border-bottom: 1px solid var(--cl-colour-border-muted);
+
+    svg {
+      flex-shrink: 0;
+      width: 0.75rem;
+      height: 0.75rem;
+      color: var(--cl-colour-text-muted);
+    }
+
+    input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: var(--cl-size-font-12);
+      color: var(--cl-colour-text);
+      font-family: inherit;
+
+      &::placeholder {
+        color: var(--cl-colour-text-light);
+      }
+    }
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--cl-size-space-1) var(--cl-size-space-3);
+    border-bottom: 1px solid var(--cl-colour-border-muted);
+
+    &__btn {
+      font-size: var(--cl-size-font-12);
+      color: var(--cl-accent-text);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 2px 0;
+      font-family: inherit;
+      font-weight: var(--cl-font-weight-medium);
+
+      &:hover:not(:disabled) {
+        text-decoration: underline;
+      }
+
+      &--disabled {
+        color: var(--cl-colour-text-muted);
+        cursor: default;
+      }
+
+      &--clear {
+        color: var(--cl-colour-text-muted);
+        font-weight: var(--cl-font-weight-regular);
+      }
+    }
+  }
+
+  &__list {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: var(--cl-size-space-1) 0;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    width: 100%;
+    padding: 5px var(--cl-size-space-3);
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: background-color 0.1s ease;
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+    }
+
+    &__checkbox {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: var(--cl-size-radius-1);
+      border: 1.5px solid var(--cl-colour-border);
+      background-color: var(--cl-colour-background);
+      transition: border-color 0.1s ease, background-color 0.1s ease;
+
+      svg {
+        width: 9px;
+        height: 9px;
+        opacity: 0;
+        color: white;
+      }
+    }
+
+    &--checked &__checkbox {
+      background-color: var(--cl-accent-fill);
+      border-color: var(--cl-accent-fill);
+
+      svg {
+        opacity: 1;
+      }
+    }
+
+    &__label {
+      @include truncate;
+      flex: 1;
+    }
+  }
+
+  &__empty {
+    padding: var(--cl-size-space-3);
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+    text-align: center;
+  }
+}
