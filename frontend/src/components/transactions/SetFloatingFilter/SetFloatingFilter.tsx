@@ -52,7 +52,7 @@ export function SetFloatingFilter(props: CustomFloatingFilterProps) {
 
   useEffect(() => {
     if (!isOpen) return
-    const handler = (e: MouseEvent) => {
+    const onMouseDown = (e: MouseEvent) => {
       if (
         !dropdownRef.current?.contains(e.target as Node) &&
         !triggerRef.current?.contains(e.target as Node)
@@ -60,8 +60,18 @@ export function SetFloatingFilter(props: CustomFloatingFilterProps) {
         setIsOpen(false)
       }
     }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('mousedown', onMouseDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [isOpen])
 
   useEffect(() => {
