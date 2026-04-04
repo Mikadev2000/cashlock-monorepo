@@ -23,7 +23,11 @@
       "Bash(yarn build:*)",
       "Bash(grep -E \"\\\\.\\(tsx|ts|jsx|js\\)$\")",
       "Bash(npm run:*)",
-      "Bash(ls /mnt/c/Users/Charm/Documents/Projects/Cashlock/temp_entities*)"
+      "Bash(ls /mnt/c/Users/Charm/Documents/Projects/Cashlock/temp_entities*)",
+      "Bash(grep -E \"\\\\.\\(scss|ts\\)$\")",
+      "Bash(xargs basename:*)",
+      "Bash(grep -E \"\\\\.\\(tsx|ts\\)$\")",
+      "Bash(find:*)"
     ]
   }
 }
