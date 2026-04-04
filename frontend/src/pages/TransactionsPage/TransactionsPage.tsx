@@ -13,11 +13,11 @@ import { Button } from '@/components/ui/Button/Button'
 import { Separator } from '@/components/ui/Separator/Separator'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { FloatingFilter } from '@/components/transactions/FloatingFilter/FloatingFilter'
+import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilter/InputFloatingFilter'
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
 import { AddTransactionModal } from '@/components/transactions/AddTransactionModal/AddTransactionModal'
 import { useTransactions } from '@/api/transactions'
-import { useContainerWidth } from '@/hooks/useContainerWidth'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
 
@@ -40,7 +40,6 @@ const agTheme = themeQuartz.withParams({
 
 export function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions()
-  const { ref: containerRef, width: containerWidth } = useContainerWidth()
   const [modalOpen, setModalOpen] = useState(false)
 
   const lastSynced = useMemo(() => {
@@ -55,8 +54,9 @@ export function TransactionsPage() {
         field: 'date',
         headerName: 'Date',
         filter: 'agDateColumnFilter',
+        floatingFilterComponent: InputFloatingFilter,
         sort: 'desc',
-        width: 160,
+        width: 140,
         valueFormatter: ({ value }) =>
           value ? format(parseISO(value as string), 'dd MMM yyyy') : '—',
         filterParams: {
@@ -75,8 +75,7 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilterComponent: SetFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
-        flex: 1,
-        minWidth: 110,
+        width: 130,
       },
       {
         field: 'subcategoryName',
@@ -84,9 +83,7 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilterComponent: SetFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
-        hide: containerWidth < 700,
-        flex: 1,
-        minWidth: 120,
+        width: 140,
       },
       {
         field: 'brandName',
@@ -94,9 +91,7 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilterComponent: SetFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
-        hide: containerWidth < 800,
-        flex: 1,
-        minWidth: 110,
+        width: 130,
       },
       {
         field: 'locationName',
@@ -104,27 +99,23 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilterComponent: SetFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
-        hide: containerWidth < 900,
-        flex: 1,
-        minWidth: 110,
+        width: 140,
       },
       {
         field: 'description',
         headerName: 'Description',
         filter: 'agTextColumnFilter',
+        floatingFilterComponent: InputFloatingFilter,
         valueFormatter: ({ value }) => (value as string | null) ?? '—',
-        hide: containerWidth < 900,
         flex: 1,
-        minWidth: 120,
+        minWidth: 140,
       },
       {
         field: 'cardName',
         headerName: 'Card',
         filter: SetFilter,
         floatingFilterComponent: SetFloatingFilter,
-        hide: containerWidth < 1100,
-        flex: 1,
-        minWidth: 120,
+        width: 180,
         cellRenderer: ({ data }: { data: Transaction | undefined }) => {
           if (!data) return null
           if (data.type === 'TRANSFER' && data.toCardName) {
@@ -137,6 +128,7 @@ export function TransactionsPage() {
         field: 'amount',
         headerName: 'Amount',
         filter: 'agNumberColumnFilter',
+        floatingFilterComponent: InputFloatingFilter,
         type: 'numericColumn',
         cellStyle: { textAlign: 'left' },
         headerClass: 'ag-left-aligned-header',
@@ -160,11 +152,11 @@ export function TransactionsPage() {
         },
       },
     ],
-    [containerWidth],
+    [],
   )
 
   return (
-    <div ref={containerRef} className="transactions-page">
+    <div className="transactions-page">
       <div className="transactions-page__header">
         <div className="transactions-page__header-top">
           <h1 className="transactions-page__title">Transactions</h1>
