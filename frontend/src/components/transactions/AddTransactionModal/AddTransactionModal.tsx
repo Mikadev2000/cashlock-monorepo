@@ -197,6 +197,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
                     placeholder="0.00"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
+                    autoFocus
                   />
                 </div>
               </div>
