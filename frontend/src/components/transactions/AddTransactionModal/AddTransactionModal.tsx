@@ -159,6 +159,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPortal>
         <DialogBackdrop />
+        <div className="add-transaction-modal__overlay">
         <DialogPopup className="add-transaction-modal__popup">
           <div className="add-transaction-modal">
             <div className="add-transaction-modal__header">
@@ -285,11 +286,12 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
             <div className="add-transaction-modal__footer">
               <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
               <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                {isPending ? 'Adding...' : 'Add Transaction'}
+                {isPending ? 'Saving...' : 'Save & Close'}
               </Button>
             </div>
           </div>
         </DialogPopup>
+        </div>
       </DialogPortal>
     </Dialog>
   )
