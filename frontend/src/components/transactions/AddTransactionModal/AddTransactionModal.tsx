@@ -1,29 +1,293 @@
+import { useState } from 'react'
+import { ChevronDown, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
+import { Input } from '@/components/ui/Input/Input'
 import {
   Dialog,
   DialogBackdrop,
   DialogClose,
-  DialogDescription,
   DialogPopup,
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/Dialog/Dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/DropdownMenu/DropdownMenu'
+import { useAddTransaction } from '@/api/transactions'
+import { MOCK_BRANDS, MOCK_CARDS, MOCK_CATEGORIES } from '@/mocks/formData'
+import type { TransactionType } from '@/types/transaction'
+import './AddTransactionModal.scss'
 
 interface AddTransactionModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalProps) {
+function SelectField({
+  value,
+  placeholder,
+  options,
+  onChange,
+}: {
+  value: string | null
+  placeholder: string
+  options: string[]
+  onChange: (value: string | null) => void
+}) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={cn(
+          'add-transaction-modal__select-trigger',
+          !value && 'add-transaction-modal__select-trigger--placeholder',
+        )}
+      >
+        <span>{value ?? placeholder}</span>
+        <ChevronDown size={16} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="add-transaction-modal__dropdown-content">
+        {value !== null && (
+          <DropdownMenuItem onClick={() => onChange(null)}>None</DropdownMenuItem>
+        )}
+        {options.map((opt) => (
+          <DropdownMenuItem key={opt} onClick={() => onChange(opt)}>
+            {opt}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+const TYPE_LABELS: Record<TransactionType, string> = {
+  DEBIT: 'Expense',
+  CREDIT: 'Income',
+  TRANSFER: 'Transfer',
+}
+
+const TYPES: TransactionType[] = ['DEBIT', 'CREDIT', 'TRANSFER']
+
+export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalProps) {
+  const { mutate, isPending } = useAddTransaction()
+
+  const [type, setType] = useState<TransactionType>('DEBIT')
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [categoryName, setCategoryName] = useState<string | null>(null)
+  const [subcategoryName, setSubcategoryName] = useState<string | null>(null)
+  const [brandName, setBrandName] = useState<string | null>(null)
+  const [cardName, setCardName] = useState<string | null>(null)
+  const [toCardName, setToCardName] = useState<string | null>(null)
+  const [description, setDescription] = useState('')
+
+  const isTransfer = type === 'TRANSFER'
+  const cardLabel = type === 'DEBIT' ? 'Payment Method' : type === 'CREDIT' ? 'Income To' : 'From Card'
+  const availableSubcategories =
+    MOCK_CATEGORIES.find((c) => c.name === categoryName)?.subcategories ?? []
+
+  function resetForm() {
+    setType('DEBIT')
+    setAmount('')
+    setDate(new Date().toISOString().slice(0, 10))
+    setCategoryName(null)
+    setSubcategoryName(null)
+    setBrandName(null)
+    setCardName(null)
+    setToCardName(null)
+    setDescription('')
+  }
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen) resetForm()
+    onOpenChange(nextOpen)
+  }
+
+  function handleTypeChange(newType: TransactionType) {
+    if (newType === 'TRANSFER') {
+      setCategoryName(null)
+      setSubcategoryName(null)
+      setBrandName(null)
+    } else if (type === 'TRANSFER') {
+      setToCardName(null)
+    }
+    setType(newType)
+  }
+
+  function handleCategoryChange(name: string | null) {
+    setCategoryName(name)
+    setSubcategoryName(null)
+  }
+
+  function handleSubmit() {
+    const parsedAmount = parseFloat(amount)
+    if (isNaN(parsedAmount) || parsedAmount <= 0) return
+    if (!cardName) return
+    if (isTransfer && !toCardName) return
+
+    mutate(
+      {
+        client_uuid: crypto.randomUUID(),
+        amount: parsedAmount,
+        date,
+        type,
+        categoryName,
+        subcategoryName,
+        brandName,
+        locationName: null,
+        cardName,
+        toCardName: isTransfer ? toCardName : null,
+        description: description.trim() || null,
+        currency: 'GBP',
+      },
+      {
+        onSuccess: () => {
+          resetForm()
+          onOpenChange(false)
+        },
+      },
+    )
+  }
+
+  const isSubmitDisabled =
+    !amount || parseFloat(amount) <= 0 || !cardName || (isTransfer && !toCardName) || isPending
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPortal>
         <DialogBackdrop />
-        <DialogPopup>
-          <DialogTitle>Add Transaction</DialogTitle>
-          <DialogDescription>Transaction form coming soon.</DialogDescription>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <DialogClose render={<Button variant="outline" size="sm">Close</Button>} />
+        <DialogPopup className="add-transaction-modal__popup">
+          <div className="add-transaction-modal">
+            <div className="add-transaction-modal__header">
+              <DialogTitle>Add Transaction</DialogTitle>
+              <DialogClose render={
+                <button className="add-transaction-modal__close-btn" aria-label="Close">
+                  <X size={18} />
+                </button>
+              } />
+            </div>
+
+            <div className="add-transaction-modal__content">
+            <div className="add-transaction-modal__type-switcher">
+              {TYPES.map((t) => (
+                <Button
+                  key={t}
+                  variant={type === t ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => handleTypeChange(t)}
+                >
+                  {TYPE_LABELS[t]}
+                </Button>
+              ))}
+            </div>
+
+            <div className="add-transaction-modal__body">
+              <div className="add-transaction-modal__field">
+                <label className="add-transaction-modal__label">Amount</label>
+                <div className="add-transaction-modal__amount-input">
+                  <span className="add-transaction-modal__currency-prefix">£</span>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="add-transaction-modal__field">
+                <label className="add-transaction-modal__label">Date</label>
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+
+              {!isTransfer && (
+                <div className="add-transaction-modal__field">
+                  <label className="add-transaction-modal__label">Category</label>
+                  <SelectField
+                    value={categoryName}
+                    placeholder="Select category"
+                    options={MOCK_CATEGORIES.map((c) => c.name)}
+                    onChange={handleCategoryChange}
+                  />
+                </div>
+              )}
+
+              {!isTransfer && categoryName && availableSubcategories.length > 0 && (
+                <div className="add-transaction-modal__field">
+                  <label className="add-transaction-modal__label">Subcategory</label>
+                  <SelectField
+                    value={subcategoryName}
+                    placeholder="Select subcategory"
+                    options={availableSubcategories}
+                    onChange={setSubcategoryName}
+                  />
+                </div>
+              )}
+
+              {!isTransfer && (
+                <div className="add-transaction-modal__field">
+                  <label className="add-transaction-modal__label">Brand</label>
+                  <SelectField
+                    value={brandName}
+                    placeholder="Select brand"
+                    options={MOCK_BRANDS}
+                    onChange={setBrandName}
+                  />
+                </div>
+              )}
+
+              <div className="add-transaction-modal__field">
+                <label className="add-transaction-modal__label">{cardLabel}</label>
+                <SelectField
+                  value={cardName}
+                  placeholder="Select card"
+                  options={MOCK_CARDS}
+                  onChange={setCardName}
+                />
+              </div>
+
+              {isTransfer && (
+                <div className="add-transaction-modal__field">
+                  <label className="add-transaction-modal__label">To Card</label>
+                  <SelectField
+                    value={toCardName}
+                    placeholder="Select destination card"
+                    options={MOCK_CARDS.filter((c) => c !== cardName)}
+                    onChange={setToCardName}
+                  />
+                </div>
+              )}
+
+              <div className="add-transaction-modal__field">
+                <label className="add-transaction-modal__label">
+                  Description
+                  <span className="add-transaction-modal__label-hint">(optional)</span>
+                </label>
+                <textarea
+                  className="add-transaction-modal__textarea"
+                  placeholder="Add a description..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+            </div>
+            </div>
+
+            <div className="add-transaction-modal__footer">
+              <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
+              <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
+                {isPending ? 'Adding...' : 'Add Transaction'}
+              </Button>
+            </div>
           </div>
         </DialogPopup>
       </DialogPortal>
