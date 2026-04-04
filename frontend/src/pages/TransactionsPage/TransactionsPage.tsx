@@ -89,6 +89,16 @@ export function TransactionsPage() {
         minWidth: 120,
       },
       {
+        field: 'brandName',
+        headerName: 'Brand',
+        filter: SetFilter,
+        floatingFilterComponent: SetFloatingFilter,
+        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        hide: containerWidth < 800,
+        flex: 1,
+        minWidth: 110,
+      },
+      {
         field: 'locationName',
         headerName: 'Location',
         filter: SetFilter,
@@ -106,6 +116,22 @@ export function TransactionsPage() {
         hide: containerWidth < 900,
         flex: 1,
         minWidth: 120,
+      },
+      {
+        field: 'cardName',
+        headerName: 'Card',
+        filter: SetFilter,
+        floatingFilterComponent: SetFloatingFilter,
+        hide: containerWidth < 1100,
+        flex: 1,
+        minWidth: 120,
+        cellRenderer: ({ data }: { data: Transaction | undefined }) => {
+          if (!data) return null
+          if (data.type === 'TRANSFER' && data.toCardName) {
+            return `${data.cardName ?? '—'} → ${data.toCardName}`
+          }
+          return data.cardName ?? '—'
+        },
       },
       {
         field: 'amount',
