@@ -1,10 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { mockTransactions } from '@/mocks/transactions'
 import client from '@/api/client'
 import type { Transaction, TransactionType } from '@/types/transaction'
 
+interface SpringPage<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  number: number
+  size: number
+}
+
 async function fetchTransactions(): Promise<Transaction[]> {
-  return new Promise((resolve) => setTimeout(() => resolve(mockTransactions), 300))
+  const { data } = await client.get<SpringPage<Transaction>>('/api/v1/transactions')
+  return data.content
 }
 
 export function useTransactions() {

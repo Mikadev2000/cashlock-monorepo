@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction } from '@/api/transactions'
-import { MOCK_BRANDS, MOCK_CARDS, MOCK_CATEGORIES } from '@/mocks/formData'
+import { useCategories, useCards, useBrands } from '@/api/reference'
 import type { TransactionType } from '@/types/transaction'
 import './AddTransactionModal.scss'
 
@@ -73,6 +73,9 @@ const TYPES: TransactionType[] = ['DEBIT', 'CREDIT', 'TRANSFER']
 
 export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalProps) {
   const { mutate, isPending } = useAddTransaction()
+  const { data: categories = [] } = useCategories()
+  const { data: cards = [] } = useCards()
+  const { data: brands = [] } = useBrands()
 
   const [type, setType] = useState<TransactionType>('DEBIT')
   const [amount, setAmount] = useState('')
@@ -87,7 +90,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
   const isTransfer = type === 'TRANSFER'
   const cardLabel = type === 'DEBIT' ? 'Payment Method' : type === 'CREDIT' ? 'Income To' : 'From Card'
   const availableSubcategories =
-    MOCK_CATEGORIES.find((c) => c.name === categoryName)?.subcategories ?? []
+    categories.find((c) => c.name === categoryName)?.subcategories.map((s) => s.name) ?? []
 
   function resetForm() {
     setType('DEBIT')
@@ -217,7 +220,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
                   <SelectField
                     value={categoryName}
                     placeholder="Select category"
-                    options={MOCK_CATEGORIES.map((c) => c.name)}
+                    options={categories.map((c) => c.name)}
                     onChange={handleCategoryChange}
                   />
                 </div>
@@ -241,7 +244,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
                   <SelectField
                     value={brandName}
                     placeholder="Select brand"
-                    options={MOCK_BRANDS}
+                    options={brands.map((b) => b.name)}
                     onChange={setBrandName}
                   />
                 </div>
@@ -252,7 +255,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
                 <SelectField
                   value={cardName}
                   placeholder="Select card"
-                  options={MOCK_CARDS}
+                  options={cards.map((c) => c.name)}
                   onChange={setCardName}
                 />
               </div>
@@ -263,7 +266,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
                   <SelectField
                     value={toCardName}
                     placeholder="Select destination card"
-                    options={MOCK_CARDS.filter((c) => c !== cardName)}
+                    options={cards.map((c) => c.name).filter((n) => n !== cardName)}
                     onChange={setToCardName}
                   />
                 </div>

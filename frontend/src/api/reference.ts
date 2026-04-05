@@ -1,0 +1,139 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import client from '@/api/client'
+
+export interface SubcategoryDto {
+  id: string
+  name: string
+  icon: string | null
+}
+
+export interface CategoryDto {
+  id: string
+  name: string
+  icon: string | null
+  color: string | null
+  subcategories: SubcategoryDto[]
+}
+
+export interface CardDto {
+  id: string
+  name: string
+  type: string | null
+  lastFour: string | null
+  color: string | null
+  isDefault: boolean
+  value: number
+  isArchived: boolean
+}
+
+export interface BrandDto {
+  id: string
+  name: string
+  categoryId: string | null
+  logo: string | null
+  color: string | null
+  isDefault: boolean
+  isArchived: boolean
+}
+
+export interface CreateCategoryRequest {
+  name: string
+  icon: string | null
+  color: string | null
+  isDefault?: boolean
+}
+
+export interface CreateCardRequest {
+  name: string
+  type: string | null
+  lastFour: string | null
+  color: string | null
+  isDefault?: boolean
+  value?: number
+}
+
+export interface CreateBrandRequest {
+  name: string
+  categoryId: string | null
+  logo: string | null
+  color: string | null
+  isDefault?: boolean
+}
+
+async function fetchCategories(): Promise<CategoryDto[]> {
+  const { data } = await client.get<CategoryDto[]>('/api/v1/categories')
+  return data
+}
+
+async function fetchCards(): Promise<CardDto[]> {
+  const { data } = await client.get<CardDto[]>('/api/v1/cards')
+  return data
+}
+
+async function fetchBrands(): Promise<BrandDto[]> {
+  const { data } = await client.get<BrandDto[]>('/api/v1/brands')
+  return data
+}
+
+async function createCategory(payload: CreateCategoryRequest): Promise<CategoryDto> {
+  const { data } = await client.post<CategoryDto>('/api/v1/categories', payload)
+  return data
+}
+
+async function createCard(payload: CreateCardRequest): Promise<CardDto> {
+  const { data } = await client.post<CardDto>('/api/v1/cards', payload)
+  return data
+}
+
+async function createBrand(payload: CreateBrandRequest): Promise<BrandDto> {
+  const { data } = await client.post<BrandDto>('/api/v1/brands', payload)
+  return data
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ['categories'],
+    queryFn: fetchCategories,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useCards() {
+  return useQuery({
+    queryKey: ['cards'],
+    queryFn: fetchCards,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useBrands() {
+  return useQuery({
+    queryKey: ['brands'],
+    queryFn: fetchBrands,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createCategory,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  })
+}
+
+export function useCreateCard() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createCard,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cards'] }),
+  })
+}
+
+export function useCreateBrand() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createBrand,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
+  })
+}

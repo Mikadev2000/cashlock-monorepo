@@ -20,6 +20,8 @@ data class CreateCardDto(
     val type: String?,
     val lastFour: String?,
     val color: String?,
+    val isDefault: Boolean = false,
+    val value: BigDecimal = BigDecimal.ZERO,
 )
 
 fun Card.toDto() = CardDto(
@@ -40,4 +42,6 @@ fun CreateCardDto.toEntity(userId: UUID) = Card(
     type = type,
     lastFour = lastFour,
     color = color,
+    isDefault = isDefault,
+    value = value,
 )
