@@ -1,23 +1,71 @@
 package com.cashlock.api.config
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import io.jsonwebtoken.JwtException
 import io.jsonwebtoken.Jwts
-import io.jsonwebtoken.security.Keys
+import jakarta.annotation.PostConstruct
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
+import java.math.BigInteger
+import java.net.URI
+import java.security.AlgorithmParameters
+import java.security.KeyFactory
+import java.security.PublicKey
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.ECPoint
+import java.security.spec.ECPublicKeySpec
 import java.util.Base64
 import java.util.UUID
 
 @Component
 class SupabaseJwtFilter(
-    @Value("\${supabase.jwt-secret}") private val jwtSecret: String
+    @Value("\${supabase.url}") private val supabaseUrl: String,
 ) : OncePerRequestFilter() {
+
+    private val log = LoggerFactory.getLogger(SupabaseJwtFilter::class.java)
+    private var verificationKey: PublicKey? = null
+
+    @PostConstruct
+    fun loadJwks() {
+        if (supabaseUrl.isBlank()) {
+            log.warn("SUPABASE_URL is not set — JWT verification disabled")
+            return
+        }
+        try {
+            val jwksUrl = "$supabaseUrl/auth/v1/.well-known/jwks.json"
+            val json = URI.create(jwksUrl).toURL().openStream().use { it.readBytes().toString(Charsets.UTF_8) }
+            val root = ObjectMapper().readTree(json)
+            val keyNode = root.get("keys")?.firstOrNull { it.get("use")?.asText() == "sig" }
+                ?: root.get("keys")?.get(0)
+                ?: error("No keys found in JWKS response")
+
+            verificationKey = when (keyNode.get("kty")?.asText()) {
+                "EC" -> buildEcPublicKey(keyNode.get("x").asText(), keyNode.get("y").asText())
+                else -> error("Unsupported key type: ${keyNode.get("kty")?.asText()}")
+            }
+            log.info("Loaded Supabase public key (${keyNode.get("alg")?.asText() ?: "EC"}) from JWKS")
+        } catch (e: Exception) {
+            log.error("Failed to load Supabase JWKS from {}: {}", supabaseUrl, e.message)
+        }
+    }
+
+    private fun buildEcPublicKey(xB64: String, yB64: String): PublicKey {
+        val x = BigInteger(1, Base64.getUrlDecoder().decode(xB64))
+        val y = BigInteger(1, Base64.getUrlDecoder().decode(yB64))
+        val params = AlgorithmParameters.getInstance("EC")
+        params.init(ECGenParameterSpec("secp256r1"))
+        val ecParams = params.getParameterSpec(ECParameterSpec::class.java)
+        val keySpec = ECPublicKeySpec(ECPoint(x, y), ecParams)
+        return KeyFactory.getInstance("EC").generatePublic(keySpec)
+    }
 
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -26,25 +74,22 @@ class SupabaseJwtFilter(
     ) {
         val token = request.getHeader("Authorization")?.removePrefix("Bearer ")
 
-        if (token != null) {
+        if (token != null && verificationKey != null) {
             try {
-                val keyBytes = Base64.getDecoder().decode(jwtSecret)
-                val key = Keys.hmacShaKeyFor(keyBytes)
-
                 val claims = Jwts.parser()
-                    .verifyWith(key)
+                    .verifyWith(verificationKey)
                     .build()
                     .parseSignedClaims(token)
                     .payload
 
                 val userId = UUID.fromString(claims.subject)
-                val auth = UsernamePasswordAuthenticationToken(userId, null, emptyList())
-                SecurityContextHolder.getContext().authentication = auth
+                SecurityContextHolder.getContext().authentication =
+                    UsernamePasswordAuthenticationToken(userId, null, emptyList())
 
             } catch (e: JwtException) {
-                // Invalid or expired token — Spring will return 401
+                log.warn("JWT [{}]: validation failed — {}", request.requestURI, e.message)
             } catch (e: IllegalArgumentException) {
-                // Malformed UUID in subject claim
+                log.warn("JWT [{}]: malformed claim — {}", request.requestURI, e.message)
             }
         }
 

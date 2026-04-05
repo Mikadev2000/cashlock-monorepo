@@ -2,12 +2,20 @@ package com.cashlock.api.model
 
 import java.util.UUID
 
+data class CategoryWithSubcategoriesDto(
+    val id: UUID,
+    val name: String,
+    val icon: String?,
+    val color: String?,
+    val subcategories: List<SubcategoryDto>,
+)
+
 data class CategoryDto(
     val id: UUID,
     val userId: UUID?,
     val name: String,
     val icon: String?,
-    val colour: String?,
+    val color: String?,
     val isDefault: Boolean,
     val isArchived: Boolean,
 )
@@ -15,7 +23,8 @@ data class CategoryDto(
 data class CreateCategoryDto(
     val name: String,
     val icon: String?,
-    val colour: String?,
+    val color: String?,
+    val isDefault: Boolean = false,
 )
 
 fun Category.toDto() = CategoryDto(
@@ -23,7 +32,7 @@ fun Category.toDto() = CategoryDto(
     userId = userId,
     name = name,
     icon = icon,
-    colour = colour,
+    color = color,
     isDefault = isDefault,
     isArchived = isArchived,
 )
@@ -32,5 +41,6 @@ fun CreateCategoryDto.toEntity(userId: UUID) = Category(
     userId = userId,
     name = name,
     icon = icon,
-    colour = colour,
+    color = color,
+    isDefault = isDefault,
 )

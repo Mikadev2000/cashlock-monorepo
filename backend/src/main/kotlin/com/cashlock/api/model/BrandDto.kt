@@ -18,6 +18,7 @@ data class CreateBrandDto(
     val name: String,
     val logo: String?,
     val color: String?,
+    val isDefault: Boolean = false,
 )
 
 fun Brand.toDto() = BrandDto(
@@ -37,4 +38,5 @@ fun CreateBrandDto.toEntity(userId: UUID) = Brand(
     name = name,
     logo = logo,
     color = color,
+    isDefault = isDefault,
 )

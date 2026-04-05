@@ -19,8 +19,8 @@ class Category(
     @Column(name = "icon")
     val icon: String?,
 
-    @Column(name = "colour")
-    val colour: String?,
+    @Column(name = "color")
+    val color: String?,
 
     @Column(name = "is_default", nullable = false)
     val isDefault: Boolean = false,
