@@ -1,0 +1,152 @@
+import { useState } from 'react'
+import { ChevronDown, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/Button/Button'
+import { Input } from '@/components/ui/Input/Input'
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogPopup,
+  DialogPortal,
+  DialogTitle,
+} from '@/components/ui/Dialog/Dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/DropdownMenu/DropdownMenu'
+import { useCategories, useCreateSubcategory, useUpdateSubcategory } from '@/api/reference'
+import type { SubcategoryDto } from '@/api/reference'
+import '../CategoryModal.scss'
+
+interface SubcategoryModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  initialData?: SubcategoryDto & { categoryId: string }
+}
+
+export function SubcategoryModal({ open, onOpenChange, initialData }: SubcategoryModalProps) {
+  const isEditing = initialData !== undefined
+  const { mutate: mutateCreate, isPending: isCreating } = useCreateSubcategory()
+  const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateSubcategory()
+  const { data: categories = [] } = useCategories()
+  const isPending = isCreating || isUpdating
+
+  const [name, setName] = useState('')
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+
+  const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name ?? null
+
+  function resetForm() {
+    setName('')
+    setCategoryId(null)
+  }
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen && initialData) {
+      setName(initialData.name)
+      setCategoryId(initialData.categoryId)
+    } else if (!nextOpen) {
+      resetForm()
+    }
+    onOpenChange(nextOpen)
+  }
+
+  function handleCategorySelect(catName: string | null) {
+    if (catName === null) {
+      setCategoryId(null)
+    } else {
+      const cat = categories.find((c) => c.name === catName)
+      setCategoryId(cat?.id ?? null)
+    }
+  }
+
+  function handleSubmit() {
+    if (!name.trim() || !categoryId) return
+    if (isEditing) {
+      mutateUpdate(
+        { id: initialData.id, name: name.trim(), categoryId },
+        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+      )
+    } else {
+      mutateCreate(
+        { name: name.trim(), categoryId },
+        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+      )
+    }
+  }
+
+  const isSubmitDisabled = !name.trim() || !categoryId || isPending
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogPortal>
+        <DialogBackdrop />
+        <div className="category-modal__overlay">
+          <DialogPopup className="category-modal__popup">
+            <div className="category-modal">
+              <div className="category-modal__header">
+                <DialogTitle className="category-modal__title">
+                  {isEditing ? 'Edit Subcategory' : 'Add Subcategory'}
+                </DialogTitle>
+                <DialogClose render={
+                  <button className="category-modal__close-btn" aria-label="Close">
+                    <X size={18} />
+                  </button>
+                } />
+              </div>
+
+              <div className="category-modal__content">
+                <div className="category-modal__body">
+                  <div className="category-modal__field">
+                    <label className="category-modal__label">Category</label>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        className={cn(
+                          'category-modal__select-trigger',
+                          !selectedCategoryName && 'category-modal__select-trigger--placeholder',
+                        )}
+                      >
+                        <span>{selectedCategoryName ?? 'Select category'}</span>
+                        <ChevronDown size={16} />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="category-modal__dropdown-content">
+                        {selectedCategoryName && (
+                          <DropdownMenuItem onClick={() => handleCategorySelect(null)}>None</DropdownMenuItem>
+                        )}
+                        {categories.map((cat) => (
+                          <DropdownMenuItem key={cat.id} onClick={() => handleCategorySelect(cat.name)}>
+                            {cat.name}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+
+                  <div className="category-modal__field">
+                    <label className="category-modal__label">Name</label>
+                    <Input
+                      placeholder="e.g. Coffee"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      autoFocus
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="category-modal__footer">
+                <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
+                <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
+                  {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Subcategory'}
+                </Button>
+              </div>
+            </div>
+          </DialogPopup>
+        </div>
+      </DialogPortal>
+    </Dialog>
+  )
+}

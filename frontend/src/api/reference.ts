@@ -52,6 +52,11 @@ export interface CreateCardRequest {
   value?: number
 }
 
+export interface CreateSubcategoryRequest {
+  name: string
+  categoryId: string
+}
+
 export interface CreateBrandRequest {
   name: string
   categoryId: string | null
@@ -82,6 +87,11 @@ async function createCategory(payload: CreateCategoryRequest): Promise<CategoryD
 
 async function createCard(payload: CreateCardRequest): Promise<CardDto> {
   const { data } = await client.post<CardDto>('/api/v1/cards', payload)
+  return data
+}
+
+async function createSubcategory(payload: CreateSubcategoryRequest): Promise<SubcategoryDto> {
+  const { data } = await client.post<SubcategoryDto>('/api/v1/subcategories', payload)
   return data
 }
 
@@ -122,6 +132,32 @@ export function useCreateCategory() {
   })
 }
 
+export function useUpdateCategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string } & CreateCategoryRequest) =>
+      client.put<CategoryDto>(`/api/v1/categories/${id}`, payload).then(r => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  })
+}
+
+export function useCreateSubcategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createSubcategory,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  })
+}
+
+export function useUpdateSubcategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string } & CreateSubcategoryRequest) =>
+      client.put<SubcategoryDto>(`/api/v1/subcategories/${id}`, payload).then(r => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  })
+}
+
 export function useCreateCard() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -134,6 +170,15 @@ export function useCreateBrand() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createBrand,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
+  })
+}
+
+export function useUpdateBrand() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string } & CreateBrandRequest) =>
+      client.put<BrandDto>(`/api/v1/brands/${id}`, payload).then(r => r.data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
   })
 }
