@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
   AllCommunityModule,
@@ -16,7 +17,7 @@ import { FloatingFilter } from '@/components/transactions/FloatingFilter/Floatin
 import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilter/InputFloatingFilter'
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
-import { AddTransactionModal } from '@/components/transactions/AddTransactionModal/AddTransactionModal'
+import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { useTransactions } from '@/api/transactions'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
@@ -162,6 +163,7 @@ export function TransactionsPage() {
           <h1 className="transactions-page__title">Transactions</h1>
           <div className="transactions-page__actions">
             <Button size="sm" onClick={() => setModalOpen(true)}>
+              <Plus size={14} />
               Add Transaction
             </Button>
           </div>
@@ -226,7 +228,7 @@ export function TransactionsPage() {
         </TabsPanel>
       </Tabs>
 
-      <AddTransactionModal open={modalOpen} onOpenChange={setModalOpen} />
+      <TransactionModal open={modalOpen} onOpenChange={setModalOpen} />
     </div>
   )
 }

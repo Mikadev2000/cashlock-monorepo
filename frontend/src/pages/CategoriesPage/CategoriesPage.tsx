@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/Button/Button'
 import { Separator } from '@/components/ui/Separator/Separator'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
-import { AddCategoryModal } from '@/components/categories/AddCategoryModal/AddCategoryModal'
-import { AddSubcategoryModal } from '@/components/categories/AddSubcategoryModal/AddSubcategoryModal'
-import { AddBrandModal } from '@/components/categories/AddBrandModal/AddBrandModal'
+import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
+import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
+import { BrandModal } from '@/components/categories/BrandModal/BrandModal'
 import './CategoriesPage.scss'
 
 export function CategoriesPage() {
@@ -19,12 +20,15 @@ export function CategoriesPage() {
           <h1 className="categories-page__title">Categories & Brands</h1>
           <div className="categories-page__actions">
             <Button size="sm" onClick={() => setAddCategoryOpen(true)}>
+              <Plus size={14} />
               Add Category
             </Button>
             <Button size="sm" onClick={() => setAddSubcategoryOpen(true)}>
+              <Plus size={14} />
               Add Subcategory
             </Button>
             <Button size="sm" onClick={() => setAddBrandOpen(true)}>
+              <Plus size={14} />
               Add Brand
             </Button>
           </div>
@@ -53,9 +57,9 @@ export function CategoriesPage() {
         </TabsPanel>
       </Tabs>
 
-      <AddCategoryModal open={addCategoryOpen} onOpenChange={setAddCategoryOpen} />
-      <AddSubcategoryModal open={addSubcategoryOpen} onOpenChange={setAddSubcategoryOpen} />
-      <AddBrandModal open={addBrandOpen} onOpenChange={setAddBrandOpen} />
+      <CategoryModal open={addCategoryOpen} onOpenChange={setAddCategoryOpen} />
+      <SubcategoryModal open={addSubcategoryOpen} onOpenChange={setAddSubcategoryOpen} />
+      <BrandModal open={addBrandOpen} onOpenChange={setAddBrandOpen} />
     </div>
   )
 }

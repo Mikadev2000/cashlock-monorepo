@@ -17,14 +17,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { useAddTransaction } from '@/api/transactions'
+import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
 import { useCategories, useCards, useBrands } from '@/api/reference'
-import type { TransactionType } from '@/types/transaction'
-import './AddTransactionModal.scss'
+import type { Transaction, TransactionType } from '@/types/transaction'
+import './TransactionModal.scss'
 
-interface AddTransactionModalProps {
+interface TransactionModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  initialData?: Transaction
 }
 
 function SelectField({
@@ -71,11 +72,14 @@ const TYPE_LABELS: Record<TransactionType, string> = {
 
 const TYPES: TransactionType[] = ['DEBIT', 'CREDIT', 'TRANSFER']
 
-export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalProps) {
-  const { mutate, isPending } = useAddTransaction()
+export function TransactionModal({ open, onOpenChange, initialData }: TransactionModalProps) {
+  const isEditing = initialData !== undefined
+  const { mutate: mutateCreate, isPending: isCreating } = useAddTransaction()
+  const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateTransaction()
   const { data: categories = [] } = useCategories()
   const { data: cards = [] } = useCards()
   const { data: brands = [] } = useBrands()
+  const isPending = isCreating || isUpdating
 
   const [type, setType] = useState<TransactionType>('DEBIT')
   const [amount, setAmount] = useState('')
@@ -105,7 +109,19 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
   }
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) resetForm()
+    if (nextOpen && initialData) {
+      setType(initialData.type ?? 'DEBIT')
+      setAmount(String(initialData.amount))
+      setDate(initialData.date)
+      setCategoryName(initialData.categoryName)
+      setSubcategoryName(initialData.subcategoryName)
+      setBrandName(initialData.brandName)
+      setCardName(initialData.cardName)
+      setToCardName(initialData.toCardName)
+      setDescription(initialData.description ?? '')
+    } else if (!nextOpen) {
+      resetForm()
+    }
     onOpenChange(nextOpen)
   }
 
@@ -131,28 +147,31 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
     if (!cardName) return
     if (isTransfer && !toCardName) return
 
-    mutate(
-      {
-        client_uuid: crypto.randomUUID(),
-        amount: parsedAmount,
-        date,
-        type,
-        categoryName,
-        subcategoryName,
-        brandName,
-        locationName: null,
-        cardName,
-        toCardName: isTransfer ? toCardName : null,
-        description: description.trim() || null,
-        currency: 'GBP',
-      },
-      {
-        onSuccess: () => {
-          resetForm()
-          onOpenChange(false)
-        },
-      },
-    )
+    const payload = {
+      amount: parsedAmount,
+      date,
+      type,
+      categoryName,
+      subcategoryName,
+      brandName,
+      locationName: null as null,
+      cardName,
+      toCardName: isTransfer ? toCardName : null,
+      description: description.trim() || null,
+      currency: 'GBP',
+    }
+
+    if (isEditing) {
+      mutateUpdate(
+        { id: initialData.id, ...payload },
+        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+      )
+    } else {
+      mutateCreate(
+        { client_uuid: crypto.randomUUID(), ...payload },
+        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+      )
+    }
   }
 
   const isSubmitDisabled =
@@ -166,7 +185,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
         <DialogPopup className="add-transaction-modal__popup">
           <div className="add-transaction-modal">
             <div className="add-transaction-modal__header">
-              <DialogTitle>Add Transaction</DialogTitle>
+              <DialogTitle>{isEditing ? 'Edit Transaction' : 'Add Transaction'}</DialogTitle>
               <DialogClose render={
                 <button className="add-transaction-modal__close-btn" aria-label="Close">
                   <X size={18} />
@@ -290,7 +309,7 @@ export function AddTransactionModal({ open, onOpenChange }: AddTransactionModalP
             <div className="add-transaction-modal__footer">
               <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
               <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                {isPending ? 'Saving...' : 'Save & Close'}
+                {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Save & Close'}
               </Button>
             </div>
           </div>

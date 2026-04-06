@@ -49,3 +49,31 @@ export function useAddTransaction() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
   })
 }
+
+interface UpdateTransactionRequest {
+  id: string
+  amount: number
+  date: string
+  type: TransactionType
+  categoryName: string | null
+  subcategoryName: string | null
+  brandName: string | null
+  locationName: null
+  cardName: string | null
+  toCardName: string | null
+  description: string | null
+  currency: string
+}
+
+async function updateTransaction({ id, ...payload }: UpdateTransactionRequest): Promise<Transaction> {
+  const { data } = await client.put<Transaction>(`/api/v1/transactions/${id}`, payload)
+  return data
+}
+
+export function useUpdateTransaction() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: updateTransaction,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+  })
+}
