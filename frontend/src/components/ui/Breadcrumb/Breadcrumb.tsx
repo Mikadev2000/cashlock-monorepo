@@ -4,6 +4,7 @@ import './Breadcrumb.scss'
 const PAGE_LABELS: Record<string, string> = {
   '/': 'Dashboard',
   '/transactions': 'Transactions',
+  '/categories': 'Categories & Brands',
   '/budgets': 'Budgets',
   '/cards': 'Cards',
 }

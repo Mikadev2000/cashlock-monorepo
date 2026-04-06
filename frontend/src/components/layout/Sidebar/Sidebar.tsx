@@ -7,6 +7,7 @@ import {
   CreditCard,
   LayoutDashboard,
   PiggyBank,
+  Tag,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip/Tooltip'
@@ -15,6 +16,7 @@ import './Sidebar.scss'
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
+  { to: '/categories', label: 'Categories & Brands', icon: Tag },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },
   { to: '/cards', label: 'Cards', icon: CreditCard },
 ]

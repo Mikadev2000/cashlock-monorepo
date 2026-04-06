@@ -5,6 +5,7 @@ import { LoginPage } from '@/pages/LoginPage/LoginPage'
 import { SignupPage } from '@/pages/SignupPage/SignupPage'
 import { DashboardPage } from '@/pages/DashboardPage/DashboardPage'
 import { TransactionsPage } from '@/pages/TransactionsPage/TransactionsPage'
+import { CategoriesPage } from '@/pages/CategoriesPage/CategoriesPage'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="categories" element={<CategoriesPage />} />
           <Route path="budgets" element={<div>Budgets</div>} />
           <Route path="cards" element={<div>Cards</div>} />
         </Route>
