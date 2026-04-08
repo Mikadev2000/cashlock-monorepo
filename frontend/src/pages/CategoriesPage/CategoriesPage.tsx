@@ -1,17 +1,402 @@
-import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, ChevronRight, ChevronDown, Pencil, Trash2 } from 'lucide-react'
+import { AgGridReact } from 'ag-grid-react'
+import type { CustomCellRendererProps } from 'ag-grid-react'
+import {
+  AllCommunityModule,
+  ModuleRegistry,
+  themeQuartz,
+  type ColDef,
+  type GetRowIdParams,
+  type IsFullWidthRowParams,
+  type RowClassParams,
+  type RowHeightParams,
+} from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
+import { Card } from '@/components/ui/Card/Card'
 import { Separator } from '@/components/ui/Separator/Separator'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
 import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
 import { BrandModal } from '@/components/categories/BrandModal/BrandModal'
+import {
+  useCategories,
+  useBrands,
+  useDeleteCategory,
+  useDeleteSubcategory,
+  useDeleteBrand,
+  type CategoryDto,
+  type SubcategoryDto,
+  type BrandDto,
+} from '@/api/reference'
 import './CategoriesPage.scss'
 
+ModuleRegistry.registerModules([AllCommunityModule])
+
+const agTheme = themeQuartz.withParams({
+  backgroundColor: 'oklch(1 0 0)',
+  foregroundColor: '#1c1c1c',
+  headerTextColor: '#4e4e4e',
+  borderColor: 'rgba(0, 0, 0, 0.3)',
+  headerBackgroundColor: 'oklch(1 0 0)',
+  rowHoverColor: 'oklch(0.91 0.04 140)',
+  accentColor: 'oklch(0.43 0.12 142)',
+  chromeBackgroundColor: 'oklch(1 0 0)',
+  fontFamily: 'Inter Variable, Inter, sans-serif',
+  fontSize: 12,
+  rowHeight: 44,
+  headerHeight: 42,
+})
+
+// Inner grid row/header height (slightly compact)
+const DETAIL_ROW_HEIGHT = 40
+const DETAIL_HEADER_HEIGHT = 36
+const DETAIL_PADDING = 16 // top + bottom margin inside the full-width row
+
+type CategoryRow = { rowType: 'category'; id: string; name: string; subcategoryCount: number; expanded: boolean }
+type DetailRow   = { rowType: 'detail'; parentId: string; subcategories: SubcategoryDto[] }
+type CategoryGridRow = CategoryRow | DetailRow
+
+type SubcategoryRow = SubcategoryDto & { parentId: string; parentName: string }
+
+interface GridContext {
+  onEditSubcategory: (sub: SubcategoryDto, categoryId: string) => void
+  onDeleteSubcategory: (id: string) => void
+}
+
+// Defined at module scope so AG Grid gets a stable component reference
+function SubcategoryDetailRenderer({ data, context, node, api }: CustomCellRendererProps<CategoryGridRow, GridContext>) {
+  const detail = data as DetailRow
+  const ctx = context as GridContext
+  const wrapperRef = useRef<HTMLDivElement>(null)
+
+  // Dynamically size the outer full-width row to match the inner grid's rendered height.
+  // node/api here are the OUTER grid's — setRowHeight + onRowHeightChanged cause it to reflow.
+  useEffect(() => {
+    const el = wrapperRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => {
+      if (!wrapperRef.current) return
+      // offsetHeight = border-box height of the wrapper (excludes its margin).
+      // The wrapper has margin: 8px 20px, so add 16px for top + bottom.
+      const height = wrapperRef.current.offsetHeight + 16
+      if (height !== node.rowHeight) {
+        node.setRowHeight(height)
+        api.onRowHeightChanged()
+      }
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [node, api])
+
+  const colDefs = useMemo<ColDef<SubcategoryDto>[]>(() => [
+    {
+      field: 'name',
+      headerName: 'Name',
+      flex: 1,
+      minWidth: 180,
+    },
+    {
+      headerName: 'Actions',
+      width: 100,
+      sortable: false,
+      filter: false,
+      resizable: false,
+      cellRenderer: ({ data: sub }: { data: SubcategoryDto | undefined }) => {
+        if (!sub) return null
+        return (
+          <div className="categories-page__actions-cell">
+            <button
+              className="categories-page__action-btn"
+              onClick={() => ctx.onEditSubcategory(sub, detail.parentId)}
+              aria-label="Edit"
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              className="categories-page__action-btn categories-page__action-btn--destructive"
+              onClick={() => ctx.onDeleteSubcategory(sub.id)}
+              aria-label="Delete"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        )
+      },
+    },
+  ], [ctx, detail.parentId])
+
+  return (
+    <Card ref={wrapperRef} className="categories-page__detail-grid">
+      <AgGridReact<SubcategoryDto>
+        rowData={detail.subcategories}
+        columnDefs={colDefs}
+        theme={agTheme}
+        domLayout="autoHeight"
+        rowHeight={DETAIL_ROW_HEIGHT}
+        headerHeight={DETAIL_HEADER_HEIGHT}
+        defaultColDef={{ sortable: false, filter: false, resizable: false, suppressHeaderFilterButton: true }}
+      />
+    </Card>
+  )
+}
+
 export function CategoriesPage() {
+  const { data: categories, isLoading: categoriesLoading } = useCategories()
+  const { data: brands, isLoading: brandsLoading } = useBrands()
+
+  const { mutate: deleteCategory } = useDeleteCategory()
+  const { mutate: deleteSubcategory } = useDeleteSubcategory()
+  const { mutate: deleteBrand } = useDeleteBrand()
+
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+
+  // Add modal state
   const [addCategoryOpen, setAddCategoryOpen] = useState(false)
   const [addSubcategoryOpen, setAddSubcategoryOpen] = useState(false)
   const [addBrandOpen, setAddBrandOpen] = useState(false)
+
+  // Edit modal state
+  const [editCategory, setEditCategory] = useState<CategoryDto | null>(null)
+  const [editSubcategoryFromCatGrid, setEditSubcategoryFromCatGrid] = useState<(SubcategoryDto & { categoryId: string }) | null>(null)
+  const [editSubcategory, setEditSubcategory] = useState<(SubcategoryDto & { categoryId: string }) | null>(null)
+  const [editBrand, setEditBrand] = useState<BrandDto | null>(null)
+
+  // Categories grid rows: category row + optional full-width detail row when expanded
+  const categoryRows = useMemo<CategoryGridRow[]>(() => {
+    if (!categories) return []
+    const rows: CategoryGridRow[] = []
+    for (const cat of categories) {
+      rows.push({
+        rowType: 'category',
+        id: cat.id,
+        name: cat.name,
+        subcategoryCount: cat.subcategories.length,
+        expanded: expandedIds.has(cat.id),
+      })
+      if (expandedIds.has(cat.id)) {
+        rows.push({
+          rowType: 'detail',
+          parentId: cat.id,
+          subcategories: cat.subcategories,
+        })
+      }
+    }
+    return rows
+  }, [categories, expandedIds])
+
+  // Flat subcategory list for the Subcategories tab
+  const subcategoryRows = useMemo<SubcategoryRow[]>(() => {
+    if (!categories) return []
+    return categories.flatMap(cat =>
+      cat.subcategories.map(sub => ({ ...sub, parentId: cat.id, parentName: cat.name }))
+    )
+  }, [categories])
+
+  const toggleCategory = useCallback((id: string) => {
+    setExpandedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const handleEditCategoryRow = useCallback((row: CategoryRow) => {
+    const fullCat = categories?.find(c => c.id === row.id)
+    if (fullCat) setEditCategory(fullCat)
+  }, [categories])
+
+  const handleDeleteCategoryRow = useCallback((row: CategoryRow) => {
+    deleteCategory(row.id)
+  }, [deleteCategory])
+
+  // Passed via grid context to SubcategoryDetailRenderer
+  const gridContext = useMemo<GridContext>(() => ({
+    onEditSubcategory: (sub, categoryId) => {
+      setEditSubcategoryFromCatGrid({ ...sub, categoryId })
+    },
+    onDeleteSubcategory: (id) => deleteSubcategory(id),
+  }), [deleteSubcategory])
+
+  const handleEditSubcategoryRow = useCallback((row: SubcategoryRow) => {
+    setEditSubcategory({ id: row.id, name: row.name, icon: row.icon, categoryId: row.parentId })
+  }, [])
+
+  // Column defs for the outer categories grid (category rows only; detail rows are full-width)
+  const categoryColDefs = useMemo<ColDef<CategoryGridRow>[]>(() => [
+    {
+      headerName: 'Name',
+      flex: 1,
+      minWidth: 200,
+      sortable: false,
+      filter: false,
+      // Include `expanded` in the tracked value so AG Grid's change detection
+      // refreshes this cell when the category is toggled open/closed.
+      valueGetter: ({ data }: { data: CategoryGridRow | undefined }) =>
+        data?.rowType === 'category' ? `${data.name}:${data.expanded}` : '',
+      cellRenderer: ({ data }: { data: CategoryGridRow | undefined }) => {
+        if (!data || data.rowType !== 'category') return null
+        const Icon = data.expanded ? ChevronDown : ChevronRight
+        return (
+          <div className="categories-page__name-cell">
+            <button
+              className="categories-page__expand-btn"
+              onClick={() => toggleCategory(data.id)}
+              aria-label={data.expanded ? 'Collapse' : 'Expand'}
+            >
+              <Icon size={14} />
+            </button>
+            <span>{data.name}</span>
+          </div>
+        )
+      },
+    },
+    {
+      headerName: 'Subcategories',
+      width: 160,
+      sortable: false,
+      filter: false,
+      valueGetter: ({ data }: { data: CategoryGridRow | undefined }) => {
+        if (!data || data.rowType !== 'category') return null
+        return data.subcategoryCount
+      },
+      valueFormatter: ({ value }: { value: number | null }) =>
+        value === null ? '' : `${value} subcategor${value === 1 ? 'y' : 'ies'}`,
+    },
+    {
+      headerName: 'Actions',
+      width: 100,
+      sortable: false,
+      filter: false,
+      resizable: false,
+      cellRenderer: ({ data }: { data: CategoryGridRow | undefined }) => {
+        if (!data || data.rowType !== 'category') return null
+        return (
+          <div className="categories-page__actions-cell">
+            <button
+              className="categories-page__action-btn"
+              onClick={() => handleEditCategoryRow(data)}
+              aria-label="Edit"
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              className="categories-page__action-btn categories-page__action-btn--destructive"
+              onClick={() => handleDeleteCategoryRow(data)}
+              aria-label="Delete"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        )
+      },
+    },
+  ], [handleEditCategoryRow, handleDeleteCategoryRow, toggleCategory])
+
+  // Column defs for Subcategories tab
+  const subcategoryColDefs = useMemo<ColDef<SubcategoryRow>[]>(() => [
+    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
+    { field: 'parentName', headerName: 'Category', width: 200 },
+    {
+      headerName: 'Actions',
+      width: 100,
+      sortable: false,
+      filter: false,
+      resizable: false,
+      cellRenderer: ({ data }: { data: SubcategoryRow | undefined }) => {
+        if (!data) return null
+        return (
+          <div className="categories-page__actions-cell">
+            <button className="categories-page__action-btn" onClick={() => handleEditSubcategoryRow(data)} aria-label="Edit">
+              <Pencil size={13} />
+            </button>
+            <button className="categories-page__action-btn categories-page__action-btn--destructive" onClick={() => deleteSubcategory(data.id)} aria-label="Delete">
+              <Trash2 size={13} />
+            </button>
+          </div>
+        )
+      },
+    },
+  ], [handleEditSubcategoryRow, deleteSubcategory])
+
+  // Column defs for Brands tab
+  const brandColDefs = useMemo<ColDef<BrandDto>[]>(() => [
+    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
+    {
+      field: 'categoryId',
+      headerName: 'Category',
+      width: 180,
+      valueFormatter: ({ value }: { value: string | null }) =>
+        value ? (categories?.find(c => c.id === value)?.name ?? '—') : '—',
+    },
+    {
+      field: 'isDefault',
+      headerName: 'Default',
+      width: 90,
+      valueFormatter: ({ value }: { value: boolean }) => value ? 'Yes' : 'No',
+    },
+    {
+      field: 'isArchived',
+      headerName: 'Archived',
+      width: 95,
+      valueFormatter: ({ value }: { value: boolean }) => value ? 'Yes' : 'No',
+    },
+    {
+      headerName: 'Actions',
+      width: 100,
+      sortable: false,
+      filter: false,
+      resizable: false,
+      cellRenderer: ({ data }: { data: BrandDto | undefined }) => {
+        if (!data) return null
+        return (
+          <div className="categories-page__actions-cell">
+            <button className="categories-page__action-btn" onClick={() => setEditBrand(data)} aria-label="Edit">
+              <Pencil size={13} />
+            </button>
+            <button className="categories-page__action-btn categories-page__action-btn--destructive" onClick={() => deleteBrand(data.id)} aria-label="Delete">
+              <Trash2 size={13} />
+            </button>
+          </div>
+        )
+      },
+    },
+  ], [categories, deleteBrand])
+
+  const getCategoryRowId = useCallback(
+    ({ data }: GetRowIdParams<CategoryGridRow>) =>
+      data.rowType === 'category' ? `cat-${data.id}` : `detail-${data.parentId}`,
+    [],
+  )
+
+  const isFullWidthRow = useCallback(
+    ({ rowNode }: IsFullWidthRowParams<CategoryGridRow>) => rowNode.data?.rowType === 'detail',
+    [],
+  )
+
+  const getCategoryRowClass = useCallback(
+    ({ data }: RowClassParams<CategoryGridRow>) =>
+      !data || data.rowType !== 'category' ? undefined : 'categories-page__row--category',
+    [],
+  )
+
+  // Initial height estimate for detail rows — ResizeObserver in SubcategoryDetailRenderer
+  // corrects this to the true rendered height after the inner grid mounts.
+  const getRowHeight = useCallback(
+    ({ data }: RowHeightParams<CategoryGridRow>) => {
+      if (!data || data.rowType !== 'detail') return undefined
+      return DETAIL_HEADER_HEIGHT + data.subcategories.length * DETAIL_ROW_HEIGHT + DETAIL_PADDING
+    },
+    [],
+  )
+
+  const defaultColDef = useMemo(() => ({
+    sortable: true,
+    resizable: true,
+    filter: false,
+    suppressHeaderFilterButton: true,
+  }), [])
 
   return (
     <div className="categories-page">
@@ -45,21 +430,82 @@ export function CategoriesPage() {
         <Separator className="categories-page__divider" />
 
         <TabsPanel value="categories">
-          <div className="categories-page__placeholder">Categories coming soon</div>
+          <Card className="categories-page__grid">
+            <AgGridReact<CategoryGridRow>
+              rowData={categoryRows}
+              columnDefs={categoryColDefs}
+              animateRows={false}
+              defaultColDef={defaultColDef}
+              theme={agTheme}
+              domLayout="autoHeight"
+              loading={categoriesLoading}
+              getRowId={getCategoryRowId}
+              getRowClass={getCategoryRowClass}
+              getRowHeight={getRowHeight}
+              isFullWidthRow={isFullWidthRow}
+              fullWidthCellRenderer={SubcategoryDetailRenderer}
+              context={gridContext}
+            />
+          </Card>
         </TabsPanel>
 
         <TabsPanel value="subcategories">
-          <div className="categories-page__placeholder">Subcategories coming soon</div>
+          <Card className="categories-page__grid">
+            <AgGridReact<SubcategoryRow>
+              rowData={subcategoryRows}
+              columnDefs={subcategoryColDefs}
+              defaultColDef={defaultColDef}
+              theme={agTheme}
+              domLayout="autoHeight"
+              loading={categoriesLoading}
+            />
+          </Card>
         </TabsPanel>
 
         <TabsPanel value="brands">
-          <div className="categories-page__placeholder">Brands coming soon</div>
+          <Card className="categories-page__grid">
+            <AgGridReact<BrandDto>
+              rowData={brands ?? []}
+              columnDefs={brandColDefs}
+              defaultColDef={defaultColDef}
+              theme={agTheme}
+              domLayout="autoHeight"
+              loading={brandsLoading}
+            />
+          </Card>
         </TabsPanel>
       </Tabs>
 
+      {/* Add modals */}
       <CategoryModal open={addCategoryOpen} onOpenChange={setAddCategoryOpen} />
       <SubcategoryModal open={addSubcategoryOpen} onOpenChange={setAddSubcategoryOpen} />
       <BrandModal open={addBrandOpen} onOpenChange={setAddBrandOpen} />
+
+      {/* Edit modals — key forces remount (fresh useState) when the target changes */}
+      <CategoryModal
+        key={editCategory?.id ?? 'edit-cat'}
+        open={editCategory !== null}
+        onOpenChange={(open) => { if (!open) setEditCategory(null) }}
+        initialData={editCategory ?? undefined}
+      />
+      <SubcategoryModal
+        key={editSubcategoryFromCatGrid?.id ?? 'edit-sub-cat'}
+        open={editSubcategoryFromCatGrid !== null}
+        onOpenChange={(open) => { if (!open) setEditSubcategoryFromCatGrid(null) }}
+        initialData={editSubcategoryFromCatGrid ?? undefined}
+      />
+      <SubcategoryModal
+        key={editSubcategory ? `edit-sub-${editSubcategory.id}` : 'edit-sub'}
+        open={editSubcategory !== null}
+        onOpenChange={(open) => { if (!open) setEditSubcategory(null) }}
+        initialData={editSubcategory ?? undefined}
+      />
+      <BrandModal
+        key={editBrand?.id ?? 'edit-brand'}
+        open={editBrand !== null}
+        onOpenChange={(open) => { if (!open) setEditBrand(null) }}
+        initialData={editBrand ?? undefined}
+      />
     </div>
   )
 }

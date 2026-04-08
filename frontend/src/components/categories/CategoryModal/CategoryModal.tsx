@@ -26,18 +26,10 @@ export function CategoryModal({ open, onOpenChange, initialData }: CategoryModal
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateCategory()
   const isPending = isCreating || isUpdating
 
-  const [name, setName] = useState('')
-
-  function resetForm() {
-    setName('')
-  }
+  const [name, setName] = useState(initialData?.name ?? '')
 
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen && initialData) {
-      setName(initialData.name)
-    } else if (!nextOpen) {
-      resetForm()
-    }
+    if (!nextOpen) setName('')
     onOpenChange(nextOpen)
   }
 
@@ -46,12 +38,12 @@ export function CategoryModal({ open, onOpenChange, initialData }: CategoryModal
     if (isEditing) {
       mutateUpdate(
         { id: initialData.id, name: name.trim(), icon: initialData.icon, color: initialData.color },
-        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+        { onSuccess: () => handleOpenChange(false) },
       )
     } else {
       mutateCreate(
         { name: name.trim(), icon: null, color: null },
-        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+        { onSuccess: () => handleOpenChange(false) },
       )
     }
   }
@@ -93,7 +85,7 @@ export function CategoryModal({ open, onOpenChange, initialData }: CategoryModal
               <div className="category-modal__footer">
                 <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
                 <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                  {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Category'}
+                  {isPending ? 'Saving...' : 'Save & Close'}
                 </Button>
               </div>
             </div>

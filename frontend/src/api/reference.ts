@@ -182,3 +182,27 @@ export function useUpdateBrand() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
   })
 }
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => client.delete(`/api/v1/categories/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  })
+}
+
+export function useDeleteSubcategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => client.delete(`/api/v1/subcategories/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  })
+}
+
+export function useDeleteBrand() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => client.delete(`/api/v1/brands/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
+  })
+}
