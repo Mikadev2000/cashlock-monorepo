@@ -40,4 +40,16 @@ class TransactionController(
         }
         return ResponseEntity.status(201).body(service.create(dto, userId))
     }
+
+    @DeleteMapping("/{id}")
+    fun delete(
+        @AuthenticationPrincipal userId: UUID,
+        @PathVariable id: UUID
+    ): ResponseEntity<Void> {
+        if (!rateLimitService.checkLimit(userId)) {
+            return ResponseEntity.status(429).header("Retry-After", "60").build()
+        }
+        return if (service.delete(id, userId)) ResponseEntity.noContent().build()
+        else ResponseEntity.notFound().build()
+    }
 }
