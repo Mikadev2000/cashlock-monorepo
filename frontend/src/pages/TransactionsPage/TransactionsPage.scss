@@ -78,7 +78,8 @@
   }
 
   &__grid {
-    margin-inline: 2%;
+    max-width: 1600px;
+    margin-inline: auto;
     height: calc(100vh - 17rem);
 
     &.card {
@@ -117,5 +118,36 @@
 
     &--credit { color: var(--cl-colour-success-text); }
     &--debit  { color: var(--cl-colour-error-text); }
+  }
+
+  &__actions-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-1);
+    height: 100%;
+  }
+
+  &__action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
+    border: none;
+    border-radius: var(--cl-size-radius-2);
+    color: var(--cl-colour-icon-muted);
+    cursor: pointer;
+    transition: background-color 0.1s ease, color 0.1s ease;
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+      color: var(--cl-colour-text);
+    }
+
+    &--destructive:hover {
+      background-color: var(--cl-colour-error-background);
+      color: var(--cl-colour-error-text);
+    }
   }
 }

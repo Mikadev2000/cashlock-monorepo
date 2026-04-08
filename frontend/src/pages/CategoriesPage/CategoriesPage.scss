@@ -50,7 +50,8 @@
   }
 
   &__grid {
-    margin-inline: 2%;
+    max-width: 1600px;
+    margin-inline: auto;
 
     &.card {
       height: 100%;

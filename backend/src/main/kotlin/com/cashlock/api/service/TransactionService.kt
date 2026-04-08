@@ -125,6 +125,14 @@ class TransactionService(
         )
     }
 
+    @Transactional
+    fun delete(id: UUID, userId: UUID): Boolean {
+        val tx = repo.findById(id).orElse(null) ?: return false
+        if (tx.userId != userId) return false
+        repo.deleteById(id)
+        return true
+    }
+
     private fun enrichSingle(tx: Transaction, userId: UUID): TransactionDto {
         val categoryIds    = listOfNotNull(tx.categoryId).toSet()
         val subcategoryIds = listOfNotNull(tx.subcategoryId).toSet()

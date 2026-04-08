@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
   AllCommunityModule,
@@ -18,7 +18,7 @@ import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilt
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
-import { useTransactions } from '@/api/transactions'
+import { useDeleteTransaction, useTransactions } from '@/api/transactions'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
 
@@ -42,6 +42,13 @@ const agTheme = themeQuartz.withParams({
 export function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions()
   const [modalOpen, setModalOpen] = useState(false)
+  const [editTx, setEditTx] = useState<Transaction | null>(null)
+  const { mutate: mutateDelete } = useDeleteTransaction()
+
+  const handleDelete = useCallback(
+    (id: string) => { mutateDelete(id) },
+    [mutateDelete],
+  )
 
   const lastSynced = useMemo(() => {
     if (!transactions?.length) return '—'
@@ -152,8 +159,38 @@ export function TransactionsPage() {
           )
         },
       },
+      {
+        colId: 'actions',
+        headerName: '',
+        sortable: false,
+        resizable: false,
+        filter: false,
+        suppressFloatingFilter: true,
+        width: 80,
+        cellRenderer: ({ data }: { data: Transaction | undefined }) => {
+          if (!data) return null
+          return (
+            <div className="transactions-page__actions-cell">
+              <button
+                className="transactions-page__action-btn"
+                onClick={() => setEditTx(data)}
+                aria-label="Edit"
+              >
+                <Pencil size={14} />
+              </button>
+              <button
+                className="transactions-page__action-btn transactions-page__action-btn--destructive"
+                onClick={() => handleDelete(data.id)}
+                aria-label="Delete"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          )
+        },
+      },
     ],
-    [],
+    [handleDelete],
   )
 
   return (
@@ -229,6 +266,12 @@ export function TransactionsPage() {
       </Tabs>
 
       <TransactionModal open={modalOpen} onOpenChange={setModalOpen} />
+      <TransactionModal
+        key={editTx?.id ?? 'edit-tx'}
+        open={editTx !== null}
+        onOpenChange={(o) => { if (!o) setEditTx(null) }}
+        initialData={editTx ?? undefined}
+      />
     </div>
   )
 }
