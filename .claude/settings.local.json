@@ -27,7 +27,10 @@
       "Bash(grep -E \"\\\\.\\(scss|ts\\)$\")",
       "Bash(xargs basename:*)",
       "Bash(grep -E \"\\\\.\\(tsx|ts\\)$\")",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(./gradlew compileKotlin)",
+      "Read(//usr/lib/**)",
+      "Read(//usr/local/lib/**)"
     ]
   }
 }

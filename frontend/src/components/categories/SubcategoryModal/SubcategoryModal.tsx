@@ -34,23 +34,13 @@ export function SubcategoryModal({ open, onOpenChange, initialData }: Subcategor
   const { data: categories = [] } = useCategories()
   const isPending = isCreating || isUpdating
 
-  const [name, setName] = useState('')
-  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [name, setName] = useState(initialData?.name ?? '')
+  const [categoryId, setCategoryId] = useState<string | null>(initialData?.categoryId ?? null)
 
   const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name ?? null
 
-  function resetForm() {
-    setName('')
-    setCategoryId(null)
-  }
-
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen && initialData) {
-      setName(initialData.name)
-      setCategoryId(initialData.categoryId)
-    } else if (!nextOpen) {
-      resetForm()
-    }
+    if (!nextOpen) { setName(''); setCategoryId(null) }
     onOpenChange(nextOpen)
   }
 
@@ -68,12 +58,12 @@ export function SubcategoryModal({ open, onOpenChange, initialData }: Subcategor
     if (isEditing) {
       mutateUpdate(
         { id: initialData.id, name: name.trim(), categoryId },
-        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+        { onSuccess: () => handleOpenChange(false) },
       )
     } else {
       mutateCreate(
         { name: name.trim(), categoryId },
-        { onSuccess: () => { resetForm(); onOpenChange(false) } },
+        { onSuccess: () => handleOpenChange(false) },
       )
     }
   }
@@ -140,7 +130,7 @@ export function SubcategoryModal({ open, onOpenChange, initialData }: Subcategor
               <div className="category-modal__footer">
                 <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
                 <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                  {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Subcategory'}
+                  {isPending ? 'Saving...' : 'Save & Close'}
                 </Button>
               </div>
             </div>
