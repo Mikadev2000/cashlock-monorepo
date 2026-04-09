@@ -19,13 +19,59 @@ import {
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
 import { useCategories, useCards, useBrands } from '@/api/reference'
+import type { CategoryDto, CardDto, BrandDto } from '@/api/reference'
 import type { Transaction, TransactionType } from '@/types/transaction'
 import './TransactionModal.scss'
+
+const FALLBACK_CATEGORIES: CategoryDto[] = [
+  { id: 'f-1', name: 'Food & Drink', icon: null, color: null, subcategories: [
+    { id: 'f-1a', name: 'Restaurants', icon: null },
+    { id: 'f-1b', name: 'Groceries', icon: null },
+    { id: 'f-1c', name: 'Coffee', icon: null },
+  ]},
+  { id: 'f-2', name: 'Shopping', icon: null, color: null, subcategories: [
+    { id: 'f-2a', name: 'Clothing', icon: null },
+    { id: 'f-2b', name: 'Electronics', icon: null },
+  ]},
+  { id: 'f-3', name: 'Transport', icon: null, color: null, subcategories: [
+    { id: 'f-3a', name: 'Fuel', icon: null },
+    { id: 'f-3b', name: 'Public Transport', icon: null },
+  ]},
+  { id: 'f-4', name: 'Entertainment', icon: null, color: null, subcategories: [
+    { id: 'f-4a', name: 'Subscriptions', icon: null },
+  ]},
+  { id: 'f-5', name: 'Bills', icon: null, color: null, subcategories: [
+    { id: 'f-5a', name: 'Utilities', icon: null },
+  ]},
+  { id: 'f-6', name: 'Health', icon: null, color: null, subcategories: [
+    { id: 'f-6a', name: 'Gym', icon: null },
+  ]},
+  { id: 'f-7', name: 'Income', icon: null, color: null, subcategories: [] },
+]
+
+const FALLBACK_CARDS: CardDto[] = [
+  { id: 'fc-1', name: 'Monzo', type: 'DEBIT', lastFour: '1234', color: null, isDefault: true, value: 0, isArchived: false },
+  { id: 'fc-2', name: 'Amex', type: 'CREDIT', lastFour: '5678', color: null, isDefault: false, value: 0, isArchived: false },
+  { id: 'fc-3', name: 'Savings', type: 'SAVINGS', lastFour: null, color: null, isDefault: false, value: 0, isArchived: false },
+]
+
+const FALLBACK_BRANDS: BrandDto[] = [
+  { id: 'fb-1', name: 'Amazon', categoryId: null, logo: null, color: null, isDefault: true, isArchived: false },
+  { id: 'fb-2', name: 'Tesco', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+  { id: 'fb-3', name: 'Netflix', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+  { id: 'fb-4', name: 'ASOS', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+  { id: 'fb-5', name: 'BP', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+  { id: 'fb-6', name: 'Costa', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+  { id: 'fb-7', name: 'PureGym', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+  { id: 'fb-8', name: 'British Gas', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+  { id: 'fb-9', name: 'Dishoom', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
+]
 
 interface TransactionModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData?: Transaction
+  onSave?: (tx: Transaction) => void
 }
 
 function SelectField({
@@ -72,13 +118,16 @@ const TYPE_LABELS: Record<TransactionType, string> = {
 
 const TYPES: TransactionType[] = ['DEBIT', 'CREDIT', 'TRANSFER']
 
-export function TransactionModal({ open, onOpenChange, initialData }: TransactionModalProps) {
+export function TransactionModal({ open, onOpenChange, initialData, onSave }: TransactionModalProps) {
   const isEditing = initialData !== undefined
   const { mutate: mutateCreate, isPending: isCreating } = useAddTransaction()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateTransaction()
-  const { data: categories = [] } = useCategories()
-  const { data: cards = [] } = useCards()
-  const { data: brands = [] } = useBrands()
+  const { data: categoriesData = [] } = useCategories()
+  const { data: cardsData = [] } = useCards()
+  const { data: brandsData = [] } = useBrands()
+  const categories = categoriesData.length > 0 ? categoriesData : FALLBACK_CATEGORIES
+  const cards = cardsData.length > 0 ? cardsData : FALLBACK_CARDS
+  const brands = brandsData.length > 0 ? brandsData : FALLBACK_BRANDS
   const isPending = isCreating || isUpdating
 
   const [type, setType] = useState<TransactionType>('DEBIT')
@@ -144,6 +193,27 @@ export function TransactionModal({ open, onOpenChange, initialData }: Transactio
   function handleSubmit() {
     const parsedAmount = parseFloat(amount)
     if (isNaN(parsedAmount) || parsedAmount <= 0) return
+
+    if (onSave) {
+      onSave({
+        id: isEditing ? initialData.id : crypto.randomUUID(),
+        amount: parsedAmount,
+        date,
+        type,
+        categoryName,
+        subcategoryName,
+        brandName,
+        locationName: null,
+        cardName,
+        toCardName: isTransfer ? toCardName : null,
+        description: description.trim() || null,
+        currency: 'GBP',
+      })
+      resetForm()
+      onOpenChange(false)
+      return
+    }
+
     if (!cardName) return
     if (isTransfer && !toCardName) return
 
@@ -174,8 +244,9 @@ export function TransactionModal({ open, onOpenChange, initialData }: Transactio
     }
   }
 
-  const isSubmitDisabled =
-    !amount || parseFloat(amount) <= 0 || !cardName || (isTransfer && !toCardName) || isPending
+  const isSubmitDisabled = onSave
+    ? !amount || parseFloat(amount) <= 0
+    : !amount || parseFloat(amount) <= 0 || !cardName || (isTransfer && !toCardName) || isPending
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
