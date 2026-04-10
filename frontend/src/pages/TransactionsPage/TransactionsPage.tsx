@@ -19,6 +19,7 @@ import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/S
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
+import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
 
@@ -54,6 +55,7 @@ const agTheme = themeQuartz.withParams({
 
 export function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions()
+  const { currency } = useCurrency()
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
@@ -182,9 +184,9 @@ export function TransactionsPage() {
         width: 130,
         cellRenderer: ({ data }: { data: Transaction | undefined }) => {
           if (!data) return null
-          const formatted = new Intl.NumberFormat('en-GB', {
+          const formatted = new Intl.NumberFormat('en', {
             style: 'currency',
-            currency: data.currency,
+            currency,
           }).format(data.amount)
           const sign = data.type === 'CREDIT' ? '+' : data.type === 'DEBIT' ? '−' : ''
           return (
@@ -228,7 +230,7 @@ export function TransactionsPage() {
         },
       },
     ],
-    [handleDelete],
+    [handleDelete, currency],
   )
 
   return (

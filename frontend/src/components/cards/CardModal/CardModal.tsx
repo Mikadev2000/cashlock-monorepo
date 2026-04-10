@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useCreateCard, useUpdateCard } from '@/api/reference'
+import { useCurrency } from '@/context/CurrencyContext'
 import type { CardDto } from '@/api/reference'
 import '../CardModal.scss'
 
@@ -42,6 +43,7 @@ interface CardModalProps {
 
 export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
   const isEditing = initialData !== undefined
+  const { currencySymbol } = useCurrency()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateCard()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateCard()
   const isPending = isCreating || isUpdating
@@ -195,7 +197,7 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
                       <span className="card-modal__label-hint">(optional)</span>
                     </label>
                     <div className="card-modal__amount-wrapper">
-                      <span className="card-modal__amount-prefix">$</span>
+                      <span className="card-modal__amount-prefix">{currencySymbol}</span>
                       <input
                         className="card-modal__amount-input"
                         type="number"

@@ -19,7 +19,6 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="categories" element={<CategoriesPage />} />
-          <Route path="budgets" element={<div>Budgets</div>} />
           <Route path="cards" element={<CardsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

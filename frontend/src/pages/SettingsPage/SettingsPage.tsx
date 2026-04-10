@@ -3,12 +3,39 @@ import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
+import { supabase } from '@/lib/supabase'
+import { useCurrency, SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/context/CurrencyContext'
 import './SettingsPage.scss'
 
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'AUD']
-
 export function SettingsPage() {
-  const [selectedCurrency, setSelectedCurrency] = useState('USD')
+  const { currency, setCurrency } = useCurrency()
+  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(currency)
+
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [isPwPending, setIsPwPending] = useState(false)
+  const [pwError, setPwError] = useState<string | null>(null)
+  const [pwSuccess, setPwSuccess] = useState(false)
+
+  const passwordsMatch = confirmPassword === '' || newPassword === confirmPassword
+  const isUpdateDisabled =
+    !newPassword || !confirmPassword || newPassword !== confirmPassword || isPwPending
+
+  async function handleUpdatePassword() {
+    if (isUpdateDisabled) return
+    setIsPwPending(true)
+    setPwError(null)
+    setPwSuccess(false)
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    setIsPwPending(false)
+    if (error) {
+      setPwError(error.message)
+    } else {
+      setPwSuccess(true)
+      setNewPassword('')
+      setConfirmPassword('')
+    }
+  }
 
   return (
     <div className="settings-page">
@@ -26,15 +53,32 @@ export function SettingsPage() {
             <CardContent>
               <div className="settings-page__field">
                 <label className="settings-page__label">New Password</label>
-                <Input type="password" placeholder="Enter new password" />
+                <Input
+                  type="password"
+                  placeholder="Enter new password"
+                  value={newPassword}
+                  onChange={(e) => { setNewPassword(e.target.value); setPwSuccess(false); setPwError(null) }}
+                />
               </div>
               <div className="settings-page__field">
                 <label className="settings-page__label">Confirm Password</label>
-                <Input type="password" placeholder="Confirm new password" />
+                <Input
+                  type="password"
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={(e) => { setConfirmPassword(e.target.value); setPwSuccess(false); setPwError(null) }}
+                />
+                {!passwordsMatch && (
+                  <span className="settings-page__field-error">Passwords do not match</span>
+                )}
               </div>
+              {pwError && <p className="settings-page__form-error">{pwError}</p>}
+              {pwSuccess && <p className="settings-page__form-success">Password updated successfully</p>}
             </CardContent>
-            <CardFooter>
-              <Button size="sm">Update Password</Button>
+            <CardFooter className="settings-page__footer--end">
+              <Button size="sm" disabled={isUpdateDisabled} onClick={handleUpdatePassword}>
+                {isPwPending ? 'Updating...' : 'Update Password'}
+              </Button>
             </CardFooter>
           </Card>
 
@@ -45,22 +89,28 @@ export function SettingsPage() {
             </CardHeader>
             <CardContent>
               <div className="settings-page__currency-options">
-                {CURRENCIES.map(currency => (
+                {SUPPORTED_CURRENCIES.map(c => (
                   <button
-                    key={currency}
+                    key={c}
                     className={cn(
                       'settings-page__currency-option',
-                      selectedCurrency === currency && 'settings-page__currency-option--active',
+                      selectedCurrency === c && 'settings-page__currency-option--active',
                     )}
-                    onClick={() => setSelectedCurrency(currency)}
+                    onClick={() => setSelectedCurrency(c)}
                   >
-                    {currency}
+                    {c}
                   </button>
                 ))}
               </div>
             </CardContent>
-            <CardFooter>
-              <Button size="sm">Save Currency</Button>
+            <CardFooter className="settings-page__footer--end">
+              <Button
+                size="sm"
+                disabled={selectedCurrency === currency}
+                onClick={() => setCurrency(selectedCurrency)}
+              >
+                Save Currency
+              </Button>
             </CardFooter>
           </Card>
 
