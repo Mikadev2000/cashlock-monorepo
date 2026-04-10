@@ -19,6 +19,7 @@ import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tab
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
 import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
 import { BrandModal } from '@/components/categories/BrandModal/BrandModal'
+import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import {
   useCategories,
   useBrands,
@@ -57,11 +58,16 @@ type CategoryRow = { rowType: 'category'; id: string; name: string; subcategoryC
 type DetailRow   = { rowType: 'detail'; parentId: string; subcategories: SubcategoryDto[] }
 type CategoryGridRow = CategoryRow | DetailRow
 
+type DeleteTarget =
+  | { kind: 'category'; id: string; name: string }
+  | { kind: 'subcategory'; id: string; name: string }
+  | { kind: 'brand'; id: string; name: string }
+
 type SubcategoryRow = SubcategoryDto & { parentId: string; parentName: string }
 
 interface GridContext {
   onEditSubcategory: (sub: SubcategoryDto, categoryId: string) => void
-  onDeleteSubcategory: (id: string) => void
+  onDeleteSubcategory: (id: string, name: string) => void
 }
 
 // Defined at module scope so AG Grid gets a stable component reference
@@ -115,7 +121,7 @@ function SubcategoryDetailRenderer({ data, context, node, api }: CustomCellRende
             </button>
             <button
               className="categories-page__action-btn categories-page__action-btn--destructive"
-              onClick={() => ctx.onDeleteSubcategory(sub.id)}
+              onClick={() => ctx.onDeleteSubcategory(sub.id, sub.name)}
               aria-label="Delete"
             >
               <Trash2 size={13} />
@@ -150,6 +156,8 @@ export function CategoriesPage() {
   const { mutate: deleteBrand } = useDeleteBrand()
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
 
   // Add modal state
   const [addCategoryOpen, setAddCategoryOpen] = useState(false)
@@ -208,16 +216,16 @@ export function CategoriesPage() {
   }, [categories])
 
   const handleDeleteCategoryRow = useCallback((row: CategoryRow) => {
-    deleteCategory(row.id)
-  }, [deleteCategory])
+    setDeleteTarget({ kind: 'category', id: row.id, name: row.name })
+  }, [])
 
   // Passed via grid context to SubcategoryDetailRenderer
   const gridContext = useMemo<GridContext>(() => ({
     onEditSubcategory: (sub, categoryId) => {
       setEditSubcategoryFromCatGrid({ ...sub, categoryId })
     },
-    onDeleteSubcategory: (id) => deleteSubcategory(id),
-  }), [deleteSubcategory])
+    onDeleteSubcategory: (id, name) => setDeleteTarget({ kind: 'subcategory', id, name }),
+  }), [])
 
   const handleEditSubcategoryRow = useCallback((row: SubcategoryRow) => {
     setEditSubcategory({ id: row.id, name: row.name, icon: row.icon, categoryId: row.parentId })
@@ -311,14 +319,14 @@ export function CategoriesPage() {
             <button className="categories-page__action-btn" onClick={() => handleEditSubcategoryRow(data)} aria-label="Edit">
               <Pencil size={13} />
             </button>
-            <button className="categories-page__action-btn categories-page__action-btn--destructive" onClick={() => deleteSubcategory(data.id)} aria-label="Delete">
+            <button className="categories-page__action-btn categories-page__action-btn--destructive" onClick={() => setDeleteTarget({ kind: 'subcategory', id: data.id, name: data.name })} aria-label="Delete">
               <Trash2 size={13} />
             </button>
           </div>
         )
       },
     },
-  ], [handleEditSubcategoryRow, deleteSubcategory])
+  ], [handleEditSubcategoryRow])
 
   // Column defs for Brands tab
   const brandColDefs = useMemo<ColDef<BrandDto>[]>(() => [
@@ -355,14 +363,14 @@ export function CategoriesPage() {
             <button className="categories-page__action-btn" onClick={() => setEditBrand(data)} aria-label="Edit">
               <Pencil size={13} />
             </button>
-            <button className="categories-page__action-btn categories-page__action-btn--destructive" onClick={() => deleteBrand(data.id)} aria-label="Delete">
+            <button className="categories-page__action-btn categories-page__action-btn--destructive" onClick={() => setDeleteTarget({ kind: 'brand', id: data.id, name: data.name })} aria-label="Delete">
               <Trash2 size={13} />
             </button>
           </div>
         )
       },
     },
-  ], [categories, deleteBrand])
+  ], [categories])
 
   const getCategoryRowId = useCallback(
     ({ data }: GetRowIdParams<CategoryGridRow>) =>
@@ -502,6 +510,23 @@ export function CategoriesPage() {
         open={editBrand !== null}
         onOpenChange={(open) => { if (!open) setEditBrand(null) }}
         initialData={editBrand ?? undefined}
+      />
+      <DeleteConfirmationModal
+        open={deleteTarget !== null}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+        itemLabel={deleteTarget?.name ?? ''}
+        entityLabel={
+          deleteTarget?.kind === 'category' ? 'categories' :
+          deleteTarget?.kind === 'subcategory' ? 'subcategories' :
+          'brands'
+        }
+        onConfirm={() => {
+          if (!deleteTarget) return
+          if (deleteTarget.kind === 'category') deleteCategory(deleteTarget.id)
+          else if (deleteTarget.kind === 'subcategory') deleteSubcategory(deleteTarget.id)
+          else deleteBrand(deleteTarget.id)
+          setDeleteTarget(null)
+        }}
       />
     </div>
   )

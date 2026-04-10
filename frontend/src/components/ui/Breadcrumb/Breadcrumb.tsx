@@ -9,9 +9,13 @@ const PAGE_LABELS: Record<string, string> = {
   '/cards': 'Cards',
 }
 
+const HIDDEN_PATHS = new Set(['/settings'])
+
 export function Breadcrumb() {
   const { pathname } = useLocation()
   const currentLabel = PAGE_LABELS[pathname] ?? pathname
+
+  if (HIDDEN_PATHS.has(pathname)) return null
 
   return (
     <nav className="breadcrumb" aria-label="Breadcrumb">

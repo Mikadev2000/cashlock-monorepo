@@ -17,6 +17,7 @@ import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilt
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
+import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
@@ -55,6 +56,7 @@ export function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions()
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
   const { mutate: mutateDelete } = useDeleteTransaction()
   const [mockRows, setMockRows] = useState<Transaction[]>(MOCK_TRANSACTIONS)
 
@@ -216,7 +218,7 @@ export function TransactionsPage() {
               </button>
               <button
                 className="transactions-page__action-btn transactions-page__action-btn--destructive"
-                onClick={() => handleDelete(data.id)}
+                onClick={() => setDeleteTarget(data)}
                 aria-label="Delete"
               >
                 <Trash2 size={14} />
@@ -307,6 +309,24 @@ export function TransactionsPage() {
         onOpenChange={(o) => { if (!o) setEditTx(null) }}
         initialData={editTx ?? undefined}
         onSave={isMock ? handleMockSave : undefined}
+      />
+      <DeleteConfirmationModal
+        open={deleteTarget !== null}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+        itemLabel={deleteTarget
+          ? [
+              format(parseISO(deleteTarget.date), 'dd MMM yyyy'),
+              deleteTarget.categoryName,
+              deleteTarget.cardName,
+            ].filter(Boolean).join(', ')
+          : ''}
+        entityLabel="transactions"
+        onConfirm={() => {
+          if (deleteTarget) {
+            handleDelete(deleteTarget.id)
+            setDeleteTarget(null)
+          }
+        }}
       />
     </div>
   )
