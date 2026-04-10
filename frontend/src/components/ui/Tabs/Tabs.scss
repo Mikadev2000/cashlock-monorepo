@@ -29,11 +29,11 @@
 
     &:first-child {
       margin-left: 0;
-      border-radius: var(--cl-size-radius-3) 0 0 var(--cl-size-radius-3);
+      border-radius: var(--cl-size-radius-1) 0 0 var(--cl-size-radius-1);
     }
 
     &:last-child {
-      border-radius: 0 var(--cl-size-radius-3) var(--cl-size-radius-3) 0;
+      border-radius: 0 var(--cl-size-radius-1) var(--cl-size-radius-1) 0;
     }
 
     &:hover:not([data-active]) {
