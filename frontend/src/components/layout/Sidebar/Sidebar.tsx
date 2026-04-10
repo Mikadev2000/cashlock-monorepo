@@ -17,7 +17,6 @@ const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/categories', label: 'Categories & Brands', icon: Tag },
-  { to: '/budgets', label: 'Budgets', icon: PiggyBank },
   { to: '/cards', label: 'Cards', icon: CreditCard },
 ]
 

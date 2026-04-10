@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
 import { useCategories, useCards, useBrands } from '@/api/reference'
+import { useCurrency } from '@/context/CurrencyContext'
 import type { CategoryDto, CardDto, BrandDto } from '@/api/reference'
 import type { Transaction, TransactionType } from '@/types/transaction'
 import './TransactionModal.scss'
@@ -120,6 +121,7 @@ const TYPES: TransactionType[] = ['DEBIT', 'CREDIT', 'TRANSFER']
 
 export function TransactionModal({ open, onOpenChange, initialData, onSave }: TransactionModalProps) {
   const isEditing = initialData !== undefined
+  const { currency, currencySymbol } = useCurrency()
   const { mutate: mutateCreate, isPending: isCreating } = useAddTransaction()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateTransaction()
   const { data: categoriesData = [] } = useCategories()
@@ -207,7 +209,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
         cardName,
         toCardName: isTransfer ? toCardName : null,
         description: description.trim() || null,
-        currency: 'GBP',
+        currency,
       })
       resetForm()
       onOpenChange(false)
@@ -282,7 +284,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
               <div className="add-transaction-modal__field">
                 <label className="add-transaction-modal__label">Amount</label>
                 <div className="add-transaction-modal__amount-input">
-                  <span className="add-transaction-modal__currency-prefix">£</span>
+                  <span className="add-transaction-modal__currency-prefix">{currencySymbol}</span>
                   <Input
                     type="number"
                     step="0.01"

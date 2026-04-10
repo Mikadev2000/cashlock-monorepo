@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button/Button'
 import { Card } from '@/components/ui/Card/Card'
 import { CardModal } from '@/components/cards/CardModal/CardModal'
 import { useCards, useArchiveCard, type CardDto } from '@/api/reference'
+import { useCurrency } from '@/context/CurrencyContext'
 import './CardsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -33,6 +34,7 @@ const agTheme = themeQuartz.withParams({
 export function CardsPage() {
   const { data: cards = [], isLoading } = useCards()
   const { mutate: archiveCard } = useArchiveCard()
+  const { currency } = useCurrency()
 
   const [addOpen, setAddOpen] = useState(false)
   const [editCard, setEditCard] = useState<CardDto | null>(null)
@@ -83,7 +85,7 @@ export function CardsPage() {
       width: 130,
       valueFormatter: ({ value }: { value: number }) =>
         value != null
-          ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value)
+          ? new Intl.NumberFormat('en', { style: 'currency', currency }).format(value)
           : '—',
     },
     {
@@ -121,7 +123,7 @@ export function CardsPage() {
         )
       },
     },
-  ], [handleEdit, handleArchive])
+  ], [handleEdit, handleArchive, currency])
 
   const defaultColDef = useMemo(() => ({
     sortable: true,
