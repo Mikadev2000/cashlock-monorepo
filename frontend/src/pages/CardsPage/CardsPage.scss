@@ -75,11 +75,12 @@
 
   &__default-badge {
     display: inline-flex;
+    height: 23px;
     align-items: center;
-    padding: 2px 8px;
-    border-radius: 999px;
+    padding: 0 8px;
+    border-radius: var(--cl-size-radius-2);
     font-size: var(--cl-size-font-12);
-    font-weight: var(--cl-font-weight-semi);
+    font-weight: var(--cl-font-weight-bold);
     background-color: var(--cl-colour-primary-subtle, oklch(0.92 0.06 142));
     color: var(--cl-colour-primary, oklch(0.43 0.12 142));
   }

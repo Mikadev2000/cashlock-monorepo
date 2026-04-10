@@ -1,6 +1,7 @@
 .breadcrumb {
   padding: var(--cl-size-space-5);
   padding-bottom: 0;
+  background-color: var(--cl-colour-background);
 
   &__list {
     display: flex;

@@ -231,39 +231,38 @@ export function TransactionsPage() {
 
   return (
     <div className="transactions-page">
-      <div className="transactions-page__header">
-        <div className="transactions-page__header-top">
-          <h1 className="transactions-page__title">Transactions</h1>
-          <div className="transactions-page__actions">
-            <Button size="sm" onClick={() => setModalOpen(true)}>
-              <Plus size={14} />
-              Add Transaction
-            </Button>
-          </div>
-        </div>
-        <div className="transactions-page__meta">
-          <div className="transactions-page__meta-item">
-            <span className="transactions-page__meta-label">Account</span>
-            <span className="transactions-page__meta-value">All Cards</span>
-          </div>
-          <div className="transactions-page__meta-item">
-            <span className="transactions-page__meta-label">Period</span>
-            <span className="transactions-page__meta-value">Last 30 days</span>
-          </div>
-          <div className="transactions-page__meta-item">
-            <span className="transactions-page__meta-label">Last Synced</span>
-            <span className="transactions-page__meta-value">{lastSynced}</span>
-          </div>
-        </div>
-      </div>
-
       <Tabs defaultValue="overview">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="calendar">Calendar</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          <TabsTrigger value="recurring">Recurring</TabsTrigger>
-        </TabsList>
+        <div className="transactions-page__header">
+          <div className="transactions-page__header-top">
+            <h1 className="transactions-page__title">Transactions</h1>
+            <div className="transactions-page__actions">
+              <Button size="sm" onClick={() => setModalOpen(true)}>
+                <Plus size={14} />
+                Add Transaction
+              </Button>
+            </div>
+          </div>
+          <div className="transactions-page__meta">
+            <div className="transactions-page__meta-item">
+              <span className="transactions-page__meta-label">Account</span>
+              <span className="transactions-page__meta-value">All Cards</span>
+            </div>
+            <div className="transactions-page__meta-item">
+              <span className="transactions-page__meta-label">Period</span>
+              <span className="transactions-page__meta-value">Last 30 days</span>
+            </div>
+            <div className="transactions-page__meta-item">
+              <span className="transactions-page__meta-label">Last Synced</span>
+              <span className="transactions-page__meta-value">{lastSynced}</span>
+            </div>
+          </div>
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="calendar">Calendar</TabsTrigger>
+            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+            <TabsTrigger value="recurring">Recurring</TabsTrigger>
+          </TabsList>
+        </div>
 
         <Separator className="transactions-page__divider" />
 

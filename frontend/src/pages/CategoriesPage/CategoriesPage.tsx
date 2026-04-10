@@ -400,32 +400,31 @@ export function CategoriesPage() {
 
   return (
     <div className="categories-page">
-      <div className="categories-page__header">
-        <div className="categories-page__header-top">
-          <h1 className="categories-page__title">Categories & Brands</h1>
-          <div className="categories-page__actions">
-            <Button size="sm" onClick={() => setAddCategoryOpen(true)}>
-              <Plus size={14} />
-              Add Category
-            </Button>
-            <Button size="sm" onClick={() => setAddSubcategoryOpen(true)}>
-              <Plus size={14} />
-              Add Subcategory
-            </Button>
-            <Button size="sm" onClick={() => setAddBrandOpen(true)}>
-              <Plus size={14} />
-              Add Brand
-            </Button>
-          </div>
-        </div>
-      </div>
-
       <Tabs defaultValue="categories">
-        <TabsList>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
-          <TabsTrigger value="subcategories">Subcategories</TabsTrigger>
-          <TabsTrigger value="brands">Brands</TabsTrigger>
-        </TabsList>
+        <div className="categories-page__header">
+          <div className="categories-page__header-top">
+            <h1 className="categories-page__title">Categories & Brands</h1>
+            <div className="categories-page__actions">
+              <Button size="sm" onClick={() => setAddCategoryOpen(true)}>
+                <Plus size={14} />
+                Add Category
+              </Button>
+              <Button size="sm" onClick={() => setAddSubcategoryOpen(true)}>
+                <Plus size={14} />
+                Add Subcategory
+              </Button>
+              <Button size="sm" onClick={() => setAddBrandOpen(true)}>
+                <Plus size={14} />
+                Add Brand
+              </Button>
+            </div>
+          </div>
+          <TabsList>
+            <TabsTrigger value="categories">Categories</TabsTrigger>
+            <TabsTrigger value="subcategories">Subcategories</TabsTrigger>
+            <TabsTrigger value="brands">Brands</TabsTrigger>
+          </TabsList>
+        </div>
 
         <Separator className="categories-page__divider" />
 
