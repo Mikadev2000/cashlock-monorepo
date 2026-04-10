@@ -1,4 +1,5 @@
 
+import { useNavigate } from 'react-router'
 import logo from '@/assets/ic_cashlock_logo.png'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
@@ -10,12 +11,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Sun, Settings, LogOut } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import './Header.scss'
 
 export function Header() {
   const { user, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
+  const navigate = useNavigate()
 
   const initials = user?.email?.slice(0, 2).toUpperCase() ?? '??'
 
@@ -27,13 +30,6 @@ export function Header() {
       </div>
 
       <div className="header__actions">
-        <button
-          className="header__theme-toggle"
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          {theme === 'dark' ? <Sun /> : <Moon />}
-        </button>
         <DropdownMenu>
           <DropdownMenuTrigger render={
             <button className="header__avatar-trigger">
@@ -54,9 +50,32 @@ export function Header() {
               {user?.email}
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Settings</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void navigate('/settings')}>
+              <Settings />
+              Settings
+            </DropdownMenuItem>
+            <div className="header__theme-row">
+              <span className="header__theme-label">Theme</span>
+              <div className="header__theme-switcher">
+                <button
+                  className={cn('header__theme-btn', theme === 'light' && 'header__theme-btn--active')}
+                  onClick={() => theme === 'dark' && toggleTheme()}
+                  aria-label="Light mode"
+                >
+                  <Sun size={14} />
+                </button>
+                <button
+                  className={cn('header__theme-btn', theme === 'dark' && 'header__theme-btn--active')}
+                  onClick={() => theme === 'light' && toggleTheme()}
+                  aria-label="Dark mode"
+                >
+                  <Moon size={14} />
+                </button>
+              </div>
+            </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={() => void signOut()}>
+              <LogOut />
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>

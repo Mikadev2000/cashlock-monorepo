@@ -163,9 +163,13 @@
       color: var(--cl-colour-text);
     }
 
-    &--destructive:hover {
-      background-color: var(--cl-colour-error-background);
-      color: var(--cl-colour-error-text);
+    &--destructive {
+      color: var(--cl-colour-error-fill-strong);
+
+      &:hover {
+        background-color: var(--cl-colour-surface-secondary);
+        color: var(--cl-colour-error-fill-strong);
+      }
     }
   }
 }
