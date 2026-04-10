@@ -264,8 +264,6 @@ export function TransactionsPage() {
           </TabsList>
         </div>
 
-        <Separator className="transactions-page__divider" />
-
         <TabsPanel value="overview">
           <Card className="transactions-page__grid">
             <AgGridReact

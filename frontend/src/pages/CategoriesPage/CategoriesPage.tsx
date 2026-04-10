@@ -426,8 +426,6 @@ export function CategoriesPage() {
           </TabsList>
         </div>
 
-        <Separator className="categories-page__divider" />
-
         <TabsPanel value="categories">
           <Card className="categories-page__grid">
             <AgGridReact<CategoryGridRow>

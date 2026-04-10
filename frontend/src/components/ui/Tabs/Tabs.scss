@@ -6,7 +6,8 @@
 
   &__list {
     display: flex;
-    align-items: flex-end;
+    align-self: flex-start;
+    align-items: stretch;
     gap: 0;
   }
 
@@ -17,20 +18,35 @@
     font-weight: var(--cl-font-weight-semi);
     color: var(--cl-colour-text-muted);
     background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
+    border: 1px solid var(--cl-colour-border);
+    border-radius: 0;
+    margin-left: -1px;
     cursor: pointer;
     outline: none;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
+    z-index: 0;
 
-    &:hover {
+    &:first-child {
+      margin-left: 0;
+      border-radius: var(--cl-size-radius-3) 0 0 var(--cl-size-radius-3);
+    }
+
+    &:last-child {
+      border-radius: 0 var(--cl-size-radius-3) var(--cl-size-radius-3) 0;
+    }
+
+    &:hover:not([data-active]) {
       color: var(--cl-colour-text);
+      background-color: var(--cl-colour-surface-secondary);
+      z-index: 1;
     }
 
     &[data-active] {
-      color: var(--cl-colour-text);
-      border-bottom-color: var(--cl-accent-fill);
+      color: white;
+      background-color: var(--cl-colour-border-heavy);
+      border-color: var(--cl-colour-border-heavy);
+      z-index: 1;
     }
 
     &:focus-visible {
