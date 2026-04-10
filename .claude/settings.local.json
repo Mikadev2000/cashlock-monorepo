@@ -30,7 +30,8 @@
       "Bash(find:*)",
       "Bash(./gradlew compileKotlin)",
       "Read(//usr/lib/**)",
-      "Read(//usr/local/lib/**)"
+      "Read(//usr/local/lib/**)",
+      "Bash(echo \"exit: $?\")"
     ]
   }
 }

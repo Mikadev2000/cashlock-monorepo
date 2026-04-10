@@ -52,6 +52,15 @@ export interface CreateCardRequest {
   value?: number
 }
 
+export interface UpdateCardRequest {
+  name: string
+  type: string | null
+  lastFour: string | null
+  color: string | null
+  isDefault: boolean
+  value: number
+}
+
 export interface CreateSubcategoryRequest {
   name: string
   categoryId: string
@@ -162,6 +171,23 @@ export function useCreateCard() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createCard,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cards'] }),
+  })
+}
+
+export function useUpdateCard() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string } & UpdateCardRequest) =>
+      client.put<CardDto>(`/api/v1/cards/${id}`, payload).then(r => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cards'] }),
+  })
+}
+
+export function useArchiveCard() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => client.delete(`/api/v1/cards/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cards'] }),
   })
 }

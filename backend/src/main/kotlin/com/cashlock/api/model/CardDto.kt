@@ -24,6 +24,15 @@ data class CreateCardDto(
     val value: BigDecimal = BigDecimal.ZERO,
 )
 
+data class UpdateCardDto(
+    val name: String,
+    val type: String?,
+    val lastFour: String?,
+    val color: String?,
+    val isDefault: Boolean,
+    val value: BigDecimal,
+)
+
 fun Card.toDto() = CardDto(
     id = id,
     userId = userId,
