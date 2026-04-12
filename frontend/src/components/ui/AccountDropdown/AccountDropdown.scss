@@ -1,0 +1,118 @@
+@use '@/styles/mixins' as *;
+
+.account-dropdown {
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: var(--cl-size-radius-2);
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-semi);
+    font-family: inherit;
+    color: var(--cl-colour-text);
+    cursor: pointer;
+    transition: background-color 0.1s ease, border-color 0.1s ease;
+
+    &:hover,
+    &--open {
+      background-color: var(--cl-colour-surface-secondary);
+      border-color: var(--cl-colour-border-muted);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__trigger-icon {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    color: var(--cl-colour-text-muted);
+    transition: transform 0.15s ease;
+
+    .account-dropdown__trigger--open & {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__popup {
+    z-index: var(--cl-size-z-index-popout);
+    background-color: var(--cl-colour-panel-elevated);
+    border: 1px solid var(--cl-colour-border);
+    border-radius: var(--cl-size-radius-3);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    padding: var(--cl-size-space-1) 0;
+    animation: fade-in 100ms ease-out, zoom-in 100ms ease-out;
+    animation-fill-mode: both;
+    transform-origin: top left;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    width: calc(100% - 8px);
+    margin: 0 4px;
+    border-radius: var(--cl-size-radius-2);
+    padding: 5px var(--cl-size-space-3);
+    font-size: var(--cl-size-font-12);
+    font-family: inherit;
+    font-weight: var(--cl-font-weight-regular);
+    color: var(--cl-colour-text);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.1s ease;
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    &--selected {
+      font-weight: var(--cl-font-weight-semi);
+    }
+  }
+
+  &__check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: var(--cl-size-radius-1);
+    border: 1.5px solid var(--cl-colour-border);
+    background-color: var(--cl-colour-background);
+
+    svg {
+      width: 9px;
+      height: 9px;
+      opacity: 0;
+      color: white;
+    }
+
+    .account-dropdown__item--selected & {
+      background-color: var(--cl-accent-fill);
+      border-color: var(--cl-accent-fill);
+
+      svg {
+        opacity: 1;
+      }
+    }
+  }
+}

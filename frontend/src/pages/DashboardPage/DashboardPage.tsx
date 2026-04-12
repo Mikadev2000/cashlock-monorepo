@@ -1,14 +1,87 @@
+import { useState, useMemo, useCallback } from 'react'
+import { WeeklySpendingChart } from '@/components/charts/WeeklySpendingChart/WeeklySpendingChart'
+import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
+import { useCurrency } from '@/context/CurrencyContext'
+import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import './DashboardPage.scss'
 
 export function DashboardPage() {
+  const { currency } = useCurrency()
+  const [selectedCard, setSelectedCard] = useState<string | null>(null)
+
+  const cards = useMemo(() => {
+    const names = new Set<string>()
+    MOCK_TRANSACTIONS.forEach((tx) => {
+      if (tx.cardName) names.add(tx.cardName)
+    })
+    return Array.from(names).sort()
+  }, [])
+
+  const filteredTx = useMemo(
+    () =>
+      selectedCard
+        ? MOCK_TRANSACTIONS.filter((tx) => tx.cardName === selectedCard)
+        : MOCK_TRANSACTIONS,
+    [selectedCard],
+  )
+
+  const totalExpenses = useMemo(
+    () =>
+      filteredTx
+        .filter((tx) => tx.type === 'DEBIT')
+        .reduce((sum, tx) => sum + tx.amount, 0),
+    [filteredTx],
+  )
+
+  const totalIncome = useMemo(
+    () =>
+      filteredTx
+        .filter((tx) => tx.type === 'CREDIT')
+        .reduce((sum, tx) => sum + tx.amount, 0),
+    [filteredTx],
+  )
+
+  const fmt = useCallback(
+    (amount: number) =>
+      new Intl.NumberFormat('en', { style: 'currency', currency }).format(amount),
+    [currency],
+  )
+
   return (
     <div className="dashboard-page">
       <div className="dashboard-page__header">
         <div className="dashboard-page__header-top">
           <h1 className="dashboard-page__title">Dashboard</h1>
         </div>
+
+        <div className="dashboard-page__meta">
+          <div className="dashboard-page__meta-item">
+            <span className="dashboard-page__meta-label">Account</span>
+            <AccountDropdown
+              cards={cards}
+              selected={selectedCard}
+              onSelect={setSelectedCard}
+            />
+          </div>
+          <div className="dashboard-page__meta-item">
+            <span className="dashboard-page__meta-label">Total Expenses</span>
+            <span className="dashboard-page__meta-value dashboard-page__meta-value--debit">
+              {fmt(totalExpenses)}
+            </span>
+          </div>
+          <div className="dashboard-page__meta-item">
+            <span className="dashboard-page__meta-label">Total Income</span>
+            <span className="dashboard-page__meta-value dashboard-page__meta-value--credit">
+              {fmt(totalIncome)}
+            </span>
+          </div>
+        </div>
       </div>
+
       <div className="dashboard-page__content">
+        <div className="dashboard-page__grid">
+          <WeeklySpendingChart />
+        </div>
       </div>
     </div>
   )
