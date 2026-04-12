@@ -1,0 +1,28 @@
+@use '@/styles/mixins' as *;
+
+.recent-transactions {
+  &__content {
+    padding: 0;
+
+    .ag-root-wrapper {
+      border: none;
+      --ag-row-border: 1px solid var(--cl-colour-border-light);
+    }
+
+    .ag-header-cell-text {
+      font-weight: var(--cl-font-weight-bold);
+    }
+
+    .ag-cell {
+      font-weight: var(--cl-font-weight-semi);
+    }
+  }
+
+  &__amount {
+    font-family: var(--cl-font-family);
+    font-variant-numeric: tabular-nums;
+
+    &--credit { color: var(--cl-colour-success-text); }
+    &--debit  { color: var(--cl-colour-error-text); }
+  }
+}

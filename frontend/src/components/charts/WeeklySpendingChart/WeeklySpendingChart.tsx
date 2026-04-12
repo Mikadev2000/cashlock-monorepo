@@ -1,52 +1,33 @@
 import { useState, useMemo } from 'react'
-import {
-  BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid,
-  Tooltip, ReferenceLine, ResponsiveContainer,
-} from 'recharts'
-import type { TooltipProps } from 'recharts'
+import { AgCharts } from 'ag-charts-react'
+import type { AgChartOptions } from 'ag-charts-community'
 import {
   addWeeks, startOfWeek, endOfWeek, eachDayOfInterval,
-  format, isBefore, isSameDay, startOfDay,
+  format,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
+import { useTheme } from '@/context/ThemeContext'
 import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
-import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import './WeeklySpendingChart.scss'
-
-type DayState = 'past' | 'today' | 'future'
 
 interface DayDatum {
   label: string
   date: string
   total: number
-  state: DayState
+  average: number
 }
 
-const BAR_COLOURS: Record<DayState, string> = {
-  past:   'var(--cl-colour-chart-sequential-blue-02)',
-  today:  'var(--cl-colour-chart-sequential-blue-05)',
-  future: 'var(--cl-colour-base-gray-4)',
-}
-
-function ChartTooltip({ active, payload, currencySymbol }: TooltipProps<number, string> & { currencySymbol: string }) {
-  if (!active || !payload?.length) return null
-  const d = payload[0].payload as DayDatum
-  return (
-    <div className="weekly-spending-chart__tooltip">
-      <span className="weekly-spending-chart__tooltip-label">{d.label}</span>
-      <span className="weekly-spending-chart__tooltip-value">
-        {currencySymbol}{d.total.toFixed(2)}
-      </span>
-    </div>
-  )
-}
+const css = (token: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(token).trim()
 
 export function WeeklySpendingChart() {
   const { data: apiTransactions, isLoading } = useTransactions()
   const { currencySymbol } = useCurrency()
+  const { theme } = useTheme()
   const [weekOffset, setWeekOffset] = useState(0)
 
   const isMock = !isLoading && !apiTransactions?.length
@@ -73,38 +54,97 @@ export function WeeklySpendingChart() {
       }, {})
   }, [transactions, weekStart, weekEnd])
 
-  const chartData = useMemo<DayDatum[]>(() =>
-    eachDayOfInterval({ start: weekStart, end: weekEnd }).map(day => {
-      const key = format(day, 'yyyy-MM-dd')
-      const dayStart = startOfDay(today)
-      return {
-        label: format(day, 'EEE'),
-        date:  key,
-        total: spendByDay[key] ?? 0,
-        state: isBefore(day, dayStart) ? 'past'
-             : isSameDay(day, today)   ? 'today'
-             : 'future',
-      }
-    }),
-    [spendByDay, weekStart, weekEnd, today]
+  const weeklyTotal = useMemo(
+    () => Object.values(spendByDay).reduce((s, v) => s + v, 0),
+    [spendByDay],
   )
 
-  const weeklyTotal  = chartData.reduce((s, d) => s + d.total, 0)
   const dailyAverage = weeklyTotal / 7
+
+  const chartData = useMemo<DayDatum[]>(() =>
+    eachDayOfInterval({ start: weekStart, end: weekEnd }).map(day => ({
+      label:   format(day, 'EEE'),
+      date:    format(day, 'yyyy-MM-dd'),
+      total:   spendByDay[format(day, 'yyyy-MM-dd')] ?? 0,
+      average: dailyAverage,
+    })),
+    [spendByDay, weekStart, weekEnd, dailyAverage],
+  )
+
   const weekLabel    = `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d')}`
   const canGoForward = weekOffset < 0
+
+  const chartOptions = useMemo<AgChartOptions>(() => ({
+    data: chartData,
+    height: 220,
+    padding: { top: 8, right: 0, bottom: 0, left: 0 },
+    background: { visible: false },
+    series: [
+      {
+        type: 'bar',
+        xKey: 'label',
+        yKey: 'total',
+        cornerRadius: 4,
+        widthRatio: 0.6,
+        fill: css('--cl-colour-chart-categorical-default-01'),
+        strokeWidth: 0,
+        tooltip: {
+          renderer: ({ datum }: { datum: DayDatum }) => ({
+            heading: datum.label,
+            data: [{ label: '', value: `${currencySymbol}${datum.total.toFixed(2)}` }],
+          }),
+        },
+      },
+      ...(weeklyTotal > 0 ? [{
+        type: 'line' as const,
+        xKey: 'label',
+        yKey: 'average',
+        stroke: css('--cl-colour-text-muted'),
+        strokeWidth: 1.5,
+        lineDash: [4, 4],
+        marker: { enabled: false },
+        tooltip: { enabled: false },
+      }] : []),
+    ],
+    axes: [
+      {
+        type: 'number',
+        position: 'left',
+        nice: true,
+        label: { enabled: false },
+        gridLine: {
+          style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
+        },
+        line: { enabled: false },
+      },
+      {
+        type: 'category',
+        position: 'bottom',
+        label: {
+          color: css('--cl-colour-text-muted'),
+          fontSize: 12,
+        },
+        gridLine: { enabled: false },
+        line: { enabled: false },
+        tick: { enabled: false },
+      },
+    ] as any,
+    legend: { enabled: false },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [chartData, weeklyTotal, currencySymbol, theme])
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
+        <CardTitle>Weekly Spending</CardTitle>
+        <CardDescription>
           <div className="weekly-spending-chart__title-row">
             <span className="weekly-spending-chart__week-label">{weekLabel}</span>
             <span className="weekly-spending-chart__total">
               {currencySymbol}{weeklyTotal.toFixed(2)}
             </span>
           </div>
-        </CardTitle>
+        </CardDescription>
         <CardAction>
           <div className="weekly-spending-chart__nav">
             <Button
@@ -131,36 +171,7 @@ export function WeeklySpendingChart() {
         {isLoading ? (
           <div className="weekly-spending-chart__skeleton" />
         ) : (
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={chartData} barCategoryGap="30%" margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
-              <CartesianGrid vertical={false} stroke="var(--cl-colour-border-muted)" />
-              <XAxis
-                dataKey="label"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: 'var(--cl-colour-text-muted)', fontSize: 12 }}
-              />
-              <YAxis hide />
-              <Tooltip
-                cursor={{ fill: 'var(--cl-colour-surface-secondary)' }}
-                content={(props) => <ChartTooltip {...props} currencySymbol={currencySymbol} />}
-              />
-              {weeklyTotal > 0 && (
-                <ReferenceLine
-                  y={dailyAverage}
-                  stroke="var(--cl-colour-text-muted)"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.5}
-                  ifOverflow="extendDomain"
-                />
-              )}
-              <Bar dataKey="total" radius={[4, 4, 0, 0]} maxBarSize={40}>
-                {chartData.map(entry => (
-                  <Cell key={entry.date} fill={BAR_COLOURS[entry.state]} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <AgCharts options={chartOptions} style={{ width: '100%' }} />
         )}
       </CardContent>
     </Card>

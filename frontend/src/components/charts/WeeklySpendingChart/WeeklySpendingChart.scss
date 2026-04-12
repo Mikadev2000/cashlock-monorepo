@@ -39,24 +39,30 @@
     animation: pulse 1.5s ease-in-out infinite;
   }
 
-  &__tooltip {
-    @include flex-col(var(--cl-size-space-1));
-    padding: var(--cl-size-space-2) var(--cl-size-space-3);
-    background-color: var(--cl-colour-panel);
-    border: 1px solid var(--cl-colour-border);
-    border-radius: var(--cl-size-radius-3);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.06);
-    pointer-events: none;
-  }
+}
 
-  &__tooltip-label {
-    font-size: var(--cl-size-font-12);
-    color: var(--cl-colour-text-muted);
-  }
+.ag-chart-tooltip {
+  background-color: var(--cl-colour-panel) !important;
+  border: 1px solid var(--cl-colour-border) !important;
+  border-radius: var(--cl-size-radius-3) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+  padding: var(--cl-size-space-2) var(--cl-size-space-3) !important;
+  pointer-events: none;
+}
 
-  &__tooltip-value {
-    font-size: var(--cl-size-font-14);
-    font-weight: var(--cl-font-weight-semi);
-    color: var(--cl-colour-text);
-  }
+.ag-chart-tooltip-title {
+  font-size: var(--cl-size-font-12) !important;
+  font-weight: var(--cl-font-weight-regular) !important;
+  color: var(--cl-colour-text-muted) !important;
+  padding: 0 !important;
+  margin-bottom: var(--cl-size-space-1) !important;
+  background: none !important;
+  border-radius: 0 !important;
+}
+
+.ag-chart-tooltip-content {
+  font-size: var(--cl-size-font-14) !important;
+  font-weight: var(--cl-font-weight-semi) !important;
+  color: var(--cl-colour-text) !important;
+  padding: 0 !important;
 }
