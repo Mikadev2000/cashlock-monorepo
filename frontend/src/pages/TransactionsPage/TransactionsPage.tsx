@@ -20,23 +20,60 @@ import { TransactionModal } from '@/components/transactions/TransactionModal/Tra
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
+import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import type { Transaction } from '@/types/transaction'
+import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import './TransactionsPage.scss'
 
-const MOCK_TRANSACTIONS: Transaction[] = [
-  { id: 'mock-1', date: '2026-04-08', type: 'DEBIT', amount: 45.50, currency: 'GBP', categoryName: 'Food & Drink', subcategoryName: 'Restaurants', brandName: 'Dishoom', locationName: null, cardName: 'Monzo', toCardName: null, description: 'Dinner with friends' },
-  { id: 'mock-2', date: '2026-04-07', type: 'DEBIT', amount: 89.99, currency: 'GBP', categoryName: 'Shopping', subcategoryName: 'Clothing', brandName: 'ASOS', locationName: null, cardName: 'Amex', toCardName: null, description: null },
-  { id: 'mock-3', date: '2026-04-06', type: 'DEBIT', amount: 62.30, currency: 'GBP', categoryName: 'Transport', subcategoryName: 'Fuel', brandName: 'BP', locationName: null, cardName: 'Monzo', toCardName: null, description: null },
-  { id: 'mock-4', date: '2026-04-05', type: 'CREDIT', amount: 2800.00, currency: 'GBP', categoryName: 'Income', subcategoryName: null, brandName: null, locationName: null, cardName: 'Monzo', toCardName: null, description: 'Monthly salary' },
-  { id: 'mock-5', date: '2026-04-04', type: 'DEBIT', amount: 34.17, currency: 'GBP', categoryName: 'Food & Drink', subcategoryName: 'Groceries', brandName: 'Tesco', locationName: null, cardName: 'Amex', toCardName: null, description: null },
-  { id: 'mock-6', date: '2026-04-03', type: 'DEBIT', amount: 15.99, currency: 'GBP', categoryName: 'Entertainment', subcategoryName: 'Subscriptions', brandName: 'Netflix', locationName: null, cardName: 'Amex', toCardName: null, description: null },
-  { id: 'mock-7', date: '2026-04-02', type: 'TRANSFER', amount: 500.00, currency: 'GBP', categoryName: null, subcategoryName: null, brandName: null, locationName: null, cardName: 'Monzo', toCardName: 'Savings', description: 'Monthly savings' },
-  { id: 'mock-8', date: '2026-04-01', type: 'DEBIT', amount: 87.50, currency: 'GBP', categoryName: 'Bills', subcategoryName: 'Utilities', brandName: 'British Gas', locationName: null, cardName: 'Monzo', toCardName: null, description: null },
-  { id: 'mock-9', date: '2026-03-30', type: 'DEBIT', amount: 4.75, currency: 'GBP', categoryName: 'Food & Drink', subcategoryName: 'Coffee', brandName: 'Costa', locationName: null, cardName: 'Monzo', toCardName: null, description: null },
-  { id: 'mock-10', date: '2026-03-28', type: 'DEBIT', amount: 25.99, currency: 'GBP', categoryName: 'Health', subcategoryName: 'Gym', brandName: 'PureGym', locationName: null, cardName: 'Amex', toCardName: null, description: null },
+ModuleRegistry.registerModules([AllCommunityModule])
+
+// Header bar widths match approximate text width of each column name
+const HEADER_WIDTHS = [30, 55, 78, 38, 55, 70, 30, 48, 45]
+// Data row bar widths: each column gets a width per row (varies to look like real content)
+const DATA_ROW_WIDTHS = [
+  [55, 62, 48, 55, 70, 80, 58, 52, 0],
+  [55, 72, 55, 38, 62, 65, 65, 52, 0],
+  [55, 55, 68, 55, 48, 90, 72, 52, 0],
+  [55, 62, 48, 45, 55, 75, 58, 52, 0],
+  [55, 72, 62, 38, 62, 55, 65, 52, 0],
+  [55, 55, 55, 55, 70, 85, 72, 52, 0],
+  [55, 62, 68, 45, 48, 70, 58, 52, 0],
+  [55, 72, 48, 55, 55, 60, 65, 52, 0],
 ]
 
-ModuleRegistry.registerModules([AllCommunityModule])
+function TransactionTableSkeleton() {
+  return (
+    <div className="transactions-page__skeleton">
+      <div className="transactions-page__skeleton-row transactions-page__skeleton-row--header">
+        {HEADER_WIDTHS.map((w, i) => (
+          <div key={i} className="transactions-page__skeleton-cell">
+            <div className="transactions-page__skeleton-bar" style={{ width: w }} />
+          </div>
+        ))}
+      </div>
+      <div className="transactions-page__skeleton-row transactions-page__skeleton-row--filter">
+        {HEADER_WIDTHS.map((_, i) => (
+          <div key={i} className="transactions-page__skeleton-cell">
+            {i < HEADER_WIDTHS.length - 1 && (
+              <div className="transactions-page__skeleton-bar transactions-page__skeleton-bar--filter" />
+            )}
+          </div>
+        ))}
+      </div>
+      {DATA_ROW_WIDTHS.map((cols, row) => (
+        <div key={row} className="transactions-page__skeleton-row transactions-page__skeleton-row--data">
+          {cols.map((w, i) => (
+            <div key={i} className="transactions-page__skeleton-cell">
+              {w > 0 && (
+                <div className="transactions-page__skeleton-bar" style={{ width: w }} />
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 const agTheme = themeQuartz.withParams({
   backgroundColor: 'oklch(1 0 0)',
@@ -56,6 +93,7 @@ const agTheme = themeQuartz.withParams({
 export function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions()
   const { currency } = useCurrency()
+  const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
@@ -64,6 +102,12 @@ export function TransactionsPage() {
 
   const isMock = !isLoading && !transactions?.length
   const rowData = isMock ? mockRows : (transactions ?? [])
+
+  const cards = useMemo(() => {
+    const names = new Set<string>()
+    rowData.forEach((tx) => { if (tx.cardName) names.add(tx.cardName) })
+    return Array.from(names).sort()
+  }, [rowData])
 
   const handleDelete = useCallback(
     (id: string) => {
@@ -249,7 +293,11 @@ export function TransactionsPage() {
           <div className="transactions-page__meta">
             <div className="transactions-page__meta-item">
               <span className="transactions-page__meta-label">Account</span>
-              <span className="transactions-page__meta-value">All Cards</span>
+              <AccountDropdown
+                cards={cards}
+                selected={selectedCard}
+                onSelect={setSelectedCard}
+              />
             </div>
             <div className="transactions-page__meta-item">
               <span className="transactions-page__meta-label">Period</span>
@@ -270,20 +318,23 @@ export function TransactionsPage() {
 
         <TabsPanel value="overview">
           <Card className="transactions-page__grid">
-            <AgGridReact
-              rowData={rowData}
-              columnDefs={columnDefs}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={isLoading}
-              defaultColDef={{
-                sortable: true,
-                resizable: true,
-                filter: true,
-                suppressFloatingFilterButton: true,
-                suppressHeaderFilterButton: true,
-              }}
-            />
+            {isLoading ? (
+              <TransactionTableSkeleton />
+            ) : (
+              <AgGridReact
+                rowData={rowData}
+                columnDefs={columnDefs}
+                theme={agTheme}
+                domLayout="autoHeight"
+                defaultColDef={{
+                  sortable: true,
+                  resizable: true,
+                  filter: true,
+                  suppressFloatingFilterButton: true,
+                  suppressHeaderFilterButton: true,
+                }}
+              />
+            )}
           </Card>
         </TabsPanel>
 

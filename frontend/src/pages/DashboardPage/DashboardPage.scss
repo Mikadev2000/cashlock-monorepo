@@ -1,3 +1,5 @@
+@use '@/styles/mixins' as *;
+
 .dashboard-page {
   width: 100%;
 
@@ -24,8 +26,53 @@
     margin: 0;
   }
 
+  // ── Meta row ─────────────────────────────────────────────────────────────────
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-6);
+  }
+
+  &__meta-item {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-1);
+  }
+
+  &__meta-label {
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text-muted);
+
+    &::after {
+      content: ':';
+    }
+  }
+
+  &__meta-value {
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text);
+
+    &--debit  { color: var(--cl-colour-error-text); }
+    &--credit { color: var(--cl-colour-success-text); }
+  }
+
+  // ── Content ──────────────────────────────────────────────────────────────────
+
   &__content {
     padding: var(--cl-size-space-5);
     padding-top: var(--cl-size-space-4);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--cl-size-space-4);
+
+    @include breakpoint-up(sm) {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 }

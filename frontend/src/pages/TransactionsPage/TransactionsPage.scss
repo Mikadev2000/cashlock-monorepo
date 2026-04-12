@@ -110,6 +110,48 @@
     }
   }
 
+  &__skeleton {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--cl-size-radius-2);
+  }
+
+  &__skeleton-row {
+    display: grid;
+    grid-template-columns: 120px 110px 120px 110px 110px 1fr 140px 130px 100px;
+    border-bottom: 1px solid var(--cl-colour-border-light);
+
+    &--header { height: 42px; }
+    &--filter  { height: 42px; }
+    &--data    { height: 44px; }
+  }
+
+  &__skeleton-cell {
+    display: flex;
+    align-items: center;
+    padding-inline: 12px;
+
+    &:not(:last-child) {
+      border-right: 1px solid var(--cl-colour-border-light);
+    }
+  }
+
+  &__skeleton-bar {
+    height: 10px;
+    border-radius: var(--cl-size-radius-2);
+    background: var(--cl-colour-surface-secondary);
+    animation: pulse 1.5s ease-in-out infinite;
+
+    &--filter {
+      height: 22px;
+      width: 100% !important;
+      border-radius: var(--cl-size-radius-2);
+      border: 1px solid var(--cl-colour-border-light);
+      background: var(--cl-colour-surface-secondary);
+    }
+  }
+
   &__amount {
     font-family: var(--cl-font-family);
     font-variant-numeric: tabular-nums;

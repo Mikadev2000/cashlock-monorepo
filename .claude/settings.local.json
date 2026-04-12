@@ -32,7 +32,9 @@
       "Read(//usr/lib/**)",
       "Read(//usr/local/lib/**)",
       "Bash(echo \"exit: $?\")",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(cat /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/src/**/*.tsx)",
+      "Bash(echo \"EXIT:$?\")"
     ]
   }
 }
