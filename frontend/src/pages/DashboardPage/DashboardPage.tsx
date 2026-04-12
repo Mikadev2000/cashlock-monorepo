@@ -1,5 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { WeeklySpendingChart } from '@/components/charts/WeeklySpendingChart/WeeklySpendingChart'
+import { SpendingByCategoryChart } from '@/components/charts/SpendingByCategoryChart/SpendingByCategoryChart'
+import { RecentTransactions } from '@/components/transactions/RecentTransactions/RecentTransactions'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useCurrency } from '@/context/CurrencyContext'
 import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
@@ -81,6 +83,8 @@ export function DashboardPage() {
       <div className="dashboard-page__content">
         <div className="dashboard-page__grid">
           <WeeklySpendingChart />
+          <SpendingByCategoryChart />
+          <RecentTransactions transactions={filteredTx} />
         </div>
       </div>
     </div>

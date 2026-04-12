@@ -34,7 +34,11 @@
       "Bash(echo \"exit: $?\")",
       "Bash(grep:*)",
       "Bash(cat /mnt/c/Users/Charm/Documents/Projects/Cashlock/frontend/src/**/*.tsx)",
-      "Bash(echo \"EXIT:$?\")"
+      "Bash(echo \"EXIT:$?\")",
+      "WebSearch",
+      "WebFetch(domain:www.ag-grid.com)",
+      "Bash(npm uninstall:*)",
+      "Bash(node -e \"const { AgCharts } = require\\('ag-charts-community'\\); console.log\\('ok'\\)\")"
     ]
   }
 }

@@ -31,7 +31,7 @@
   &__meta {
     display: flex;
     align-items: center;
-    gap: var(--cl-size-space-6);
+    gap: var(--cl-size-space-4);
   }
 
   &__meta-item {
@@ -70,9 +70,15 @@
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--cl-size-space-4);
+    max-width: 1600px;
+    margin-inline: auto;
 
     @include breakpoint-up(sm) {
       grid-template-columns: repeat(2, 1fr);
+
+      > .recent-transactions {
+        grid-column: 1 / -1;
+      }
     }
   }
 }
