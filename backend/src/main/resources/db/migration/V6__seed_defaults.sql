@@ -32,9 +32,46 @@ FROM (VALUES
   ('Shopping',       'Clothing'),
   ('Shopping',       'Electronics'),
   ('Shopping',       'Home & Garden'),
-  ('Entertainment',  'Movies'),
-  ('Entertainment',  'Gaming'),
-  ('Entertainment',  'Sports')
+  ('Entertainment',    'Movies'),
+  ('Entertainment',    'Gaming'),
+  ('Entertainment',    'Sports'),
+  -- Groceries
+  ('Groceries',        'Fresh Produce'),
+  ('Groceries',        'Bakery'),
+  ('Groceries',        'Meat & Fish'),
+  ('Groceries',        'Frozen Food'),
+  ('Groceries',        'Household Essentials'),
+  -- Bills & Utilities
+  ('Bills & Utilities','Electricity'),
+  ('Bills & Utilities','Gas'),
+  ('Bills & Utilities','Water'),
+  ('Bills & Utilities','Broadband & Phone'),
+  ('Bills & Utilities','Council Tax'),
+  ('Bills & Utilities','TV Licence'),
+  -- Healthcare
+  ('Healthcare',       'GP & Prescriptions'),
+  ('Healthcare',       'Dentist'),
+  ('Healthcare',       'Optician'),
+  ('Healthcare',       'Pharmacy'),
+  ('Healthcare',       'Mental Health'),
+  -- Education
+  ('Education',        'School Supplies'),
+  ('Education',        'University & Tuition'),
+  ('Education',        'Online Courses'),
+  ('Education',        'Books & Stationery'),
+  ('Education',        'Tutoring'),
+  -- Travel
+  ('Travel',           'Flights'),
+  ('Travel',           'Hotels & Accommodation'),
+  ('Travel',           'Car Hire'),
+  ('Travel',           'Travel Insurance'),
+  ('Travel',           'Activities & Days Out'),
+  -- Other
+  ('Other',            'Charity & Donations'),
+  ('Other',            'Gifts'),
+  ('Other',            'ATM & Cash'),
+  ('Other',            'Fees & Charges'),
+  ('Other',            'Miscellaneous')
 ) AS sub(category_name, name)
 JOIN categories c ON c.name = sub.category_name AND c.user_id IS NULL AND c.is_default = true;
 
