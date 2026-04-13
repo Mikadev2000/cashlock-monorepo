@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import {
@@ -21,14 +21,31 @@ interface DayDatum {
   average: number
 }
 
-const css = (token: string) =>
-  getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+const css = (token: string): string => {
+  const style = getComputedStyle(document.documentElement)
+  let value = style.getPropertyValue(token).trim()
+  const match = value.match(/^var\((--[\w-]+)\)$/)
+  if (match) value = style.getPropertyValue(match[1]).trim()
+  return value
+}
 
 export function WeeklySpendingChart() {
   const { data: apiTransactions, isLoading } = useTransactions()
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const [weekOffset, setWeekOffset] = useState(0)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [contentHeight, setContentHeight] = useState(220)
+
+  useEffect(() => {
+    const el = contentRef.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      setContentHeight(entry.contentRect.height)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   const isMock = !isLoading && !apiTransactions?.length
   const transactions = isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? [])
@@ -76,9 +93,31 @@ export function WeeklySpendingChart() {
 
   const chartOptions = useMemo<AgChartOptions>(() => ({
     data: chartData,
-    height: 220,
+    height: contentHeight,
     padding: { top: 8, right: 0, bottom: 0, left: 0 },
     background: { visible: false },
+    theme: {
+      overrides: {
+        bar: {
+          axes: {
+            category: {
+              label: {
+                color: css('--cl-colour-text-light'),
+                fontSize: 12,
+              },
+            },
+            number: {
+              label: {
+                color: css('--cl-colour-text-light'),
+              },
+              title: {
+                color: css('--cl-colour-text-light'),
+              },
+            },
+          },
+        },
+      },
+    } as any,
     series: [
       {
         type: 'bar',
@@ -112,6 +151,12 @@ export function WeeklySpendingChart() {
         position: 'left',
         nice: true,
         label: { enabled: false },
+        title: {
+          enabled: true,
+          text: `(${currencySymbol})`,
+          color: css('--cl-colour-text-light'),
+          fontSize: 11,
+        },
         gridLine: {
           style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
         },
@@ -120,10 +165,6 @@ export function WeeklySpendingChart() {
       {
         type: 'category',
         position: 'bottom',
-        label: {
-          color: css('--cl-colour-text-muted'),
-          fontSize: 12,
-        },
         gridLine: { enabled: false },
         line: { enabled: false },
         tick: { enabled: false },
@@ -131,7 +172,7 @@ export function WeeklySpendingChart() {
     ] as any,
     legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [chartData, weeklyTotal, currencySymbol, theme])
+  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight])
 
   return (
     <Card>
@@ -167,7 +208,7 @@ export function WeeklySpendingChart() {
           </div>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent ref={contentRef} style={{ flex: 1 }}>
         {isLoading ? (
           <div className="weekly-spending-chart__skeleton" />
         ) : (
