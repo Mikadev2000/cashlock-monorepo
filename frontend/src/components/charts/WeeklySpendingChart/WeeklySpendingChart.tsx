@@ -142,7 +142,12 @@ export function WeeklySpendingChart() {
         strokeWidth: 1.5,
         lineDash: [4, 4],
         marker: { enabled: false },
-        tooltip: { enabled: false },
+        tooltip: {
+          renderer: ({ datum }: { datum: DayDatum }) => ({
+            heading: 'Daily Average',
+            data: [{ label: '', value: `${currencySymbol}${datum.average.toFixed(2)}` }],
+          }),
+        },
       }] : []),
     ],
     axes: [
