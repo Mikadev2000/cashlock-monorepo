@@ -75,11 +75,6 @@ export function MonthOverviewChart() {
     [spendMap],
   )
 
-  const totalSpending = useMemo(() =>
-    Object.values(spendMap).flatMap(Object.values).reduce((s, v) => s + v, 0),
-    [spendMap],
-  )
-
   const chartData = useMemo<DayDatum[]>(() =>
     Array.from({ length: 31 }, (_, i) => {
       const day = i + 1
@@ -191,9 +186,6 @@ export function MonthOverviewChart() {
         <CardDescription>
           <div className="month-overview-chart__title-row">
             <span className="month-overview-chart__year-label">{currentYear}</span>
-            <span className="month-overview-chart__total">
-              -{currencySymbol}{totalSpending.toFixed(2)}
-            </span>
           </div>
         </CardDescription>
       </CardHeader>
