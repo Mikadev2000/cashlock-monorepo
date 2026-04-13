@@ -6,11 +6,9 @@ import {
   ChevronRight,
   CreditCard,
   LayoutDashboard,
-  PiggyBank,
   Tag,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip/Tooltip'
 import './Sidebar.scss'
 
 const navItems = [
@@ -21,51 +19,46 @@ const navItems = [
 ]
 
 export function Sidebar() {
-  const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem('sidebar-collapsed') === 'true',
+  const [isLocked, setIsLocked] = useState(
+    () => localStorage.getItem('sidebar-locked') === 'true',
   )
+  const [isHovered, setIsHovered] = useState(false)
+
+  const isOpen = isLocked || isHovered
 
   useEffect(() => {
-    localStorage.setItem('sidebar-collapsed', String(collapsed))
-  }, [collapsed])
+    localStorage.setItem('sidebar-locked', String(isLocked))
+  }, [isLocked])
 
   return (
-    <aside className={cn('sidebar', collapsed && 'sidebar--collapsed')}>
+    <aside
+      className={cn('sidebar', isOpen && 'sidebar--open', isLocked && 'sidebar--locked')}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <nav className="sidebar__nav">
         {navItems.map(({ to, label, icon: Icon, end }) => (
-          <Tooltip key={to}>
-            <TooltipTrigger
-              render={
-                <NavLink
-                  to={to}
-                  end={end}
-                  className={({ isActive }) =>
-                    cn(
-                      'sidebar__item',
-                      collapsed && 'sidebar__item--collapsed',
-                      isActive && 'sidebar__item--active',
-                    )
-                  }
-                >
-                  <Icon />
-                  {!collapsed && <span>{label}</span>}
-                </NavLink>
-              }
-            />
-            {collapsed && (
-              <TooltipContent side="right">{label}</TooltipContent>
-            )}
-          </Tooltip>
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              cn('sidebar__item', isActive && 'sidebar__item--active')
+            }
+          >
+            <Icon />
+            <span className="sidebar__label">{label}</span>
+          </NavLink>
         ))}
       </nav>
 
       <div className="sidebar__footer">
         <button
           className="sidebar__toggle"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => setIsLocked((l) => !l)}
+          aria-label={isLocked ? 'Unlock sidebar' : 'Lock sidebar open'}
         >
-          {collapsed ? <ChevronRight /> : <ChevronLeft />}
+          {isLocked ? <ChevronLeft /> : <ChevronRight />}
         </button>
       </div>
     </aside>

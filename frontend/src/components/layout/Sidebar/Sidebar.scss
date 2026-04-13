@@ -1,18 +1,33 @@
 .sidebar {
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   background-color: var(--cl-sidebar-bg);
   border-right: 1px solid var(--cl-sidebar-border);
-  width: 14rem;
+  width: 3.5rem;
   transition: width 300ms ease-in-out, filter 300ms ease-in-out;
 
-  &:not(&--collapsed) {
-    filter: var(--cl-shadow-filter-medium);
+  // Not locked: overlay content (doesn't push layout)
+  &:not(&--locked) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    z-index: 10;
   }
 
-  &--collapsed {
-    width: 3.5rem;
+  // Locked: in-flow, pushes content
+  &--locked {
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  &--open {
+    width: 14rem;
+  }
+
+  // Shadow only when hover-open, not when locked
+  &--open:not(.sidebar--locked) {
+    filter: var(--cl-shadow-filter-medium);
   }
 
   &__nav {
@@ -27,40 +42,49 @@
   &__item {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--cl-size-space-3);
-    padding: var(--cl-size-space-2) var(--cl-size-space-3);
+    padding: var(--cl-size-space-2);
+    padding-left: calc(1.25rem - var(--cl-size-space-2));
     border-radius: var(--cl-size-radius-3);
     font-size: var(--cl-size-font-14);
-    font-weight: var(--cl-font-weight-semi);
-    color: var(--cl-sidebar-text);
+    font-weight: var(--cl-font-weight-regular);
+    color: var(--cl-colour-text-light);
     text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease;
-    white-space: nowrap;
 
     &:hover {
       background-color: var(--cl-sidebar-accent-bg);
-      color: var(--cl-sidebar-accent-text);
+      color: var(--cl-colour-text);
     }
 
     &--active {
-      background-color: var(--cl-sidebar-primary-bg);
-      color: var(--cl-sidebar-primary-text);
+      background-color: var(--cl-sidebar-item-bg-active);
+      color: var(--cl-colour-text);
 
       &:hover {
-        background-color: var(--cl-sidebar-primary-bg);
-        color: var(--cl-sidebar-primary-text);
+        background-color: var(--cl-sidebar-item-bg-active);
+        color: var(--cl-colour-text);
       }
-    }
-
-    &--collapsed {
-      justify-content: center;
-      padding: var(--cl-size-space-2);
     }
 
     svg {
       flex-shrink: 0;
       width: 1rem;
       height: 1rem;
+    }
+  }
+
+  &__label {
+    overflow: hidden;
+    max-width: 0;
+    opacity: 0;
+    white-space: nowrap;
+    transition: max-width 300ms ease-in-out, opacity 200ms ease;
+
+    .sidebar--open & {
+      max-width: 10rem;
+      opacity: 1;
     }
   }
 
