@@ -2,8 +2,10 @@ import { useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from 'ag-grid-community'
 import { format, parseISO } from 'date-fns'
+import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/components/ui/Card/Card'
+import { Button } from '@/components/ui/Button/Button'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
 import './RecentTransactions.scss'
@@ -27,9 +29,10 @@ const agTheme = themeQuartz.withParams({
 
 interface RecentTransactionsProps {
   transactions: Transaction[]
+  onAddTransaction?: () => void
 }
 
-export function RecentTransactions({ transactions }: RecentTransactionsProps) {
+export function RecentTransactions({ transactions, onAddTransaction }: RecentTransactionsProps) {
   const { currency } = useCurrency()
 
   const recentRows = useMemo(
@@ -127,6 +130,14 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
     <Card className="recent-transactions">
       <CardHeader>
         <CardTitle>Recent Transactions</CardTitle>
+        {onAddTransaction && (
+          <CardAction>
+            <Button size="sm" variant="outline" className="recent-transactions__add-btn" onClick={onAddTransaction}>
+              <Plus size={14} />
+              Add Transaction
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="recent-transactions__content">
         <AgGridReact

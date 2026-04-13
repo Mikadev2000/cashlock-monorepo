@@ -28,8 +28,10 @@
 
     // Two-column layout when an action slot is present
     &:has([data-slot="card-action"]) {
-      grid-template-columns: 1fr auto;
-      grid-template-rows: auto auto;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
     }
   }
 
@@ -46,10 +48,7 @@
   }
 
   &__action {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: start;
-    justify-self: end;
+    flex-shrink: 0;
   }
 
   &__content {

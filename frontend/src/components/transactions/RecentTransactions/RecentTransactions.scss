@@ -2,7 +2,7 @@
 
 .recent-transactions {
   &__content {
-    padding: 0;
+    padding: 0 var(--cl-size-space-3);
 
     .ag-root-wrapper {
       border: none;
@@ -15,6 +15,17 @@
 
     .ag-cell {
       font-weight: var(--cl-font-weight-semi);
+    }
+  }
+
+  &__add-btn {
+    background-color: white;
+    color: var(--cl-colour-text-light);
+    border-color: var(--cl-colour-border-light);
+
+    &:hover:not(:disabled) {
+      background-color: var(--cl-colour-surface-secondary);
+      color: var(--cl-colour-text-light);
     }
   }
 
