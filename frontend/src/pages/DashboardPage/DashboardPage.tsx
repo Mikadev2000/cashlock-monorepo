@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from 'react'
 import { WeeklySpendingChart } from '@/components/charts/WeeklySpendingChart/WeeklySpendingChart'
 import { SpendingByCategoryChart } from '@/components/charts/SpendingByCategoryChart/SpendingByCategoryChart'
 import { RecentTransactions } from '@/components/transactions/RecentTransactions/RecentTransactions'
+import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useCurrency } from '@/context/CurrencyContext'
 import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
@@ -10,6 +11,7 @@ import './DashboardPage.scss'
 export function DashboardPage() {
   const { currency } = useCurrency()
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
+  const [addModalOpen, setAddModalOpen] = useState(false)
 
   const cards = useMemo(() => {
     const names = new Set<string>()
@@ -84,9 +86,11 @@ export function DashboardPage() {
         <div className="dashboard-page__grid">
           <WeeklySpendingChart />
           <SpendingByCategoryChart />
-          <RecentTransactions transactions={filteredTx} />
+          <RecentTransactions transactions={filteredTx} onAddTransaction={() => setAddModalOpen(true)} />
         </div>
       </div>
+
+      <TransactionModal open={addModalOpen} onOpenChange={setAddModalOpen} />
     </div>
   )
 }
