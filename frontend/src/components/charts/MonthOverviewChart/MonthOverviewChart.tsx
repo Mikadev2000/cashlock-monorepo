@@ -102,7 +102,7 @@ export function MonthOverviewChart() {
     height: contentHeight,
     padding: { top: 8, right: 0, bottom: 0, left: 0 },
     background: { visible: false },
-    tooltip: { mode: 'single' },
+    tooltip: { mode: 'shared' },
     theme: {
       overrides: {
         line: {
@@ -130,33 +130,15 @@ export function MonthOverviewChart() {
       strokeWidth: 2,
       marker: { enabled: false },
       tooltip: {
-        renderer: ({ datum, yName }: { datum: DayDatum; yName: string }) => ({
-          heading: `${yName} — Day ${datum.day}`,
-          data: [{ label: '', value: `${currencySymbol}${(datum[key] as number).toFixed(2)}` }],
+        renderer: ({ datum, yName }: { datum: DayDatum; yName?: string }) => ({
+          heading: `Day ${datum.day}`,
+          data: [{ label: yName ?? MONTH_NAMES[i], value: `${currencySymbol}${(datum[key] as number).toFixed(2)}` }],
         }),
       },
     })),
-    axes: [
-      {
-        type: 'number',
-        position: 'left',
-        nice: true,
-        label: { enabled: false },
-        title: {
-          enabled: true,
-          text: `(${currencySymbol})`,
-          color: css('--cl-colour-text-light'),
-          fontSize: 11,
-          formatter: ({ value }: { value: number }) => `${currencySymbol}${value}`,
-        },
-        gridLine: {
-          style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
-        },
-        line: { enabled: false },
-      },
-      {
+    axes: {
+      x: {
         type: 'category',
-        position: 'bottom',
         gridLine: { enabled: false },
         line: { enabled: false },
         tick: { enabled: false },
@@ -167,7 +149,28 @@ export function MonthOverviewChart() {
           fontSize: 12,
         },
       },
-    ] as any,
+      y: {
+        type: 'number',
+        nice: true,
+        title: {
+          text: `Spending (${currencySymbol})`,
+          color: css('--cl-colour-text-light'),
+        },
+        label: {
+          enabled: true,
+          color: css('--cl-colour-text-light'),
+          fontSize: 11,
+          formatter: ({ value }: { value: number }) => {
+            if (value >= 1000) return `${currencySymbol}${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`
+            return `${currencySymbol}${value}`
+          },
+        },
+        gridLine: {
+          style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
+        },
+        line: { enabled: false },
+      },
+    } as any,
     legend: {
       enabled: true,
       position: 'bottom',
