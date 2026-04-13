@@ -41,7 +41,8 @@
       "Bash(node -e \"const { AgCharts } = require\\('ag-charts-community'\\); console.log\\('ok'\\)\")",
       "WebFetch(domain:charts.ag-grid.com)",
       "WebFetch(domain:cdn.jsdelivr.net)",
-      "WebFetch(domain:www.npmjs.com)"
+      "WebFetch(domain:www.npmjs.com)",
+      "Bash(node:*)"
     ]
   }
 }
