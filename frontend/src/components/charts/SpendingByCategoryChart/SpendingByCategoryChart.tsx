@@ -27,8 +27,13 @@ interface Slice {
   percentage: number
 }
 
-const css = (token: string) =>
-  getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+const css = (token: string): string => {
+  const style = getComputedStyle(document.documentElement)
+  let value = style.getPropertyValue(token).trim()
+  const match = value.match(/^var\((--[\w-]+)\)$/)
+  if (match) value = style.getPropertyValue(match[1]).trim()
+  return value
+}
 
 export function SpendingByCategoryChart() {
   const { data: apiTransactions, isLoading } = useTransactions()
