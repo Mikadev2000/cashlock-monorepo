@@ -151,15 +151,20 @@ export function WeeklySpendingChart() {
         },
       }] : []),
     ],
-    axes: [
-      {
+    axes: {
+      x: {
+        type: 'category',
+        gridLine: { enabled: false },
+        line: { enabled: false },
+        tick: { enabled: false },
+      },
+      y: {
         type: 'number',
-        position: 'left',
         nice: true,
         label: { enabled: false },
         title: {
           enabled: true,
-          text: `(${currencySymbol})`,
+          text: `Spending (${currencySymbol})`,
           color: css('--cl-colour-text-light'),
           fontSize: 11,
         },
@@ -168,14 +173,7 @@ export function WeeklySpendingChart() {
         },
         line: { enabled: false },
       },
-      {
-        type: 'category',
-        position: 'bottom',
-        gridLine: { enabled: false },
-        line: { enabled: false },
-        tick: { enabled: false },
-      },
-    ] as any,
+    } as any,
     legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight])
@@ -188,7 +186,7 @@ export function WeeklySpendingChart() {
           <div className="weekly-spending-chart__title-row">
             <span className="weekly-spending-chart__week-label">{weekLabel}</span>
             <span className="weekly-spending-chart__total">
-              {currencySymbol}{weeklyTotal.toFixed(2)}
+              -{currencySymbol}{weeklyTotal.toFixed(2)}
             </span>
           </div>
         </CardDescription>
