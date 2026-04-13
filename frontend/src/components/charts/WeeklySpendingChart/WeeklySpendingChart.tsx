@@ -96,6 +96,7 @@ export function WeeklySpendingChart() {
     height: contentHeight,
     padding: { top: 8, right: 0, bottom: 0, left: 0 },
     background: { visible: false },
+    tooltip: { mode: 'single' },
     theme: {
       overrides: {
         bar: {
