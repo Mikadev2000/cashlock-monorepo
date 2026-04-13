@@ -284,7 +284,7 @@ export function TransactionsPage() {
           <div className="transactions-page__header-top">
             <h1 className="transactions-page__title">Transactions</h1>
             <div className="transactions-page__actions">
-              <Button size="sm" onClick={() => setModalOpen(true)}>
+              <Button size="sm" onClick={() => setModalOpen(true)} className="transactions-page__add-btn">
                 <Plus size={14} />
                 Add Transaction
               </Button>

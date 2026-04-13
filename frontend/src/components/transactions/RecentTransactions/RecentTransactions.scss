@@ -22,6 +22,7 @@
     background-color: white;
     color: var(--cl-colour-text-light);
     border-color: var(--cl-colour-border-light);
+    border-radius: var(--cl-size-radius-2);
 
     &:hover:not(:disabled) {
       background-color: var(--cl-colour-surface-secondary);
