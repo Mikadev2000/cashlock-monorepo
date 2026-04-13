@@ -66,6 +66,15 @@ export function MonthOverviewChart() {
     return map
   }, [transactions, currentYear])
 
+  const monthsWithData = useMemo(() =>
+    new Set(
+      Object.entries(spendMap)
+        .filter(([, days]) => Object.values(days).some(v => v > 0))
+        .map(([m]) => Number(m)),
+    ),
+    [spendMap],
+  )
+
   const totalSpending = useMemo(() =>
     Object.values(spendMap).flatMap(Object.values).reduce((s, v) => s + v, 0),
     [spendMap],
@@ -117,6 +126,7 @@ export function MonthOverviewChart() {
       xKey: 'day',
       yKey: key,
       yName: MONTH_NAMES[i],
+      visible: monthsWithData.has(i),
       strokeWidth: 2,
       marker: { enabled: false },
       tooltip: {
@@ -137,6 +147,7 @@ export function MonthOverviewChart() {
           text: `(${currencySymbol})`,
           color: css('--cl-colour-text-light'),
           fontSize: 11,
+          formatter: ({ value }: { value: number }) => `${currencySymbol}${value}`,
         },
         gridLine: {
           style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
@@ -168,7 +179,7 @@ export function MonthOverviewChart() {
       },
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [chartData, currencySymbol, theme, contentHeight])
+  }), [chartData, monthsWithData, currencySymbol, theme, contentHeight])
 
   return (
     <Card>
