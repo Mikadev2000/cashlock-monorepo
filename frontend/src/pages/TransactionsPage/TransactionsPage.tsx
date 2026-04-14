@@ -133,7 +133,7 @@ export function TransactionsPage() {
   const cards = useMemo(() => {
     const names = new Set<string>()
     rowData.forEach((tx) => { if (tx.cardName) names.add(tx.cardName) })
-    return Array.from(names).sort()
+    return Array.from(names).sort((a, b) => a.localeCompare(b))
   }, [rowData])
 
   const handleDelete = useCallback(

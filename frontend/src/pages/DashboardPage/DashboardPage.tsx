@@ -19,7 +19,7 @@ export function DashboardPage() {
     transactions?.forEach((tx) => {
       if (tx.cardName) names.add(tx.cardName)
     })
-    return Array.from(names).sort()
+    return Array.from(names).sort((a, b) => a.localeCompare(b))
   }, [transactions])
 
   const filteredTx = useMemo(

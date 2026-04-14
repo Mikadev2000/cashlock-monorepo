@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
 import {
@@ -10,7 +11,13 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/Dialog/Dialog'
-import { useCreateBrand, useUpdateBrand } from '@/api/reference'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/DropdownMenu/DropdownMenu'
+import { useCategories, useCreateBrand, useUpdateBrand } from '@/api/reference'
 import type { BrandDto } from '@/api/reference'
 import '../CategoryModal.scss'
 
@@ -24,12 +31,16 @@ export function BrandModal({ open, onOpenChange, initialData }: BrandModalProps)
   const isEditing = initialData !== undefined
   const { mutate: mutateCreate, isPending: isCreating } = useCreateBrand()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateBrand()
+  const { data: categories = [] } = useCategories()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
+  const [categoryId, setCategoryId] = useState<string | null>(initialData?.categoryId ?? null)
+
+  const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name ?? null
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) setName('')
+    if (!nextOpen) { setName(''); setCategoryId(null) }
     onOpenChange(nextOpen)
   }
 
@@ -37,12 +48,12 @@ export function BrandModal({ open, onOpenChange, initialData }: BrandModalProps)
     if (!name.trim()) return
     if (isEditing) {
       mutateUpdate(
-        { id: initialData.id, name: name.trim(), categoryId: initialData.categoryId, logo: initialData.logo, color: initialData.color },
+        { id: initialData.id, name: name.trim(), categoryId, logo: initialData.logo, color: initialData.color },
         { onSuccess: () => handleOpenChange(false) },
       )
     } else {
       mutateCreate(
-        { name: name.trim(), categoryId: null, logo: null, color: null },
+        { name: name.trim(), categoryId, logo: null, color: null },
         { onSuccess: () => handleOpenChange(false) },
       )
     }
@@ -78,6 +89,31 @@ export function BrandModal({ open, onOpenChange, initialData }: BrandModalProps)
                       onChange={(e) => setName(e.target.value)}
                       autoFocus
                     />
+                  </div>
+                  <div className="category-modal__field">
+                    <label className="category-modal__label">
+                      Category
+                      <span className="category-modal__label-hint">(optional)</span>
+                    </label>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        className={cn(
+                          'category-modal__select-trigger',
+                          !selectedCategoryName && 'category-modal__select-trigger--placeholder',
+                        )}
+                      >
+                        <span>{selectedCategoryName ?? 'None'}</span>
+                        <ChevronDown size={16} />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="category-modal__dropdown-content">
+                        <DropdownMenuItem onClick={() => setCategoryId(null)}>None</DropdownMenuItem>
+                        {categories.map((cat) => (
+                          <DropdownMenuItem key={cat.id} onClick={() => setCategoryId(cat.id)}>
+                            {cat.name}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               </div>
