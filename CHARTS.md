@@ -176,6 +176,138 @@ These are private composables defined inside the screen file rather than in the 
 
 ---
 
+---
+
+## Web Analytics Page — Planned Charts
+
+This section covers the **web frontend** Analytics page. The web has more screen real estate than Android, so analytics can be richer and more detailed. The page uses tabs (mirroring the pattern in `TransactionsPage`) and Recharts or AG-Grid charts.
+
+### Tab structure
+
+```
+Analytics
+├── Overview tab        (current month focus)
+│   ├── Key Metric Cards (row)
+│   ├── WeeklySpendingChart (existing)
+│   ├── SpendingByCategoryChart / donut (existing)
+│   ├── CumulativeSpendChart
+│   ├── TopMerchantsChart
+│   ├── SpendingByCardChart
+│   └── DayOfWeekChart
+├── Year tab
+│   ├── AnnualSankeyChart
+│   ├── MonthlyTotalsChart
+│   ├── CategoryEvolutionChart
+│   └── CalendarHeatmap
+└── Insights tab
+    ├── RecurringTransactionCards
+    ├── UnusualSpendCards
+    └── SpendingStreakCard
+```
+
+---
+
+### Key Metric Cards (Overview tab — always visible row)
+
+Six small summary cards above the charts. No library needed — pure layout.
+
+| Card | Shows | Why |
+|------|-------|-----|
+| **Month Total** | Spend so far this month | Baseline context |
+| **vs Last Month** | % delta + absolute diff | Trend at a glance |
+| **Biggest Transaction** | Amount + merchant | Often revealing |
+| **Daily Average** | Total ÷ days elapsed | Pacing metric |
+| **Projected Month-End** | Daily avg × remaining days | Forecasting |
+| **Top Category** | Name + % of spend | Where money is going |
+
+---
+
+### Overview Tab Charts
+
+#### `CumulativeSpendChart`
+**Type:** `AreaChart` (Recharts)
+**What it shows:** Running spend total through the month as an area, with the same period last month as a second line for comparison. The gap between lines shows whether spending is ahead or behind last month's pace.
+**Why:** Most practically useful chart — gives immediate context on trajectory.
+
+#### `TopBrandsChart`
+**Type:** `BarChart` horizontal (Recharts or AG-Grid)
+**What it shows:** Top 5–8 brands by total spend for the month, sorted descending.
+**Why:** Reveals habitual spending patterns (recurring cafes, supermarkets, subscriptions).
+
+#### `SpendingByCardChart`
+**Type:** `BarChart` horizontal (Recharts or AG-Grid)
+**What it shows:** Total spend per payment card for the month.
+**Why:** Useful when multiple cards exist — shows which card carries most spend.
+
+#### `DayOfWeekChart`
+**Type:** `BarChart` (Recharts or AG-Grid)
+**What it shows:** Average spend per day of week (Mon–Sun) for the month, colour-coded by intensity.
+**Why:** Surfaces behavioural patterns — higher Friday/weekend spending, etc.
+
+#### Subcategory Drill-Down (linked to donut)
+**Type:** Second `Doughnut` or `PieChart` (AG-Grid)
+**What it shows:** Subcategories within a selected category. Updates when user clicks a category slice on the existing donut.
+**Why:** Allows deeper breakdown without leaving the page.
+
+---
+
+### Year Tab Charts
+
+#### `AnnualSankeyChart`
+**Type:** `Sankey` (Recharts)
+**What it shows:** Proportional flow from the full year into months, then into top categories. Or: categories → subcategories at annual scale.
+**Why:** The standout visual for this tab — immediately shows where annual spend concentrated.
+
+#### `MonthlyTotalsChart`
+**Type:** `ComposedChart` — bars + trend line (Recharts)
+**What it shows:** 12 bars (Jan–Dec) with a trend line overlay showing direction of spend over the year.
+**Why:** Companion to the existing `MonthOverviewChart` (which shows day-by-day lines). This shows monthly totals — seasonal patterns, big months, trajectory.
+
+#### `CategoryEvolutionChart`
+**Type:** `AreaChart` stacked (Recharts)
+**What it shows:** X = month, Y = spend, stacked coloured areas per category. Shows how the category mix has shifted across the year.
+**Why:** Reveals if a category is growing (lifestyle creep) or shrinking over time.
+
+#### `CalendarHeatmap`
+**Type:** Calendar heatmap (custom SVG or `react-calendar-heatmap`)
+**What it shows:** Full year, GitHub-style. Each day is a square; colour intensity = spend relative to the year's highest-spend day. Month labels along the top.
+**Why:** Most visually striking chart on the page. Instantly shows holiday spikes, quiet periods, travel.
+
+---
+
+### Insights Tab (non-chart analytics)
+
+#### Recurring Transaction Cards
+Detects transactions that share merchant + approximate amount + regular cadence. Surfaces them as "likely subscription" cards showing name + estimated annual cost.
+
+#### Unusual Spend Cards
+Flags weeks or categories where spend was >1.5× the user's average for that bucket. Example: "You spent 2.3× more on dining in week 3 than your average."
+
+#### Spending Streak
+Shows the longest streak of days where spend stayed under a threshold. Gamification-adjacent but useful for habit tracking.
+
+---
+
+### Web summary table
+
+| Chart | Type | Library | Tab | Priority |
+|---|---|---|---|---|
+| Key Metric Cards | Layout | — | Overview | High |
+| `CumulativeSpendChart` | Area + line | Recharts | Overview | High |
+| `TopMerchantsChart` | Horizontal bar | Recharts/AG-Grid | Overview | High |
+| `DayOfWeekChart` | Bar | Recharts/AG-Grid | Overview | Medium |
+| `SpendingByCardChart` | Horizontal bar | Recharts/AG-Grid | Overview | Medium |
+| Subcategory Drill-Down | Doughnut | AG-Grid | Overview | Medium |
+| `AnnualSankeyChart` | Sankey | Recharts | Year | High |
+| `MonthlyTotalsChart` | Composed (bar+line) | Recharts | Year | High |
+| `CategoryEvolutionChart` | Stacked area | Recharts | Year | Medium |
+| `CalendarHeatmap` | Calendar heatmap | react-calendar-heatmap | Year | High |
+| Recurring Transaction Cards | Text/layout | — | Insights | Medium |
+| Unusual Spend Cards | Text/layout | — | Insights | Low |
+| Spending Streak | Text/layout | — | Insights | Low |
+
+---
+
 ## Summary table
 
 | # | Chart | Type | Library | Screen | Tab / Section |
