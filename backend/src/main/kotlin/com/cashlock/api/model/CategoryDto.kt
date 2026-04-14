@@ -24,7 +24,6 @@ data class CreateCategoryDto(
     val name: String,
     val icon: String?,
     val color: String?,
-    val isDefault: Boolean = false,
 )
 
 fun Category.toDto() = CategoryDto(
@@ -42,5 +41,5 @@ fun CreateCategoryDto.toEntity(userId: UUID) = Category(
     name = name,
     icon = icon,
     color = color,
-    isDefault = isDefault,
+    isDefault = false,
 )

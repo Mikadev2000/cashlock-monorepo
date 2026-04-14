@@ -50,7 +50,7 @@ export function Header() {
               {user?.email}
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void navigate('/settings')}>
+            <DropdownMenuItem onClick={() => navigate('/settings')}>
               <Settings />
               Settings
             </DropdownMenuItem>
@@ -74,7 +74,7 @@ export function Header() {
               </div>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => void signOut()}>
+            <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
               <LogOut />
               Sign out
             </DropdownMenuItem>

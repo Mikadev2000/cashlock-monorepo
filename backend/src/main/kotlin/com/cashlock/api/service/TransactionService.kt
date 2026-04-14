@@ -69,8 +69,8 @@ class TransactionService(
 
     @Transactional
     fun create(dto: CreateTransactionDto, userId: UUID): TransactionDto {
-        if (dto.clientUuid != null && repo.existsByClientUuid(dto.clientUuid)) {
-            return enrichSingle(repo.findByClientUuid(dto.clientUuid)!!, userId)
+        if (dto.clientUuid != null && repo.existsByClientUuidAndUserId(dto.clientUuid, userId)) {
+            return enrichSingle(repo.findByClientUuidAndUserId(dto.clientUuid, userId)!!, userId)
         }
 
         val categoryId = dto.categoryName?.let {

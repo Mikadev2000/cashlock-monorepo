@@ -8,6 +8,7 @@ class CashlockApiApplicationTests {
 
 	@Test
 	fun contextLoads() {
+		// Verifies that the Spring application context loads without errors
 	}
 
 }
