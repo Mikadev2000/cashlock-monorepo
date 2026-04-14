@@ -45,7 +45,8 @@
       "Bash(node:*)",
       "Bash(wc:*)",
       "Bash(file:*)",
-      "Bash(xxd /mnt/c/Users/Charm/Documents/Projects/Cashlock/.github/workflows/frontend.yml)"
+      "Bash(xxd /mnt/c/Users/Charm/Documents/Projects/Cashlock/.github/workflows/frontend.yml)",
+      "Bash(git update-index:*)"
     ]
   }
 }
