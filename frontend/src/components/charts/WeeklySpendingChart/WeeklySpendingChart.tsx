@@ -48,7 +48,10 @@ export function WeeklySpendingChart() {
   }, [])
 
   const isMock = !isLoading && !apiTransactions?.length
-  const transactions = isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? [])
+  const transactions = useMemo(
+    () => isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? []),
+    [isMock, apiTransactions],
+  )
 
   const today = useMemo(() => new Date(), [])
 
@@ -118,6 +121,7 @@ export function WeeklySpendingChart() {
           },
         },
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any,
     series: [
       {
@@ -173,6 +177,7 @@ export function WeeklySpendingChart() {
         },
         line: { enabled: false },
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any,
     legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps

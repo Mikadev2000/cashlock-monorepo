@@ -45,7 +45,10 @@ export function MonthOverviewChart() {
   }, [])
 
   const isMock = !isLoading && !apiTransactions?.length
-  const transactions = isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? [])
+  const transactions = useMemo(
+    () => isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? []),
+    [isMock, apiTransactions],
+  )
 
   const currentYear = useMemo(() => getYear(new Date()), [])
 
@@ -115,6 +118,7 @@ export function MonthOverviewChart() {
           },
         },
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any,
     series: MONTH_KEYS.map((key, i) => ({
       type: 'line' as const,
@@ -165,6 +169,7 @@ export function MonthOverviewChart() {
         },
         line: { enabled: false },
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any,
     legend: {
       enabled: true,

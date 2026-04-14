@@ -41,7 +41,10 @@ export function SpendingByCategoryChart() {
   const { theme } = useTheme()
 
   const isMock = !isLoading && !apiTransactions?.length
-  const transactions = isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? [])
+  const transactions = useMemo(
+    () => isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? []),
+    [isMock, apiTransactions],
+  )
 
   const today = useMemo(() => new Date(), [])
 
@@ -111,7 +114,6 @@ export function SpendingByCategoryChart() {
       },
     ],
     legend: { enabled: false },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [slices, resolvedFills, currencySymbol])
 
   return (
