@@ -338,18 +338,6 @@ export function CategoriesPage() {
         value ? (categories?.find(c => c.id === value)?.name ?? '—') : '—',
     },
     {
-      field: 'isDefault',
-      headerName: 'Default',
-      width: 90,
-      valueFormatter: ({ value }: { value: boolean }) => value ? 'Yes' : 'No',
-    },
-    {
-      field: 'isArchived',
-      headerName: 'Archived',
-      width: 95,
-      valueFormatter: ({ value }: { value: boolean }) => value ? 'Yes' : 'No',
-    },
-    {
       headerName: 'Actions',
       width: 100,
       sortable: false,
