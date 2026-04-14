@@ -43,6 +43,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Stub Supabase auth schema
+        run: |
+          psql -h localhost -U cashlockuser -d cashlock -c "
+            CREATE SCHEMA IF NOT EXISTS auth;
+            CREATE TABLE IF NOT EXISTS auth.users (
+              id UUID PRIMARY KEY,
+              email VARCHAR(255),
+              created_at TIMESTAMPTZ
+            );
+          "
+        env:
+          PGPASSWORD: localdev
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
