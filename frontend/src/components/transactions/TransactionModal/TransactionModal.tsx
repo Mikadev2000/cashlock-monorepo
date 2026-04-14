@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
@@ -131,6 +131,14 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   const cards = cardsData.length > 0 ? cardsData : FALLBACK_CARDS
   const brands = brandsData.length > 0 ? brandsData : FALLBACK_BRANDS
   const isPending = isCreating || isUpdating
+
+  useEffect(() => {
+    if (open && !isEditing) {
+      const defaultCard = cardsData.find((c) => c.isDefault)
+      if (defaultCard) setCardName(defaultCard.name)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   const [type, setType] = useState<TransactionType>('DEBIT')
   const [amount, setAmount] = useState('')

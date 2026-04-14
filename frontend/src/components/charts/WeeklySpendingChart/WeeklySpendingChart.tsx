@@ -9,7 +9,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
-import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import './WeeklySpendingChart.scss'
@@ -47,11 +46,7 @@ export function WeeklySpendingChart() {
     return () => observer.disconnect()
   }, [])
 
-  const isMock = !isLoading && !apiTransactions?.length
-  const transactions = useMemo(
-    () => isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? []),
-    [isMock, apiTransactions],
-  )
+  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
 
   const today = useMemo(() => new Date(), [])
 

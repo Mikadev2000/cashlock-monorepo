@@ -32,6 +32,7 @@ class CardController(private val cardRepo: CardRepository) {
         @AuthenticationPrincipal userId: UUID,
         @RequestBody dto: CreateCardDto,
     ): ResponseEntity<CardDto> {
+        if (dto.isDefault) clearOtherDefaults(userId, null)
         val saved = cardRepo.save(dto.toEntity(userId))
         return ResponseEntity.ok(saved.toDto())
     }
@@ -44,6 +45,7 @@ class CardController(private val cardRepo: CardRepository) {
     ): ResponseEntity<CardDto> {
         val existing = cardRepo.findById(id).orElseThrow()
         check(existing.userId == userId) { "Forbidden" }
+        if (dto.isDefault) clearOtherDefaults(userId, id)
         val updated = cardRepo.save(Card(
             id = existing.id,
             userId = userId,
@@ -56,6 +58,18 @@ class CardController(private val cardRepo: CardRepository) {
             isArchived = existing.isArchived,
         ))
         return ResponseEntity.ok(updated.toDto())
+    }
+
+    private fun clearOtherDefaults(userId: UUID, excludeId: UUID?) {
+        cardRepo.findByUserIdAndIsArchivedFalseAndIsDefaultTrue(userId)
+            .filter { it.id != excludeId }
+            .forEach { c ->
+                cardRepo.save(Card(
+                    id = c.id, userId = c.userId, name = c.name, type = c.type,
+                    lastFour = c.lastFour, color = c.color,
+                    isDefault = false, value = c.value, isArchived = c.isArchived,
+                ))
+            }
     }
 
     @DeleteMapping("/{id}")

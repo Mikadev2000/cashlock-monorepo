@@ -5,7 +5,6 @@ import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
-import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import './SpendingByCategoryChart.scss'
 
@@ -40,11 +39,7 @@ export function SpendingByCategoryChart() {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
 
-  const isMock = !isLoading && !apiTransactions?.length
-  const transactions = useMemo(
-    () => isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? []),
-    [isMock, apiTransactions],
-  )
+  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
 
   const today = useMemo(() => new Date(), [])
 

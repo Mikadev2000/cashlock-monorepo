@@ -11,4 +11,6 @@ interface CardRepository : JpaRepository<Card, UUID> {
 
     @Query("SELECT c FROM Card c WHERE c.userId = :userId AND c.isArchived = false AND c.name = :name")
     fun findByUserIdAndIsArchivedFalseAndName(@Param("userId") userId: UUID, @Param("name") name: String): Card?
+
+    fun findByUserIdAndIsArchivedFalseAndIsDefaultTrue(userId: UUID): List<Card>
 }

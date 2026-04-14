@@ -6,7 +6,6 @@ import {
 } from 'date-fns'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
-import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import { Card, CardContent } from '@/components/ui/Card/Card'
 import './MonthStatsRow.scss'
 
@@ -20,9 +19,7 @@ export function MonthStatsRow() {
   const { currencySymbol } = useCurrency()
 
   const stats = useMemo(() => {
-    const transactions = !isLoading && !apiTransactions?.length
-      ? MOCK_TRANSACTIONS
-      : (apiTransactions ?? [])
+    const transactions = apiTransactions ?? []
 
     const today = new Date()
     const currentYear  = getYear(today)
