@@ -11,6 +11,13 @@
     padding-top: var(--cl-size-space-4);
   }
 
+  &__grid-count {
+    margin-left: var(--cl-size-space-2);
+    color: var(--cl-colour-base-gray-10);
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-regular);
+  }
+
   &__add-btn {
     border-radius: var(--cl-size-radius-2);
   }

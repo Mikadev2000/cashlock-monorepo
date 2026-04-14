@@ -14,7 +14,6 @@ import {
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
 import { Card } from '@/components/ui/Card/Card'
-import { Separator } from '@/components/ui/Separator/Separator'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
 import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'

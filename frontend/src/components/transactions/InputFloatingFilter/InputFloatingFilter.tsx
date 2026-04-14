@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { CustomFloatingFilterProps } from 'ag-grid-react'
 import { Filter } from 'lucide-react'
@@ -180,7 +180,7 @@ export function InputFloatingFilter(props: CustomFloatingFilterProps) {
                    : filterType === 'agNumberColumnFilter' ? 'number'
                    : 'text'
 
-  const open = useCallback(() => {
+  function open() {
     const seeded = seedFromModel(props.model, filterType)
     setComparator(seeded.comparator)
     setFromValue(seeded.from)
@@ -197,7 +197,7 @@ export function InputFloatingFilter(props: CustomFloatingFilterProps) {
     }
 
     setIsOpen(true)
-  }, [props.model, filterType])
+  }
 
   useEffect(() => {
     if (!isOpen) return

@@ -1,10 +1,12 @@
+import type { IFilterParams } from 'ag-grid-community'
+
 type SetModel = { values: string[] } | null
 
 export class SetFilter {
-  private params: Record<string, any> = {}
+  private params!: IFilterParams
   private model: SetModel = null
 
-  init(params: Record<string, any>): void {
+  init(params: IFilterParams): void {
     this.params = params
   }
 

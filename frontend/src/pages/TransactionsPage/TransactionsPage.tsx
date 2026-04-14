@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -6,12 +6,12 @@ import {
   ModuleRegistry,
   themeQuartz,
   type ColDef,
+  type GridApi,
 } from 'ag-grid-community'
 import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { Card } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
-import { Separator } from '@/components/ui/Separator/Separator'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilter/InputFloatingFilter'
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
@@ -99,9 +99,42 @@ export function TransactionsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
   const { mutate: mutateDelete } = useDeleteTransaction()
   const [mockRows, setMockRows] = useState<Transaction[]>(MOCK_TRANSACTIONS)
+  const gridApiRef = useRef<GridApi | null>(null)
+  const [displayedCount, setDisplayedCount] = useState<number>(0)
+  const [dateRange, setDateRange] = useState<{ min: string; max: string } | null>(null)
 
   const isMock = !isLoading && !transactions?.length
-  const rowData = isMock ? mockRows : (transactions ?? [])
+  const rowData = useMemo(
+    () => isMock ? mockRows : (transactions ?? []),
+    [isMock, mockRows, transactions],
+  )
+
+  const computeRange = (rows: Transaction[]): { min: string; max: string } | null => {
+    if (!rows.length) return null
+    let min = rows[0].date
+    let max = rows[0].date
+    for (const r of rows) {
+      if (r.date < min) min = r.date
+      if (r.date > max) max = r.date
+    }
+    return { min, max }
+  }
+
+  const updateGridStats = useCallback((api: GridApi) => {
+    const visible: Transaction[] = []
+    api.forEachNodeAfterFilter((node) => { if (node.data) visible.push(node.data) })
+    setDisplayedCount(visible.length)
+    setDateRange(computeRange(visible))
+  }, [])
+
+  useEffect(() => {
+    if (gridApiRef.current) {
+      updateGridStats(gridApiRef.current)
+    } else {
+      setDisplayedCount(rowData.length)
+      setDateRange(computeRange(rowData))
+    }
+  }, [rowData, updateGridStats])
 
   const cards = useMemo(() => {
     const names = new Set<string>()
@@ -274,7 +307,7 @@ export function TransactionsPage() {
         },
       },
     ],
-    [handleDelete, currency],
+    [currency],
   )
 
   return (
@@ -318,6 +351,16 @@ export function TransactionsPage() {
 
         <TabsPanel value="overview">
           <Card className="transactions-page__grid">
+            <CardHeader>
+              <CardTitle>
+                Transactions
+                {dateRange && (
+                  <span className="transactions-page__grid-count">
+                    {`${displayedCount} transaction${displayedCount !== 1 ? 's' : ''} between ${format(parseISO(dateRange.min), 'dd MMM yyyy')} and ${format(parseISO(dateRange.max), 'dd MMM yyyy')}`}
+                  </span>
+                )}
+              </CardTitle>
+            </CardHeader>
             {isLoading ? (
               <TransactionTableSkeleton />
             ) : (
@@ -332,6 +375,13 @@ export function TransactionsPage() {
                   filter: true,
                   suppressFloatingFilterButton: true,
                   suppressHeaderFilterButton: true,
+                }}
+                onGridReady={(params) => {
+                  gridApiRef.current = params.api
+                  updateGridStats(params.api)
+                }}
+                onFilterChanged={(params) => {
+                  updateGridStats(params.api)
                 }}
               />
             )}
