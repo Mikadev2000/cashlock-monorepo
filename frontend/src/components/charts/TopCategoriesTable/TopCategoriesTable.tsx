@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react'
-import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from 'ag-grid-community'
+import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type CellStyle } from 'ag-grid-community'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -102,7 +102,7 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor 
         field: 'rank',
         headerName: '#',
         width: 48,
-        cellStyle: { color: 'var(--cl-colour-text-muted)' },
+        cellStyle: { color: 'var(--cl-colour-text-muted)' } as CellStyle,
       },
       {
         field: 'name',
@@ -117,7 +117,7 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor 
         headerName: `${currencySymbol} Total`,
         width: 110,
         type: 'numericColumn',
-        cellStyle: { textAlign: 'left' },
+        cellStyle: { textAlign: 'left' } as CellStyle,
         headerClass: 'ag-left-aligned-header',
         valueFormatter: ({ value }) => `${currencySymbol}${(value as number).toFixed(2)}`,
       },
@@ -126,7 +126,7 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor 
         headerName: '% of total',
         width: 90,
         type: 'numericColumn',
-        cellStyle: { textAlign: 'left', color: 'var(--cl-colour-text-muted)' },
+        cellStyle: { textAlign: 'left', color: 'var(--cl-colour-text-muted)' } as CellStyle,
         headerClass: 'ag-left-aligned-header',
         valueFormatter: ({ value }) => `${(value as number).toFixed(1)}%`,
       },
