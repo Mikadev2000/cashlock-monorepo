@@ -5,28 +5,29 @@ import { RecentTransactions } from '@/components/transactions/RecentTransactions
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useCurrency } from '@/context/CurrencyContext'
-import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
+import { useTransactions } from '@/api/transactions'
 import './DashboardPage.scss'
 
 export function DashboardPage() {
   const { currency } = useCurrency()
+  const { data: transactions } = useTransactions()
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [addModalOpen, setAddModalOpen] = useState(false)
 
   const cards = useMemo(() => {
     const names = new Set<string>()
-    MOCK_TRANSACTIONS.forEach((tx) => {
+    transactions?.forEach((tx) => {
       if (tx.cardName) names.add(tx.cardName)
     })
     return Array.from(names).sort()
-  }, [])
+  }, [transactions])
 
   const filteredTx = useMemo(
-    () =>
-      selectedCard
-        ? MOCK_TRANSACTIONS.filter((tx) => tx.cardName === selectedCard)
-        : MOCK_TRANSACTIONS,
-    [selectedCard],
+    () => {
+      const all = transactions ?? []
+      return selectedCard ? all.filter((tx) => tx.cardName === selectedCard) : all
+    },
+    [transactions, selectedCard],
   )
 
   const totalExpenses = useMemo(

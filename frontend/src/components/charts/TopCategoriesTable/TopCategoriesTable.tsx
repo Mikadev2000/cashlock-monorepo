@@ -4,7 +4,6 @@ import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type Cell
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
-import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import './TopCategoriesTable.scss'
 
@@ -62,10 +61,7 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor 
   const { data: apiTransactions, isLoading } = useTransactions()
   const { currencySymbol } = useCurrency()
 
-  const transactions = useMemo(
-    () => (!isLoading && !apiTransactions?.length ? MOCK_TRANSACTIONS : (apiTransactions ?? [])),
-    [isLoading, apiTransactions],
-  )
+  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
 
   const today = useMemo(() => new Date(), [])
   const monthLabel = format(today, 'MMMM yyyy')

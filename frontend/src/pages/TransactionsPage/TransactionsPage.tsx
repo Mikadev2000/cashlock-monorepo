@@ -22,7 +22,6 @@ import { useDeleteTransaction, useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import type { Transaction } from '@/types/transaction'
-import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import './TransactionsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -98,16 +97,11 @@ export function TransactionsPage() {
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
   const { mutate: mutateDelete } = useDeleteTransaction()
-  const [mockRows, setMockRows] = useState<Transaction[]>(MOCK_TRANSACTIONS)
   const gridApiRef = useRef<GridApi | null>(null)
   const [displayedCount, setDisplayedCount] = useState<number>(0)
   const [dateRange, setDateRange] = useState<{ min: string; max: string } | null>(null)
 
-  const isMock = !isLoading && !transactions?.length
-  const rowData = useMemo(
-    () => isMock ? mockRows : (transactions ?? []),
-    [isMock, mockRows, transactions],
-  )
+  const rowData = useMemo(() => transactions ?? [], [transactions])
 
   const computeRange = (rows: Transaction[]): { min: string; max: string } | null => {
     if (!rows.length) return null
@@ -143,22 +137,9 @@ export function TransactionsPage() {
   }, [rowData])
 
   const handleDelete = useCallback(
-    (id: string) => {
-      if (isMock) {
-        setMockRows((rows) => rows.filter((r) => r.id !== id))
-      } else {
-        mutateDelete(id)
-      }
-    },
-    [isMock, mutateDelete],
+    (id: string) => { mutateDelete(id) },
+    [mutateDelete],
   )
-
-  const handleMockSave = useCallback((tx: Transaction) => {
-    setMockRows((rows) => {
-      const exists = rows.some((r) => r.id === tx.id)
-      return exists ? rows.map((r) => r.id === tx.id ? tx : r) : [tx, ...rows]
-    })
-  }, [])
 
   const lastSynced = useMemo(() => {
     if (!rowData.length) return '—'
@@ -404,14 +385,12 @@ export function TransactionsPage() {
       <TransactionModal
         open={modalOpen}
         onOpenChange={setModalOpen}
-        onSave={isMock ? handleMockSave : undefined}
       />
       <TransactionModal
         key={editTx?.id ?? 'edit-tx'}
         open={editTx !== null}
         onOpenChange={(o) => { if (!o) setEditTx(null) }}
         initialData={editTx ?? undefined}
-        onSave={isMock ? handleMockSave : undefined}
       />
       <DeleteConfirmationModal
         open={deleteTarget !== null}

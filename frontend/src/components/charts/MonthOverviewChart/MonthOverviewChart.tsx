@@ -5,7 +5,6 @@ import { getYear, getMonth, getDate, parseISO } from 'date-fns'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
-import { MOCK_TRANSACTIONS } from '@/data/mockTransactions'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import './MonthOverviewChart.scss'
 
@@ -44,11 +43,7 @@ export function MonthOverviewChart() {
     return () => observer.disconnect()
   }, [])
 
-  const isMock = !isLoading && !apiTransactions?.length
-  const transactions = useMemo(
-    () => isMock ? MOCK_TRANSACTIONS : (apiTransactions ?? []),
-    [isMock, apiTransactions],
-  )
+  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
 
   const currentYear = useMemo(() => getYear(new Date()), [])
 
