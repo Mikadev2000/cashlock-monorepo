@@ -112,12 +112,12 @@ function SelectField({
 }
 
 const TYPE_LABELS: Record<TransactionType, string> = {
-  DEBIT: 'Expense',
-  CREDIT: 'Income',
+  EXPENSE: 'Expense',
+  INCOME: 'Income',
   TRANSFER: 'Transfer',
 }
 
-const TYPES: TransactionType[] = ['DEBIT', 'CREDIT', 'TRANSFER']
+const TYPES: TransactionType[] = ['EXPENSE', 'INCOME', 'TRANSFER']
 
 export function TransactionModal({ open, onOpenChange, initialData, onSave }: TransactionModalProps) {
   const isEditing = initialData !== undefined
@@ -140,7 +140,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const [type, setType] = useState<TransactionType>('DEBIT')
+  const [type, setType] = useState<TransactionType>('EXPENSE')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [categoryName, setCategoryName] = useState<string | null>(null)
@@ -151,12 +151,12 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   const [description, setDescription] = useState('')
 
   const isTransfer = type === 'TRANSFER'
-  const cardLabel = type === 'DEBIT' ? 'Payment Method' : type === 'CREDIT' ? 'Income To' : 'From Card'
+  const cardLabel = type === 'EXPENSE' ? 'Payment Method' : type === 'INCOME' ? 'Income To' : 'From Card'
   const availableSubcategories =
     categories.find((c) => c.name === categoryName)?.subcategories.map((s) => s.name) ?? []
 
   function resetForm() {
-    setType('DEBIT')
+    setType('EXPENSE')
     setAmount('')
     setDate(new Date().toISOString().slice(0, 10))
     setCategoryName(null)
@@ -169,7 +169,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
 
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen && initialData) {
-      setType(initialData.type ?? 'DEBIT')
+      setType(initialData.type ?? 'EXPENSE')
       setAmount(String(initialData.amount))
       setDate(initialData.date)
       setCategoryName(initialData.categoryName)

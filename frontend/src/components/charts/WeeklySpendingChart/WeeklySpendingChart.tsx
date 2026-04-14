@@ -62,7 +62,7 @@ export function WeeklySpendingChart() {
     const startKey = format(weekStart, 'yyyy-MM-dd')
     const endKey   = format(weekEnd,   'yyyy-MM-dd')
     return transactions
-      .filter(t => t.type === 'DEBIT' && t.date >= startKey && t.date <= endKey)
+      .filter(t => t.type === 'EXPENSE' && t.date >= startKey && t.date <= endKey)
       .reduce<Record<string, number>>((acc, t) => {
         acc[t.date] = (acc[t.date] ?? 0) + t.amount
         return acc

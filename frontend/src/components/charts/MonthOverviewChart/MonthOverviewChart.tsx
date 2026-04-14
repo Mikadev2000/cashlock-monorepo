@@ -53,7 +53,7 @@ export function MonthOverviewChart() {
     for (let m = 0; m < 12; m++) map[m] = {}
 
     transactions
-      .filter(t => t.type === 'DEBIT' && getYear(parseISO(t.date)) === currentYear)
+      .filter(t => t.type === 'EXPENSE' && getYear(parseISO(t.date)) === currentYear)
       .forEach(t => {
         const d = parseISO(t.date)
         const month = getMonth(d)       // 0–11

@@ -49,7 +49,7 @@ export function SpendingByCategoryChart() {
 
     const totals: Record<string, number> = {}
     transactions
-      .filter(t => t.type === 'DEBIT' && t.date >= monthStart && t.date <= monthEnd)
+      .filter(t => t.type === 'EXPENSE' && t.date >= monthStart && t.date <= monthEnd)
       .forEach(t => {
         const key = t.categoryName ?? 'Uncategorised'
         totals[key] = (totals[key] ?? 0) + t.amount

@@ -246,12 +246,12 @@ export function TransactionsPage() {
             style: 'currency',
             currency,
           }).format(data.amount)
-          const sign = data.type === 'CREDIT' ? '+' : data.type === 'DEBIT' ? '−' : ''
+          const sign = data.type === 'INCOME' ? '+' : data.type === 'EXPENSE' ? '−' : ''
           return (
             <span className={cn(
               'transactions-page__amount',
-              data.type === 'CREDIT' && 'transactions-page__amount--credit',
-              data.type === 'DEBIT' && 'transactions-page__amount--debit',
+              data.type === 'INCOME' && 'transactions-page__amount--credit',
+              data.type === 'EXPENSE' && 'transactions-page__amount--debit',
             )}>
               {sign}{formatted}
             </span>

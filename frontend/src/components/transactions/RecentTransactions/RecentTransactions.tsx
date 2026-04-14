@@ -108,13 +108,13 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
             style: 'currency',
             currency,
           }).format(data.amount)
-          const sign = data.type === 'CREDIT' ? '+' : data.type === 'DEBIT' ? '−' : ''
+          const sign = data.type === 'INCOME' ? '+' : data.type === 'EXPENSE' ? '−' : ''
           return (
             <span
               className={cn(
                 'recent-transactions__amount',
-                data.type === 'CREDIT' && 'recent-transactions__amount--credit',
-                data.type === 'DEBIT' && 'recent-transactions__amount--debit',
+                data.type === 'INCOME' && 'recent-transactions__amount--credit',
+                data.type === 'EXPENSE' && 'recent-transactions__amount--debit',
               )}
             >
               {sign}{formatted}
