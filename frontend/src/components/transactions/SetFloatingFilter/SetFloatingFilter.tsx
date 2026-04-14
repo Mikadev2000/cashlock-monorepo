@@ -35,7 +35,7 @@ export function SetFloatingFilter(props: CustomFloatingFilterProps) {
       const v = (node.data as Record<string, string | null> | undefined)?.[field]
       if (v) vals.add(v)
     })
-    setAllValues(Array.from(vals).sort())
+    setAllValues(Array.from(vals).sort((a, b) => a.localeCompare(b)))
 
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect()
