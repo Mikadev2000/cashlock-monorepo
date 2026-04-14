@@ -33,7 +33,7 @@ export function DashboardPage() {
   const totalExpenses = useMemo(
     () =>
       filteredTx
-        .filter((tx) => tx.type === 'DEBIT')
+        .filter((tx) => tx.type === 'EXPENSE')
         .reduce((sum, tx) => sum + tx.amount, 0),
     [filteredTx],
   )
@@ -41,7 +41,7 @@ export function DashboardPage() {
   const totalIncome = useMemo(
     () =>
       filteredTx
-        .filter((tx) => tx.type === 'CREDIT')
+        .filter((tx) => tx.type === 'INCOME')
         .reduce((sum, tx) => sum + tx.amount, 0),
     [filteredTx],
   )

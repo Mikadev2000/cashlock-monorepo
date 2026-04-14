@@ -27,7 +27,7 @@ export function MonthStatsRow() {
     const daysElapsed  = getDate(today)
     const daysInMonth  = getDaysInMonth(today)
 
-    const debits = transactions.filter(t => t.type === 'DEBIT')
+    const debits = transactions.filter(t => t.type === 'EXPENSE')
 
     // This month
     const thisMonthDebits = debits.filter(t => {

@@ -1,4 +1,4 @@
-export type TransactionType = 'DEBIT' | 'CREDIT' | 'TRANSFER'
+export type TransactionType = 'EXPENSE' | 'INCOME' | 'TRANSFER'
 
 export interface Transaction {
   id: string
