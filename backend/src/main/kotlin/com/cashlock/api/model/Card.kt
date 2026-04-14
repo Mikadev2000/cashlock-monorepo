@@ -5,7 +5,7 @@ import java.math.BigDecimal
 import java.util.UUID
 
 @Entity
-@Table(name = "cards")
+@Table(name = "cards", schema = "app")
 class Card(
     @Id
     @Column(name = "id")

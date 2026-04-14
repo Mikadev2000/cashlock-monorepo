@@ -7,7 +7,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 @Entity
-@Table(name = "transactions")
+@Table(name = "transactions", schema = "app")
 class Transaction(
     @Id
     @Column(name = "id")
