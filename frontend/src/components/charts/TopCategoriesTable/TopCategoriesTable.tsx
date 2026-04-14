@@ -19,6 +19,7 @@ const agTheme = themeQuartz.withParams({
   rowHoverColor: 'oklch(0.91 0.04 140)',
   accentColor: 'oklch(0.43 0.12 142)',
   chromeBackgroundColor: 'transparent',
+  oddRowBackgroundColor: 'var(--cl-colour-base-gray-a2)',
   fontFamily: 'Inter Variable, Inter, sans-serif',
   fontSize: 12,
   rowHeight: 44,
