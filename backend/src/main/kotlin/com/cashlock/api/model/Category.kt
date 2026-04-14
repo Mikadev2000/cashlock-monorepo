@@ -4,7 +4,7 @@ import jakarta.persistence.*
 import java.util.UUID
 
 @Entity
-@Table(name = "categories")
+@Table(name = "categories", schema = "app")
 class Category(
     @Id
     @Column(name = "id")

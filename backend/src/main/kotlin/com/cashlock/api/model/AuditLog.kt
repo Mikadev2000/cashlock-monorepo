@@ -5,7 +5,7 @@ import java.time.Instant
 import java.util.UUID
 
 @Entity
-@Table(name = "audit_log")
+@Table(name = "audit_log", schema = "app")
 class AuditLog(
     @Id
     @Column(name = "id")

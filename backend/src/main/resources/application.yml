@@ -18,6 +18,7 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: app
         # Disable prepared statement caching — required for pgBouncer transaction mode
         jdbc:
           lob:

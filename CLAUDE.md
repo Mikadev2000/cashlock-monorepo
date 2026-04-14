@@ -104,6 +104,8 @@ REDIS_PASSWORD        # empty locally, set for Upstash
 
 PostgreSQL via Supabase (live) or Docker (local), with Flyway managing migrations. Core tables: `users` (managed by Supabase Auth), `transactions`, `categories`, `cards`, `budgets`, `audit_log`. Key indexes on `transactions(user_id, date DESC)` and `transactions(client_uuid) UNIQUE`. The `users` table references Supabase's `auth.users` table via foreign key. Postgres trigger on `transactions` auto-populates `audit_log`. Supabase Realtime enabled on `transactions` for live dashboard updates.
 
+All application tables live in the `app` schema (not `public`). This keeps them hidden from Supabase's Data API (PostgREST), which only exposes `public` by default. New Flyway migrations must create tables in `app`, and all JPA entities must include `schema = "app"` in their `@Table` annotation. The `flyway_schema_history` table stays in `public` — do not move it.
+
 ## Testing
 
 - Backend: JUnit 5 + MockK (unit), Testcontainers (integration)
