@@ -18,6 +18,11 @@ class TransactionController(
     private val rateLimitService: RateLimitService
 ) {
 
+    companion object {
+        private const val RETRY_AFTER_HEADER = "Retry-After"
+        private const val RETRY_AFTER_SECONDS = "60"
+    }
+
     @GetMapping
     fun list(
         @AuthenticationPrincipal userId: UUID,
@@ -25,7 +30,7 @@ class TransactionController(
         @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<Page<TransactionDto>> {
         if (!rateLimitService.checkLimit(userId)) {
-            return ResponseEntity.status(429).header("Retry-After", "60").build()
+            return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build()
         }
         return ResponseEntity.ok(service.findByUser(userId, page, size))
     }
@@ -36,7 +41,7 @@ class TransactionController(
         @Valid @RequestBody dto: CreateTransactionDto
     ): ResponseEntity<TransactionDto> {
         if (!rateLimitService.checkLimit(userId)) {
-            return ResponseEntity.status(429).header("Retry-After", "60").build()
+            return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build()
         }
         return ResponseEntity.status(201).body(service.create(dto, userId))
     }
@@ -47,7 +52,7 @@ class TransactionController(
         @PathVariable id: UUID
     ): ResponseEntity<Void> {
         if (!rateLimitService.checkLimit(userId)) {
-            return ResponseEntity.status(429).header("Retry-After", "60").build()
+            return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build()
         }
         return if (service.delete(id, userId)) ResponseEntity.noContent().build()
         else ResponseEntity.notFound().build()

@@ -15,9 +15,9 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
     // Spring generates: SELECT * FROM transactions WHERE user_id = ? ORDER BY date DESC
     fun findByUserIdOrderByDateDesc(userId: UUID, pageable: Pageable): Page<Transaction>
 
-    fun existsByClientUuid(clientUuid: UUID): Boolean
+    fun existsByClientUuidAndUserId(clientUuid: UUID, userId: UUID): Boolean
 
-    fun findByClientUuid(clientUuid: UUID): Transaction?
+    fun findByClientUuidAndUserId(clientUuid: UUID, userId: UUID): Transaction?
 
     @Query("""
         SELECT t.categoryId as categoryId, SUM(t.amount) as total

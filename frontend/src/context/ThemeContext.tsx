@@ -15,7 +15,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   )
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-mode', theme)
+    document.documentElement.dataset.mode = theme
     localStorage.setItem('theme', theme)
   }, [theme])
 
