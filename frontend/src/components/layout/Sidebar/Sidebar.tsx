@@ -20,7 +20,12 @@ const navItems = [
   { to: '/analytics', label: 'Analytics', icon: LineChart },
 ]
 
-export function Sidebar() {
+interface SidebarProps {
+  isMobileOpen?: boolean
+  onMobileClose?: () => void
+}
+
+export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
   const [isLocked, setIsLocked] = useState(
     () => localStorage.getItem('sidebar-locked') === 'true',
   )
@@ -34,7 +39,12 @@ export function Sidebar() {
 
   return (
     <aside
-      className={cn('sidebar', isOpen && 'sidebar--open', isLocked && 'sidebar--locked')}
+      className={cn(
+        'sidebar',
+        isOpen && 'sidebar--open',
+        isLocked && 'sidebar--locked',
+        isMobileOpen && 'sidebar--mobile-open',
+      )}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -47,6 +57,7 @@ export function Sidebar() {
             className={({ isActive }) =>
               cn('sidebar__item', isActive && 'sidebar__item--active')
             }
+            onClick={() => onMobileClose?.()}
           >
             <Icon />
             <span className="sidebar__label">{label}</span>

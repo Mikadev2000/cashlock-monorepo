@@ -11,11 +11,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { Moon, Sun, Settings, LogOut } from 'lucide-react'
+import { Moon, Sun, Settings, LogOut, Menu } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import './Header.scss'
 
-export function Header() {
+interface HeaderProps {
+  onMobileMenuToggle?: () => void
+}
+
+export function Header({ onMobileMenuToggle }: HeaderProps) {
   const { user, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
@@ -25,6 +29,13 @@ export function Header() {
   return (
     <header className="header">
       <div className="header__brand">
+        <button
+          className="header__menu-btn"
+          onClick={onMobileMenuToggle}
+          aria-label="Open navigation menu"
+        >
+          <Menu size={20} />
+        </button>
         <img src={logo} alt="" className="header__logo" />
         <span className="header__title">Cashlock</span>
       </div>
