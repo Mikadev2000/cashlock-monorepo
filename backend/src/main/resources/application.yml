@@ -10,6 +10,8 @@ spring:
     hikari:
       maximum-pool-size: 5
       connection-timeout: 20000
+      data-source-properties:
+        prepareThreshold: 0
 
   jpa:
     open-in-view: false

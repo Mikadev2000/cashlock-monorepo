@@ -41,6 +41,10 @@ class SupabaseJwtFilter(
 
     @PostConstruct
     fun loadJwks() {
+        tryLoadJwks()
+    }
+
+    private fun tryLoadJwks() {
         if (supabaseUrl.isBlank()) {
             log.warn("SUPABASE_URL is not set — JWT verification disabled")
             return
@@ -79,6 +83,8 @@ class SupabaseJwtFilter(
         chain: FilterChain
     ) {
         val token = request.getHeader("Authorization")?.removePrefix("Bearer ")
+
+        if (verificationKey == null) tryLoadJwks()
 
         if (token != null && verificationKey != null) {
             try {
