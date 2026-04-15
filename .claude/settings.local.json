@@ -46,7 +46,9 @@
       "Bash(wc:*)",
       "Bash(file:*)",
       "Bash(xxd /mnt/c/Users/Charm/Documents/Projects/Cashlock/.github/workflows/frontend.yml)",
-      "Bash(git update-index:*)"
+      "Bash(git update-index:*)",
+      "Bash(./gradlew :backend:compileKotlin)",
+      "Bash(ls backend/*.gradle* backend/*.gradle)"
     ]
   }
 }

@@ -7,8 +7,9 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface CategoryRepository : JpaRepository<Category, UUID> {
-    fun findByUserIdOrIsDefaultTrue(userId: UUID): List<Category>
+    @Query("SELECT c FROM Category c WHERE c.userId = :userId OR (c.isDefault = true AND c.userId IS NULL)")
+    fun findByUserIdOrIsDefaultTrue(@Param("userId") userId: UUID): List<Category>
 
-    @Query("SELECT c FROM Category c WHERE (c.userId = :userId OR c.isDefault = true) AND c.name = :name")
+    @Query("SELECT c FROM Category c WHERE (c.userId = :userId OR (c.isDefault = true AND c.userId IS NULL)) AND c.name = :name")
     fun findByUserOrDefaultAndName(@Param("userId") userId: UUID, @Param("name") name: String): Category?
 }

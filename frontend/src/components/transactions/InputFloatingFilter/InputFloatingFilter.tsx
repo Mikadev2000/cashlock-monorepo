@@ -50,38 +50,74 @@ const DEFAULT_COMPARATOR: Record<string, string> = {
   agNumberColumnFilter: 'equals',
 }
 
+function getDateLabel(m: Record<string, unknown>, type: string, headerName: string): string {
+  const from = (m.dateFrom as string | null)?.slice(0, 10) ?? ''
+  const to   = (m.dateTo   as string | null)?.slice(0, 10) ?? ''
+  if (type === 'inRange')     return `${from} – ${to}`
+  if (type === 'lessThan')    return `Before ${from}`
+  if (type === 'greaterThan') return `After ${from}`
+  if (type === 'notEqual')    return `≠ ${from}`
+  return from || headerName
+}
+
+function getNumberLabel(m: Record<string, unknown>, type: string, headerName: string): string {
+  const filter   = m.filter
+  const filterTo = m.filterTo
+  if (type === 'inRange')            return `${filter} – ${filterTo}`
+  if (type === 'greaterThan')        return `> ${filter}`
+  if (type === 'greaterThanOrEqual') return `≥ ${filter}`
+  if (type === 'lessThan')           return `< ${filter}`
+  if (type === 'lessThanOrEqual')    return `≤ ${filter}`
+  if (type === 'notEqual')           return `≠ ${filter}`
+  return String(filter ?? headerName)
+}
+
 function getLabel(model: unknown, filterType: string, headerName: string): string {
   if (!model) return headerName
   const m = model as Record<string, unknown>
   const type = m.type as string
 
-  if (type === 'blank') return 'Blank'
+  if (type === 'blank')    return 'Blank'
   if (type === 'notBlank') return 'Not Blank'
 
-  if (filterType === 'agTextColumnFilter') {
-    return (m.filter as string) || headerName
-  }
-  if (filterType === 'agDateColumnFilter') {
-    const from = (m.dateFrom as string | null)?.slice(0, 10) ?? ''
-    const to   = (m.dateTo   as string | null)?.slice(0, 10) ?? ''
-    if (type === 'inRange')      return `${from} – ${to}`
-    if (type === 'lessThan')     return `Before ${from}`
-    if (type === 'greaterThan')  return `After ${from}`
-    if (type === 'notEqual')     return `≠ ${from}`
-    return from || headerName
-  }
-  if (filterType === 'agNumberColumnFilter') {
-    const filter   = m.filter
-    const filterTo = m.filterTo
-    if (type === 'inRange')            return `${filter} – ${filterTo}`
-    if (type === 'greaterThan')        return `> ${filter}`
-    if (type === 'greaterThanOrEqual') return `≥ ${filter}`
-    if (type === 'lessThan')           return `< ${filter}`
-    if (type === 'lessThanOrEqual')    return `≤ ${filter}`
-    if (type === 'notEqual')           return `≠ ${filter}`
-    return String(filter ?? headerName)
-  }
+  if (filterType === 'agTextColumnFilter')   return (m.filter as string) || headerName
+  if (filterType === 'agDateColumnFilter')   return getDateLabel(m, type, headerName)
+  if (filterType === 'agNumberColumnFilter') return getNumberLabel(m, type, headerName)
   return headerName
+}
+
+function buildTextModel(comparator: string, text: string): unknown {
+  if (comparator === 'blank' || comparator === 'notBlank') {
+    return { filterType: 'text', type: comparator }
+  }
+  if (!text.trim()) return null
+  return { filterType: 'text', type: comparator, filter: text }
+}
+
+function buildDateModel(comparator: string, from: string, to: string): unknown {
+  if (comparator === 'blank' || comparator === 'notBlank') {
+    return { filterType: 'date', type: comparator, dateFrom: null, dateTo: null }
+  }
+  if (comparator === 'inRange') {
+    if (!from && !to) return null
+    return { filterType: 'date', type: 'inRange', dateFrom: from || null, dateTo: to || null }
+  }
+  if (!from) return null
+  return { filterType: 'date', type: comparator, dateFrom: from, dateTo: null }
+}
+
+function buildNumberModel(comparator: string, from: string, to: string): unknown {
+  if (comparator === 'blank' || comparator === 'notBlank') {
+    return { filterType: 'number', type: comparator, filter: null, filterTo: null }
+  }
+  if (comparator === 'inRange') {
+    const min = from !== '' ? Number(from) : null
+    const max = to   !== '' ? Number(to)   : null
+    if (min === null && max === null) return null
+    return { filterType: 'number', type: 'inRange', filter: min, filterTo: max }
+  }
+  if (from === '') return null
+  return { filterType: 'number', type: comparator, filter: Number(from), filterTo: null }
 }
 
 function buildModel(
@@ -91,37 +127,9 @@ function buildModel(
   text: string,
   filterType: string,
 ): unknown {
-  if (filterType === 'agTextColumnFilter') {
-    if (comparator === 'blank' || comparator === 'notBlank') {
-      return { filterType: 'text', type: comparator }
-    }
-    if (!text.trim()) return null
-    return { filterType: 'text', type: comparator, filter: text }
-  }
-  if (filterType === 'agDateColumnFilter') {
-    if (comparator === 'blank' || comparator === 'notBlank') {
-      return { filterType: 'date', type: comparator, dateFrom: null, dateTo: null }
-    }
-    if (comparator === 'inRange') {
-      if (!from && !to) return null
-      return { filterType: 'date', type: 'inRange', dateFrom: from || null, dateTo: to || null }
-    }
-    if (!from) return null
-    return { filterType: 'date', type: comparator, dateFrom: from, dateTo: null }
-  }
-  if (filterType === 'agNumberColumnFilter') {
-    if (comparator === 'blank' || comparator === 'notBlank') {
-      return { filterType: 'number', type: comparator, filter: null, filterTo: null }
-    }
-    if (comparator === 'inRange') {
-      const min = from !== '' ? Number(from) : null
-      const max = to   !== '' ? Number(to)   : null
-      if (min === null && max === null) return null
-      return { filterType: 'number', type: 'inRange', filter: min, filterTo: max }
-    }
-    if (from === '') return null
-    return { filterType: 'number', type: comparator, filter: Number(from), filterTo: null }
-  }
+  if (filterType === 'agTextColumnFilter')   return buildTextModel(comparator, text)
+  if (filterType === 'agDateColumnFilter')   return buildDateModel(comparator, from, to)
+  if (filterType === 'agNumberColumnFilter') return buildNumberModel(comparator, from, to)
   return null
 }
 
