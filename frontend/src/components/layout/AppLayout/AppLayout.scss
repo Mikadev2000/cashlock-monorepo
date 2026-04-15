@@ -1,3 +1,5 @@
+@use '@/styles/mixins' as *;
+
 .app-layout {
   display: flex;
   flex-direction: row;
@@ -7,6 +9,13 @@
   // Reserve space for the icon bar when sidebar is in overlay (not locked) mode
   .sidebar:not(.sidebar--locked) + &__right {
     margin-left: 3.5rem;
+  }
+
+  // On mobile the sidebar is fully off-screen — no icon bar to reserve space for
+  @include breakpoint-down(xs) {
+    .sidebar:not(.sidebar--locked) + &__right {
+      margin-left: 0;
+    }
   }
 
   &__right {
@@ -21,5 +30,12 @@
     flex: 1;
     overflow-y: auto;
     background-color: var(--cl-colour-background-secondary);
+  }
+
+  &__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    background-color: rgba(0, 0, 0, 0.4);
   }
 }

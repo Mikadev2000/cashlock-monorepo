@@ -2,8 +2,16 @@
 
 .month-stats-row {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--cl-size-space-4);
+
+  @include breakpoint-up(xs) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @include breakpoint-up(sm) {
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 .month-stat-card {

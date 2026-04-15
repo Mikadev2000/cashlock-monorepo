@@ -33,10 +33,14 @@
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr;
     gap: var(--cl-size-space-4);
     max-width: 1600px;
     margin-inline: auto;
+
+    @include breakpoint-up(sm) {
+      grid-template-columns: repeat(3, 1fr);
+    }
   }
 
   &__full-width {

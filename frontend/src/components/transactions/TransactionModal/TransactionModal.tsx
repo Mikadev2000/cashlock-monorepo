@@ -52,9 +52,7 @@ const FALLBACK_CATEGORIES: CategoryDto[] = [
 ]
 
 const FALLBACK_CARDS: CardDto[] = [
-  { id: 'fc-1', name: 'Monzo', type: 'DEBIT', lastFour: '1234', color: null, isDefault: true, value: 0, isArchived: false },
-  { id: 'fc-2', name: 'Amex', type: 'CREDIT', lastFour: '5678', color: null, isDefault: false, value: 0, isArchived: false },
-  { id: 'fc-3', name: 'Savings', type: 'SAVINGS', lastFour: null, color: null, isDefault: false, value: 0, isArchived: false },
+  { id: 'fc-1', name: 'Default', type: 'DEBIT', lastFour: '1234', color: null, isDefault: true, value: 0, isArchived: false },
 ]
 
 const FALLBACK_BRANDS: BrandDto[] = [
