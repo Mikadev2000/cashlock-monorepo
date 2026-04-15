@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useCreateCard, useUpdateCard } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
+import { useServerStatus } from '@/context/ServerStatusContext'
 import type { CardDto } from '@/api/reference'
 import '../CardModal.scss'
 
@@ -46,6 +47,7 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
   const { currencySymbol } = useCurrency()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateCard()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateCard()
+  const { serverStatus, enqueue } = useServerStatus()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -83,15 +85,24 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
       value: parseFloat(value) || 0,
     }
     if (isEditing) {
-      mutateUpdate(
-        { id: initialData.id, ...payload },
-        { onSuccess: () => handleOpenChange(false) },
-      )
+      const fullPayload = { id: initialData.id, ...payload }
+      if (serverStatus !== 'up') {
+        enqueue('Card saved', () => new Promise<void>((resolve, reject) =>
+          mutateUpdate(fullPayload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        handleOpenChange(false)
+        return
+      }
+      mutateUpdate(fullPayload, { onSuccess: () => handleOpenChange(false) })
     } else {
-      mutateCreate(
-        payload,
-        { onSuccess: () => handleOpenChange(false) },
-      )
+      if (serverStatus !== 'up') {
+        enqueue('Card saved', () => new Promise<void>((resolve, reject) =>
+          mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        handleOpenChange(false)
+        return
+      }
+      mutateCreate(payload, { onSuccess: () => handleOpenChange(false) })
     }
   }
 

@@ -20,6 +20,7 @@ import {
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
 import { useCategories, useCards, useBrands } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
+import { useServerStatus } from '@/context/ServerStatusContext'
 import type { CategoryDto, CardDto, BrandDto } from '@/api/reference'
 import type { Transaction, TransactionType } from '@/types/transaction'
 import './TransactionModal.scss'
@@ -124,6 +125,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   const { currency, currencySymbol } = useCurrency()
   const { mutate: mutateCreate, isPending: isCreating } = useAddTransaction()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateTransaction()
+  const { serverStatus, enqueue } = useServerStatus()
   const { data: categoriesData = [] } = useCategories()
   const { data: cardsData = [] } = useCards()
   const { data: brandsData = [] } = useBrands()
@@ -242,15 +244,27 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
     }
 
     if (isEditing) {
-      mutateUpdate(
-        { id: initialData.id, ...payload },
-        { onSuccess: () => { resetForm(); onOpenChange(false) } },
-      )
+      const fullPayload = { id: initialData.id, ...payload }
+      if (serverStatus !== 'up') {
+        enqueue('Transaction saved', () => new Promise<void>((resolve, reject) =>
+          mutateUpdate(fullPayload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        resetForm()
+        onOpenChange(false)
+        return
+      }
+      mutateUpdate(fullPayload, { onSuccess: () => { resetForm(); onOpenChange(false) } })
     } else {
-      mutateCreate(
-        { client_uuid: crypto.randomUUID(), ...payload },
-        { onSuccess: () => { resetForm(); onOpenChange(false) } },
-      )
+      const fullPayload = { client_uuid: crypto.randomUUID(), ...payload }
+      if (serverStatus !== 'up') {
+        enqueue('Transaction saved', () => new Promise<void>((resolve, reject) =>
+          mutateCreate(fullPayload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        resetForm()
+        onOpenChange(false)
+        return
+      }
+      mutateCreate(fullPayload, { onSuccess: () => { resetForm(); onOpenChange(false) } })
     }
   }
 

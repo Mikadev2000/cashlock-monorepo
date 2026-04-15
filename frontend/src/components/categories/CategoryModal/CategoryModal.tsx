@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/Dialog/Dialog'
 import { useCreateCategory, useUpdateCategory } from '@/api/reference'
+import { useServerStatus } from '@/context/ServerStatusContext'
 import type { CategoryDto } from '@/api/reference'
 import '../CategoryModal.scss'
 
@@ -24,6 +25,7 @@ export function CategoryModal({ open, onOpenChange, initialData }: CategoryModal
   const isEditing = initialData !== undefined
   const { mutate: mutateCreate, isPending: isCreating } = useCreateCategory()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateCategory()
+  const { serverStatus, enqueue } = useServerStatus()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -36,15 +38,25 @@ export function CategoryModal({ open, onOpenChange, initialData }: CategoryModal
   function handleSubmit() {
     if (!name.trim()) return
     if (isEditing) {
-      mutateUpdate(
-        { id: initialData.id, name: name.trim(), icon: initialData.icon, color: initialData.color },
-        { onSuccess: () => handleOpenChange(false) },
-      )
+      const payload = { id: initialData.id, name: name.trim(), icon: initialData.icon, color: initialData.color }
+      if (serverStatus !== 'up') {
+        enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
+          mutateUpdate(payload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        handleOpenChange(false)
+        return
+      }
+      mutateUpdate(payload, { onSuccess: () => handleOpenChange(false) })
     } else {
-      mutateCreate(
-        { name: name.trim(), icon: null, color: null },
-        { onSuccess: () => handleOpenChange(false) },
-      )
+      const payload = { name: name.trim(), icon: null as null, color: null as null }
+      if (serverStatus !== 'up') {
+        enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
+          mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        handleOpenChange(false)
+        return
+      }
+      mutateCreate(payload, { onSuccess: () => handleOpenChange(false) })
     }
   }
 
