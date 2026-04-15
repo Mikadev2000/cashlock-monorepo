@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useCategories, useCreateSubcategory, useUpdateSubcategory } from '@/api/reference'
+import { useServerStatus } from '@/context/ServerStatusContext'
 import type { SubcategoryDto } from '@/api/reference'
 import '../CategoryModal.scss'
 
@@ -32,6 +33,7 @@ export function SubcategoryModal({ open, onOpenChange, initialData }: Subcategor
   const { mutate: mutateCreate, isPending: isCreating } = useCreateSubcategory()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateSubcategory()
   const { data: categories = [] } = useCategories()
+  const { serverStatus, enqueue } = useServerStatus()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -56,15 +58,25 @@ export function SubcategoryModal({ open, onOpenChange, initialData }: Subcategor
   function handleSubmit() {
     if (!name.trim() || !categoryId) return
     if (isEditing) {
-      mutateUpdate(
-        { id: initialData.id, name: name.trim(), categoryId },
-        { onSuccess: () => handleOpenChange(false) },
-      )
+      const payload = { id: initialData.id, name: name.trim(), categoryId }
+      if (serverStatus !== 'up') {
+        enqueue('Subcategory saved', () => new Promise<void>((resolve, reject) =>
+          mutateUpdate(payload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        handleOpenChange(false)
+        return
+      }
+      mutateUpdate(payload, { onSuccess: () => handleOpenChange(false) })
     } else {
-      mutateCreate(
-        { name: name.trim(), categoryId },
-        { onSuccess: () => handleOpenChange(false) },
-      )
+      const payload = { name: name.trim(), categoryId }
+      if (serverStatus !== 'up') {
+        enqueue('Subcategory saved', () => new Promise<void>((resolve, reject) =>
+          mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
+        ))
+        handleOpenChange(false)
+        return
+      }
+      mutateCreate(payload, { onSuccess: () => handleOpenChange(false) })
     }
   }
 
