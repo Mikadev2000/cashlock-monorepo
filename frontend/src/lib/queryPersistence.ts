@@ -13,5 +13,7 @@ export function getCached<T>(key: string): T | undefined {
 export function setCached<T>(key: string, data: T): void {
   try {
     localStorage.setItem(PFX + key, JSON.stringify({ v: VERSION, data }))
-  } catch {} // quota full — safe to ignore
+  } catch {
+    // quota exceeded — safe to ignore
+  }
 }
