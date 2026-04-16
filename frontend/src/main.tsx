@@ -22,18 +22,18 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <CurrencyProvider>
         <ToastProvider>
-          <ServerStatusProvider>
-            <BrowserRouter>
-              <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <QueryClientProvider client={queryClient}>
+              <ServerStatusProvider>
                 <TooltipProvider>
                   <AuthProvider>
                     <App />
                     <Toaster />
                   </AuthProvider>
                 </TooltipProvider>
-              </QueryClientProvider>
-            </BrowserRouter>
-          </ServerStatusProvider>
+              </ServerStatusProvider>
+            </QueryClientProvider>
+          </BrowserRouter>
         </ToastProvider>
       </CurrencyProvider>
     </ThemeProvider>

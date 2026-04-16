@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import client from '@/api/client'
+import { getCached, setCached } from '@/lib/queryPersistence'
 
 export interface SubcategoryDto {
   id: string
@@ -112,7 +113,13 @@ async function createBrand(payload: CreateBrandRequest): Promise<BrandDto> {
 export function useCategories() {
   return useQuery({
     queryKey: ['categories'],
-    queryFn: fetchCategories,
+    queryFn: async () => {
+      const data = await fetchCategories()
+      setCached('categories', data)
+      return data
+    },
+    initialData: () => getCached<CategoryDto[]>('categories'),
+    initialDataUpdatedAt: 0,
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -120,7 +127,13 @@ export function useCategories() {
 export function useCards() {
   return useQuery({
     queryKey: ['cards'],
-    queryFn: fetchCards,
+    queryFn: async () => {
+      const data = await fetchCards()
+      setCached('cards', data)
+      return data
+    },
+    initialData: () => getCached<CardDto[]>('cards'),
+    initialDataUpdatedAt: 0,
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -128,7 +141,13 @@ export function useCards() {
 export function useBrands() {
   return useQuery({
     queryKey: ['brands'],
-    queryFn: fetchBrands,
+    queryFn: async () => {
+      const data = await fetchBrands()
+      setCached('brands', data)
+      return data
+    },
+    initialData: () => getCached<BrandDto[]>('brands'),
+    initialDataUpdatedAt: 0,
     staleTime: 5 * 60 * 1000,
   })
 }

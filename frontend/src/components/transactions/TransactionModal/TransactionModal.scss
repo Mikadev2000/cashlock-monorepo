@@ -239,3 +239,13 @@
     }
   }
 }
+
+.add-transaction-modal__no-data {
+  font-size: 0.75rem;
+  color: var(--cl-colour-base-yellow-11);
+  background: var(--cl-colour-base-yellow-2);
+  border: 1px solid var(--cl-colour-base-yellow-6);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}

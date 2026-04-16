@@ -21,53 +21,8 @@ import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
 import { useCategories, useCards, useBrands } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useServerStatus } from '@/context/ServerStatusContext'
-import type { CategoryDto, CardDto, BrandDto } from '@/api/reference'
 import type { Transaction, TransactionType } from '@/types/transaction'
 import './TransactionModal.scss'
-
-const FALLBACK_CATEGORIES: CategoryDto[] = [
-  { id: 'f-1', name: 'Food & Drink', icon: null, color: null, subcategories: [
-    { id: 'f-1a', name: 'Restaurants', icon: null },
-    { id: 'f-1b', name: 'Groceries', icon: null },
-    { id: 'f-1c', name: 'Coffee', icon: null },
-  ]},
-  { id: 'f-2', name: 'Shopping', icon: null, color: null, subcategories: [
-    { id: 'f-2a', name: 'Clothing', icon: null },
-    { id: 'f-2b', name: 'Electronics', icon: null },
-  ]},
-  { id: 'f-3', name: 'Transport', icon: null, color: null, subcategories: [
-    { id: 'f-3a', name: 'Fuel', icon: null },
-    { id: 'f-3b', name: 'Public Transport', icon: null },
-  ]},
-  { id: 'f-4', name: 'Entertainment', icon: null, color: null, subcategories: [
-    { id: 'f-4a', name: 'Subscriptions', icon: null },
-  ]},
-  { id: 'f-5', name: 'Bills', icon: null, color: null, subcategories: [
-    { id: 'f-5a', name: 'Utilities', icon: null },
-  ]},
-  { id: 'f-6', name: 'Health', icon: null, color: null, subcategories: [
-    { id: 'f-6a', name: 'Gym', icon: null },
-  ]},
-  { id: 'f-7', name: 'Income', icon: null, color: null, subcategories: [] },
-]
-
-const FALLBACK_CARDS: CardDto[] = [
-  { id: 'fc-1', name: 'Monzo', type: 'DEBIT', lastFour: '1234', color: null, isDefault: true, value: 0, isArchived: false },
-  { id: 'fc-2', name: 'Amex', type: 'CREDIT', lastFour: '5678', color: null, isDefault: false, value: 0, isArchived: false },
-  { id: 'fc-3', name: 'Savings', type: 'SAVINGS', lastFour: null, color: null, isDefault: false, value: 0, isArchived: false },
-]
-
-const FALLBACK_BRANDS: BrandDto[] = [
-  { id: 'fb-1', name: 'Amazon', categoryId: null, logo: null, color: null, isDefault: true, isArchived: false },
-  { id: 'fb-2', name: 'Tesco', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-  { id: 'fb-3', name: 'Netflix', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-  { id: 'fb-4', name: 'ASOS', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-  { id: 'fb-5', name: 'BP', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-  { id: 'fb-6', name: 'Costa', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-  { id: 'fb-7', name: 'PureGym', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-  { id: 'fb-8', name: 'British Gas', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-  { id: 'fb-9', name: 'Dishoom', categoryId: null, logo: null, color: null, isDefault: false, isArchived: false },
-]
 
 interface TransactionModalProps {
   open: boolean
@@ -129,9 +84,10 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   const { data: categoriesData = [] } = useCategories()
   const { data: cardsData = [] } = useCards()
   const { data: brandsData = [] } = useBrands()
-  const categories = categoriesData.length > 0 ? categoriesData : FALLBACK_CATEGORIES
-  const cards = cardsData.length > 0 ? cardsData : FALLBACK_CARDS
-  const brands = brandsData.length > 0 ? brandsData : FALLBACK_BRANDS
+  const categories = categoriesData
+  const cards = cardsData
+  const brands = brandsData
+  const noData = serverStatus !== 'up' && cards.length === 0
   const isPending = isCreating || isUpdating
 
   useEffect(() => {
@@ -366,12 +322,15 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
 
               <div className="add-transaction-modal__field">
                 <label className="add-transaction-modal__label">{cardLabel}</label>
-                <SelectField
-                  value={cardName}
-                  placeholder="Select card"
-                  options={cards.map((c) => c.name)}
-                  onChange={setCardName}
-                />
+                {noData
+                  ? <p className="add-transaction-modal__no-data">Cards will load when the server starts</p>
+                  : <SelectField
+                      value={cardName}
+                      placeholder="Select card"
+                      options={cards.map((c) => c.name)}
+                      onChange={setCardName}
+                    />
+                }
               </div>
 
               {isTransfer && (
