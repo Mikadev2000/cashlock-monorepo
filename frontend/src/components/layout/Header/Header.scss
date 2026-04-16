@@ -87,4 +87,25 @@
       @include focus-ring;
     }
   }
+
+  &__menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--cl-size-radius-3);
+    color: var(--cl-colour-text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+      color: var(--cl-colour-text);
+    }
+
+    @include breakpoint-down(xs) {
+      display: flex;
+    }
+  }
 }
