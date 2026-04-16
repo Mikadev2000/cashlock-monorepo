@@ -98,15 +98,15 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const [type, setType] = useState<TransactionType>('EXPENSE')
-  const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
-  const [categoryName, setCategoryName] = useState<string | null>(null)
-  const [subcategoryName, setSubcategoryName] = useState<string | null>(null)
-  const [brandName, setBrandName] = useState<string | null>(null)
-  const [cardName, setCardName] = useState<string | null>(null)
-  const [toCardName, setToCardName] = useState<string | null>(null)
-  const [description, setDescription] = useState('')
+  const [type, setType] = useState<TransactionType>(initialData?.type ?? 'EXPENSE')
+  const [amount, setAmount] = useState(initialData ? String(initialData.amount) : '')
+  const [date, setDate] = useState(initialData?.date ?? new Date().toISOString().slice(0, 10))
+  const [categoryName, setCategoryName] = useState<string | null>(initialData?.categoryName ?? null)
+  const [subcategoryName, setSubcategoryName] = useState<string | null>(initialData?.subcategoryName ?? null)
+  const [brandName, setBrandName] = useState<string | null>(initialData?.brandName ?? null)
+  const [cardName, setCardName] = useState<string | null>(initialData?.cardName ?? null)
+  const [toCardName, setToCardName] = useState<string | null>(initialData?.toCardName ?? null)
+  const [description, setDescription] = useState(initialData?.description ?? '')
 
   const isTransfer = type === 'TRANSFER'
   const cardLabel = type === 'EXPENSE' ? 'Payment Method' : type === 'INCOME' ? 'Income To' : 'From Card'
@@ -126,19 +126,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   }
 
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen && initialData) {
-      setType(initialData.type ?? 'EXPENSE')
-      setAmount(String(initialData.amount))
-      setDate(initialData.date)
-      setCategoryName(initialData.categoryName)
-      setSubcategoryName(initialData.subcategoryName)
-      setBrandName(initialData.brandName)
-      setCardName(initialData.cardName)
-      setToCardName(initialData.toCardName)
-      setDescription(initialData.description ?? '')
-    } else if (!nextOpen) {
-      resetForm()
-    }
+    if (!nextOpen) resetForm()
     onOpenChange(nextOpen)
   }
 
