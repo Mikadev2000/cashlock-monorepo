@@ -82,7 +82,7 @@ export function MonthStatsRow() {
       yearTotal, pctVsLastYear, currentYear,
       currentMonthName: format(today, 'MMM'),
     }
-  }, [apiTransactions, isLoading])
+  }, [apiTransactions])
 
   if (isLoading) {
     return (
