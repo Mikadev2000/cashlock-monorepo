@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useToast } from '@/context/ToastContext'
 
 export type ServerStatus = 'checking' | 'starting' | 'up'
@@ -21,6 +22,7 @@ const HEALTH_URL = `${import.meta.env.VITE_API_URL}/actuator/health`
 export function ServerStatusProvider({ children }: { children: React.ReactNode }) {
   const [serverStatus, setServerStatus] = useState<ServerStatus>('checking')
   const { showToast, dismissToast } = useToast()
+  const queryClient = useQueryClient()
 
   const queue = useRef<QueuedItem[]>([])
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -56,8 +58,9 @@ export function ServerStatusProvider({ children }: { children: React.ReactNode }
       dismissToast(startingToastId.current)
       startingToastId.current = null
     }
+    queryClient.invalidateQueries()
     drainQueue()
-  }, [dismissToast, drainQueue])
+  }, [dismissToast, drainQueue, queryClient])
 
   const checkHealth = useCallback(async () => {
     try {
