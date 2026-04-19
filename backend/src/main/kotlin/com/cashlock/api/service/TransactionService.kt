@@ -4,6 +4,7 @@ import com.cashlock.api.event.TransactionCreatedEvent
 import com.cashlock.api.model.CreateTransactionDto
 import com.cashlock.api.model.Transaction
 import com.cashlock.api.model.TransactionDto
+import com.cashlock.api.model.UpdateTransactionDto
 import com.cashlock.api.repository.BrandRepository
 import com.cashlock.api.repository.CardRepository
 import com.cashlock.api.repository.CategoryRepository
@@ -122,6 +123,64 @@ class TransactionService(
             currency        = transaction.currency,
             clientUuid      = transaction.clientUuid,
             createdAt       = transaction.createdAt,
+        )
+    }
+
+    @Transactional
+    fun update(id: UUID, dto: UpdateTransactionDto, userId: UUID): TransactionDto? {
+        val existing = repo.findById(id).orElse(null) ?: return null
+        if (existing.userId != userId) return null
+
+        val categoryId = dto.categoryName?.let {
+            categoryRepo.findByUserOrDefaultAndName(userId, it)?.id
+        }
+        val subcategoryId = dto.subcategoryName?.let { name ->
+            categoryId?.let { catId ->
+                subcategoryRepo.findByCategoryIdAndIsArchivedFalseAndName(catId, name)?.id
+            }
+        }
+        val cardId   = dto.cardName?.let   { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it)?.id }
+        val toCardId = dto.toCardName?.let { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it)?.id }
+        val brandId  = dto.brandName?.let  { brandRepo.findByUserOrDefaultAndName(userId, it)?.id }
+
+        val updated = repo.save(
+            Transaction(
+                id            = existing.id,
+                userId        = existing.userId,
+                amount        = dto.amount,
+                categoryId    = categoryId,
+                subcategoryId = subcategoryId,
+                cardId        = cardId,
+                toCardId      = toCardId,
+                brandId       = brandId,
+                locationId    = existing.locationId,
+                date          = dto.date,
+                description   = dto.description,
+                type          = dto.type,
+                currency      = dto.currency,
+                clientUuid    = existing.clientUuid,
+                syncedAt      = existing.syncedAt,
+                createdAt     = existing.createdAt,
+                updatedAt     = java.time.Instant.now(),
+            )
+        )
+
+        return TransactionDto(
+            id              = updated.id,
+            userId          = updated.userId,
+            amount          = updated.amount,
+            categoryName    = dto.categoryName,
+            subcategoryName = dto.subcategoryName,
+            cardName        = dto.cardName,
+            toCardName      = dto.toCardName,
+            brandName       = dto.brandName,
+            locationName    = null,
+            date            = updated.date,
+            description     = updated.description,
+            type            = updated.type,
+            currency        = updated.currency,
+            clientUuid      = updated.clientUuid,
+            createdAt       = updated.createdAt,
         )
     }
 
