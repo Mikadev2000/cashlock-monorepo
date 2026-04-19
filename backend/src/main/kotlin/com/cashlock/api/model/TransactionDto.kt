@@ -38,3 +38,16 @@ data class CreateTransactionDto(
     val currency: String = "GBP",
     val clientUuid: UUID?,
 )
+
+data class UpdateTransactionDto(
+    @field:NotNull val amount: BigDecimal,
+    val categoryName: String?,
+    val subcategoryName: String?,
+    val cardName: String?,
+    val toCardName: String?,
+    val brandName: String?,
+    @field:NotNull val date: LocalDate,
+    val description: String?,
+    val type: TransactionType?,
+    val currency: String = "GBP",
+)

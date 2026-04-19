@@ -2,6 +2,7 @@ package com.cashlock.api.controller
 
 import com.cashlock.api.model.CreateTransactionDto
 import com.cashlock.api.model.TransactionDto
+import com.cashlock.api.model.UpdateTransactionDto
 import com.cashlock.api.service.RateLimitService
 import com.cashlock.api.service.TransactionService
 import jakarta.validation.Valid
@@ -44,6 +45,19 @@ class TransactionController(
             return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build()
         }
         return ResponseEntity.status(201).body(service.create(dto, userId))
+    }
+
+    @PutMapping("/{id}")
+    fun update(
+        @AuthenticationPrincipal userId: UUID,
+        @PathVariable id: UUID,
+        @Valid @RequestBody dto: UpdateTransactionDto
+    ): ResponseEntity<TransactionDto> {
+        if (!rateLimitService.checkLimit(userId)) {
+            return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build()
+        }
+        val result = service.update(id, dto, userId) ?: return ResponseEntity.notFound().build()
+        return ResponseEntity.ok(result)
     }
 
     @DeleteMapping("/{id}")
