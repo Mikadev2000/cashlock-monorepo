@@ -18,16 +18,20 @@ import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tab
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
 import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
 import { BrandModal } from '@/components/categories/BrandModal/BrandModal'
+import { LocationModal } from '@/components/categories/LocationModal/LocationModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import {
   useCategories,
   useBrands,
+  useLocations,
   useDeleteCategory,
   useDeleteSubcategory,
   useDeleteBrand,
+  useDeleteLocation,
   type CategoryDto,
   type SubcategoryDto,
   type BrandDto,
+  type LocationDto,
 } from '@/api/reference'
 import './CategoriesPage.scss'
 
@@ -61,6 +65,7 @@ type DeleteTarget =
   | { kind: 'category'; id: string; name: string }
   | { kind: 'subcategory'; id: string; name: string }
   | { kind: 'brand'; id: string; name: string }
+  | { kind: 'location'; id: string; name: string }
 
 type SubcategoryRow = SubcategoryDto & { parentId: string; parentName: string }
 
@@ -149,10 +154,12 @@ function SubcategoryDetailRenderer({ data, context, node, api }: CustomCellRende
 export function CategoriesPage() {
   const { data: categories, isLoading: categoriesLoading } = useCategories()
   const { data: brands, isLoading: brandsLoading } = useBrands()
+  const { data: locations, isLoading: locationsLoading } = useLocations()
 
   const { mutate: deleteCategory } = useDeleteCategory()
   const { mutate: deleteSubcategory } = useDeleteSubcategory()
   const { mutate: deleteBrand } = useDeleteBrand()
+  const { mutate: deleteLocation } = useDeleteLocation()
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
 
@@ -162,12 +169,14 @@ export function CategoriesPage() {
   const [addCategoryOpen, setAddCategoryOpen] = useState(false)
   const [addSubcategoryOpen, setAddSubcategoryOpen] = useState(false)
   const [addBrandOpen, setAddBrandOpen] = useState(false)
+  const [addLocationOpen, setAddLocationOpen] = useState(false)
 
   // Edit modal state
   const [editCategory, setEditCategory] = useState<CategoryDto | null>(null)
   const [editSubcategoryFromCatGrid, setEditSubcategoryFromCatGrid] = useState<(SubcategoryDto & { categoryId: string }) | null>(null)
   const [editSubcategory, setEditSubcategory] = useState<(SubcategoryDto & { categoryId: string }) | null>(null)
   const [editBrand, setEditBrand] = useState<BrandDto | null>(null)
+  const [editLocation, setEditLocation] = useState<LocationDto | null>(null)
 
   // Categories grid rows: category row + optional full-width detail row when expanded
   const categoryRows = useMemo<CategoryGridRow[]>(() => {
@@ -327,6 +336,33 @@ export function CategoriesPage() {
     },
   ], [handleEditSubcategoryRow])
 
+  // Column defs for Locations tab
+  const locationColDefs = useMemo<ColDef<LocationDto>[]>(() => [
+    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
+    { field: 'address', headerName: 'Address', flex: 2, minWidth: 200,
+      valueFormatter: ({ value }: { value: string | null }) => value ?? '—' },
+    {
+      headerName: 'Actions',
+      width: 100,
+      sortable: false,
+      filter: false,
+      resizable: false,
+      cellRenderer: ({ data }: { data: LocationDto | undefined }) => {
+        if (!data) return null
+        return (
+          <div className="categories-page__actions-cell">
+            <button className="categories-page__action-btn" onClick={() => setEditLocation(data)} aria-label="Edit">
+              <Pencil size={13} />
+            </button>
+            <button className="categories-page__action-btn categories-page__action-btn--destructive" onClick={() => setDeleteTarget({ kind: 'location', id: data.id, name: data.name })} aria-label="Delete">
+              <Trash2 size={13} />
+            </button>
+          </div>
+        )
+      },
+    },
+  ], [])
+
   // Column defs for Brands tab
   const brandColDefs = useMemo<ColDef<BrandDto>[]>(() => [
     { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
@@ -412,12 +448,17 @@ export function CategoriesPage() {
                 <Plus size={14} />
                 Add Brand
               </Button>
+              <Button size="sm" onClick={() => setAddLocationOpen(true)}>
+                <Plus size={14} />
+                Add Location
+              </Button>
             </div>
           </div>
           <TabsList>
             <TabsTrigger value="categories">Categories</TabsTrigger>
             <TabsTrigger value="subcategories">Subcategories</TabsTrigger>
             <TabsTrigger value="brands">Brands</TabsTrigger>
+            <TabsTrigger value="locations">Locations</TabsTrigger>
           </TabsList>
         </div>
 
@@ -466,12 +507,26 @@ export function CategoriesPage() {
             />
           </Card>
         </TabsPanel>
+
+        <TabsPanel value="locations">
+          <Card className="categories-page__grid">
+            <AgGridReact<LocationDto>
+              rowData={locations ?? []}
+              columnDefs={locationColDefs}
+              defaultColDef={defaultColDef}
+              theme={agTheme}
+              domLayout="autoHeight"
+              loading={locationsLoading}
+            />
+          </Card>
+        </TabsPanel>
       </Tabs>
 
       {/* Add modals */}
       <CategoryModal open={addCategoryOpen} onOpenChange={setAddCategoryOpen} />
       <SubcategoryModal open={addSubcategoryOpen} onOpenChange={setAddSubcategoryOpen} />
       <BrandModal open={addBrandOpen} onOpenChange={setAddBrandOpen} />
+      <LocationModal open={addLocationOpen} onOpenChange={setAddLocationOpen} />
 
       {/* Edit modals — key forces remount (fresh useState) when the target changes */}
       <CategoryModal
@@ -498,6 +553,12 @@ export function CategoriesPage() {
         onOpenChange={(open) => { if (!open) setEditBrand(null) }}
         initialData={editBrand ?? undefined}
       />
+      <LocationModal
+        key={editLocation?.id ?? 'edit-location'}
+        open={editLocation !== null}
+        onOpenChange={(open) => { if (!open) setEditLocation(null) }}
+        initialData={editLocation ?? undefined}
+      />
       <DeleteConfirmationModal
         open={deleteTarget !== null}
         onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
@@ -505,12 +566,14 @@ export function CategoriesPage() {
         entityLabel={
           deleteTarget?.kind === 'category' ? 'categories' :
           deleteTarget?.kind === 'subcategory' ? 'subcategories' :
+          deleteTarget?.kind === 'location' ? 'locations' :
           'brands'
         }
         onConfirm={() => {
           if (!deleteTarget) return
           if (deleteTarget.kind === 'category') deleteCategory(deleteTarget.id)
           else if (deleteTarget.kind === 'subcategory') deleteSubcategory(deleteTarget.id)
+          else if (deleteTarget.kind === 'location') deleteLocation(deleteTarget.id)
           else deleteBrand(deleteTarget.id)
           setDeleteTarget(null)
         }}

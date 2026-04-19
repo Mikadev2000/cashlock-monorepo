@@ -26,9 +26,10 @@ interface SubcategoryModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData?: SubcategoryDto & { categoryId: string }
+  defaultCategoryId?: string
 }
 
-export function SubcategoryModal({ open, onOpenChange, initialData }: SubcategoryModalProps) {
+export function SubcategoryModal({ open, onOpenChange, initialData, defaultCategoryId }: SubcategoryModalProps) {
   const isEditing = initialData !== undefined
   const { mutate: mutateCreate, isPending: isCreating } = useCreateSubcategory()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateSubcategory()
@@ -37,7 +38,7 @@ export function SubcategoryModal({ open, onOpenChange, initialData }: Subcategor
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
-  const [categoryId, setCategoryId] = useState<string | null>(initialData?.categoryId ?? null)
+  const [categoryId, setCategoryId] = useState<string | null>(initialData?.categoryId ?? defaultCategoryId ?? null)
 
   const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name ?? null
 

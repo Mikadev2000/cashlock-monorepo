@@ -26,9 +26,10 @@ interface BrandModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData?: BrandDto
+  defaultCategoryId?: string
 }
 
-export function BrandModal({ open, onOpenChange, initialData }: BrandModalProps) {
+export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId }: BrandModalProps) {
   const isEditing = initialData !== undefined
   const { mutate: mutateCreate, isPending: isCreating } = useCreateBrand()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateBrand()
@@ -37,7 +38,7 @@ export function BrandModal({ open, onOpenChange, initialData }: BrandModalProps)
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
-  const [categoryId, setCategoryId] = useState<string | null>(initialData?.categoryId ?? null)
+  const [categoryId, setCategoryId] = useState<string | null>(initialData?.categoryId ?? defaultCategoryId ?? null)
 
   const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name ?? null
 

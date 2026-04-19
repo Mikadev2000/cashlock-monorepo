@@ -75,6 +75,17 @@ export interface CreateBrandRequest {
   isDefault?: boolean
 }
 
+export interface LocationDto {
+  id: string
+  name: string
+  address: string | null
+}
+
+export interface CreateLocationRequest {
+  name: string
+  address: string | null
+}
+
 async function fetchCategories(): Promise<CategoryDto[]> {
   const { data } = await client.get<CategoryDto[]>('/api/v1/categories')
   return data
@@ -249,5 +260,45 @@ export function useDeleteBrand() {
   return useMutation({
     mutationFn: (id: string) => client.delete(`/api/v1/brands/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
+  })
+}
+
+export function useLocations() {
+  return useQuery({
+    queryKey: ['locations'],
+    queryFn: async () => {
+      const { data } = await client.get<LocationDto[]>('/api/v1/locations')
+      setCached('locations', data)
+      return data
+    },
+    initialData: () => getCached<LocationDto[]>('locations'),
+    initialDataUpdatedAt: 0,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useCreateLocation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: CreateLocationRequest) =>
+      client.post<LocationDto>('/api/v1/locations', payload).then(r => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['locations'] }),
+  })
+}
+
+export function useUpdateLocation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string } & CreateLocationRequest) =>
+      client.put<LocationDto>(`/api/v1/locations/${id}`, payload).then(r => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['locations'] }),
+  })
+}
+
+export function useDeleteLocation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => client.delete(`/api/v1/locations/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['locations'] }),
   })
 }

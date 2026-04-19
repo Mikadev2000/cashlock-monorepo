@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
@@ -15,12 +15,17 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
-import { useCategories, useCards, useBrands } from '@/api/reference'
+import { useCategories, useCards, useBrands, useLocations } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useServerStatus } from '@/context/ServerStatusContext'
+import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
+import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
+import { BrandModal } from '@/components/categories/BrandModal/BrandModal'
+import { LocationModal } from '@/components/categories/LocationModal/LocationModal'
 import type { Transaction, TransactionType } from '@/types/transaction'
 import './TransactionModal.scss'
 
@@ -36,11 +41,15 @@ function SelectField({
   placeholder,
   options,
   onChange,
+  onCreateNew,
+  createLabel,
 }: {
   value: string | null
   placeholder: string
   options: string[]
   onChange: (value: string | null) => void
+  onCreateNew?: () => void
+  createLabel?: string
 }) {
   return (
     <DropdownMenu>
@@ -57,11 +66,20 @@ function SelectField({
         {value !== null && (
           <DropdownMenuItem onClick={() => onChange(null)}>None</DropdownMenuItem>
         )}
-        {options.map((opt) => (
-          <DropdownMenuItem key={opt} onClick={() => onChange(opt)}>
+        {options.map((opt, i) => (
+          <DropdownMenuItem key={`${i}-${opt}`} onClick={() => onChange(opt)}>
             {opt}
           </DropdownMenuItem>
         ))}
+        {onCreateNew && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onCreateNew} className="add-transaction-modal__create-item">
+              <Plus size={14} />
+              {createLabel ?? 'New...'}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -84,6 +102,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   const { data: categoriesData = [] } = useCategories()
   const { data: cardsData = [] } = useCards()
   const { data: brandsData = [] } = useBrands()
+  const { data: locationsData = [] } = useLocations()
   const categories = categoriesData
   const cards = cardsData
   const brands = brandsData
@@ -106,12 +125,21 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   const [brandName, setBrandName] = useState<string | null>(initialData?.brandName ?? null)
   const [cardName, setCardName] = useState<string | null>(initialData?.cardName ?? null)
   const [toCardName, setToCardName] = useState<string | null>(initialData?.toCardName ?? null)
+  const [locationName, setLocationName] = useState<string | null>(initialData?.locationName ?? null)
   const [description, setDescription] = useState(initialData?.description ?? '')
+
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false)
+  const [subcategoryModalOpen, setSubcategoryModalOpen] = useState(false)
+  const [brandModalOpen, setBrandModalOpen] = useState(false)
+  const [locationModalOpen, setLocationModalOpen] = useState(false)
 
   const isTransfer = type === 'TRANSFER'
   const cardLabel = type === 'EXPENSE' ? 'Payment Method' : type === 'INCOME' ? 'Income To' : 'From Card'
-  const availableSubcategories =
-    categories.find((c) => c.name === categoryName)?.subcategories.map((s) => s.name) ?? []
+  const selectedCategory = categories.find((c) => c.name === categoryName)
+  const availableSubcategories = selectedCategory?.subcategories.map((s) => s.name) ?? []
+  const availableBrands = selectedCategory
+    ? brands.filter((b) => b.categoryId === null || b.categoryId === selectedCategory.id)
+    : brands
 
   function resetForm() {
     setType('EXPENSE')
@@ -122,6 +150,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
     setBrandName(null)
     setCardName(null)
     setToCardName(null)
+    setLocationName(null)
     setDescription('')
   }
 
@@ -142,8 +171,15 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
   }
 
   function handleCategoryChange(name: string | null) {
+    const newCategory = categories.find((c) => c.name === name)
     setCategoryName(name)
     setSubcategoryName(null)
+    if (brandName) {
+      const brand = brands.find((b) => b.name === brandName)
+      if (brand && newCategory && brand.categoryId !== null && brand.categoryId !== newCategory.id) {
+        setBrandName(null)
+      }
+    }
   }
 
   function handleSubmit() {
@@ -159,7 +195,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
         categoryName,
         subcategoryName,
         brandName,
-        locationName: null,
+        locationName,
         cardName,
         toCardName: isTransfer ? toCardName : null,
         description: description.trim() || null,
@@ -180,7 +216,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
       categoryName,
       subcategoryName,
       brandName,
-      locationName: null as null,
+      locationName,
       cardName,
       toCardName: isTransfer ? toCardName : null,
       description: description.trim() || null,
@@ -217,6 +253,7 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
     : !amount || parseFloat(amount) <= 0 || !cardName || (isTransfer && !toCardName) || isPending
 
   return (
+  <>
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPortal>
         <DialogBackdrop />
@@ -280,11 +317,13 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
                     placeholder="Select category"
                     options={categories.map((c) => c.name)}
                     onChange={handleCategoryChange}
+                    onCreateNew={() => setCategoryModalOpen(true)}
+                    createLabel="New Category"
                   />
                 </div>
               )}
 
-              {!isTransfer && categoryName && availableSubcategories.length > 0 && (
+              {!isTransfer && categoryName && (
                 <div className="add-transaction-modal__field">
                   <label className="add-transaction-modal__label">Subcategory</label>
                   <SelectField
@@ -292,6 +331,8 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
                     placeholder="Select subcategory"
                     options={availableSubcategories}
                     onChange={setSubcategoryName}
+                    onCreateNew={() => setSubcategoryModalOpen(true)}
+                    createLabel="New Subcategory"
                   />
                 </div>
               )}
@@ -302,11 +343,28 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
                   <SelectField
                     value={brandName}
                     placeholder="Select brand"
-                    options={brands.map((b) => b.name)}
+                    options={availableBrands.map((b) => b.name)}
                     onChange={setBrandName}
+                    onCreateNew={() => setBrandModalOpen(true)}
+                    createLabel="New Brand"
                   />
                 </div>
               )}
+
+              <div className="add-transaction-modal__field">
+                <label className="add-transaction-modal__label">
+                  Location
+                  <span className="add-transaction-modal__label-hint">(optional)</span>
+                </label>
+                <SelectField
+                  value={locationName}
+                  placeholder="Select location"
+                  options={locationsData.map((l) => l.name)}
+                  onChange={setLocationName}
+                  onCreateNew={() => setLocationModalOpen(true)}
+                  createLabel="New Location"
+                />
+              </div>
 
               <div className="add-transaction-modal__field">
                 <label className="add-transaction-modal__label">{cardLabel}</label>
@@ -359,5 +417,19 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
         </div>
       </DialogPortal>
     </Dialog>
+
+    <CategoryModal open={categoryModalOpen} onOpenChange={setCategoryModalOpen} />
+    <SubcategoryModal
+      open={subcategoryModalOpen}
+      onOpenChange={setSubcategoryModalOpen}
+      defaultCategoryId={selectedCategory?.id}
+    />
+    <BrandModal
+      open={brandModalOpen}
+      onOpenChange={setBrandModalOpen}
+      defaultCategoryId={selectedCategory?.id}
+    />
+    <LocationModal open={locationModalOpen} onOpenChange={setLocationModalOpen} />
+  </>
   )
 }

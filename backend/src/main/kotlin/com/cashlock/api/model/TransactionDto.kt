@@ -46,6 +46,7 @@ data class UpdateTransactionDto(
     val cardName: String?,
     val toCardName: String?,
     val brandName: String?,
+    val locationName: String?,
     @field:NotNull val date: LocalDate,
     val description: String?,
     val type: TransactionType?,
