@@ -30,7 +30,7 @@ interface CreateTransactionRequest {
   categoryName: string | null
   subcategoryName: string | null
   brandName: string | null
-  locationName: null
+  locationName: string | null
   cardName: string | null
   toCardName: string | null
   description: string | null
@@ -58,7 +58,7 @@ interface UpdateTransactionRequest {
   categoryName: string | null
   subcategoryName: string | null
   brandName: string | null
-  locationName: null
+  locationName: string | null
   cardName: string | null
   toCardName: string | null
   description: string | null
