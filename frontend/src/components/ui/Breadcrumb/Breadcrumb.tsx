@@ -6,6 +6,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/transactions': 'Transactions',
   '/categories': 'Categories & Brands',
   '/cards': 'Cards',
+  '/analytics': 'Analytics',
 }
 
 const HIDDEN_PATHS = new Set(['/settings'])

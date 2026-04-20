@@ -186,10 +186,23 @@
     min-width: 16rem;
   }
 
+  &__dropdown-divider {
+    height: 1px;
+    background-color: var(--cl-colour-border-muted);
+    margin: var(--cl-size-space-1) var(--cl-size-space-3);
+  }
+
+  &__dropdown-item--selected {
+    background-color: var(--cl-colour-surface-secondary-active);
+  }
+
   &__create-item {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--cl-size-space-2);
+    padding: 5px var(--cl-size-space-2);
+    font-size: var(--cl-size-font-12);
     color: var(--cl-colour-text-muted);
   }
 

@@ -181,8 +181,9 @@ export function CategoriesPage() {
   // Categories grid rows: category row + optional full-width detail row when expanded
   const categoryRows = useMemo<CategoryGridRow[]>(() => {
     if (!categories) return []
+    const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name))
     const rows: CategoryGridRow[] = []
-    for (const cat of categories) {
+    for (const cat of sorted) {
       rows.push({
         rowType: 'category',
         id: cat.id,
@@ -194,7 +195,7 @@ export function CategoriesPage() {
         rows.push({
           rowType: 'detail',
           parentId: cat.id,
-          subcategories: cat.subcategories,
+          subcategories: [...cat.subcategories].sort((a, b) => a.name.localeCompare(b.name)),
         })
       }
     }
@@ -312,7 +313,7 @@ export function CategoriesPage() {
 
   // Column defs for Subcategories tab
   const subcategoryColDefs = useMemo<ColDef<SubcategoryRow>[]>(() => [
-    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
+    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180, sort: 'asc' },
     { field: 'parentName', headerName: 'Category', width: 200 },
     {
       headerName: 'Actions',
@@ -338,7 +339,7 @@ export function CategoriesPage() {
 
   // Column defs for Locations tab
   const locationColDefs = useMemo<ColDef<LocationDto>[]>(() => [
-    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
+    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180, sort: 'asc' },
     { field: 'address', headerName: 'Address', flex: 2, minWidth: 200,
       valueFormatter: ({ value }: { value: string | null }) => value ?? '—' },
     {
@@ -365,7 +366,7 @@ export function CategoriesPage() {
 
   // Column defs for Brands tab
   const brandColDefs = useMemo<ColDef<BrandDto>[]>(() => [
-    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
+    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180, sort: 'asc' },
     {
       field: 'categoryId',
       headerName: 'Category',

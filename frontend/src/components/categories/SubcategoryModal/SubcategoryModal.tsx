@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCategories, useCreateSubcategory, useUpdateSubcategory } from '@/api/reference'
 import { useServerStatus } from '@/context/ServerStatusContext'
 import type { SubcategoryDto } from '@/api/reference'
@@ -27,10 +28,12 @@ interface SubcategoryModalProps {
   onOpenChange: (open: boolean) => void
   initialData?: SubcategoryDto & { categoryId: string }
   defaultCategoryId?: string
+  onCreated?: (name: string) => void
 }
 
-export function SubcategoryModal({ open, onOpenChange, initialData, defaultCategoryId }: SubcategoryModalProps) {
+export function SubcategoryModal({ open, onOpenChange, initialData, defaultCategoryId, onCreated }: SubcategoryModalProps) {
   const isEditing = initialData !== undefined
+  const queryClient = useQueryClient()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateSubcategory()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateSubcategory()
   const { data: categories = [] } = useCategories()
@@ -69,15 +72,24 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
       }
       mutateUpdate(payload, { onSuccess: () => handleOpenChange(false) })
     } else {
-      const payload = { name: name.trim(), categoryId }
+      const trimmedName = name.trim()
+      const selectedCategory = categories.find((c) => c.id === categoryId)
+      const existing = selectedCategory?.subcategories.find((s) => s.name.toLowerCase() === trimmedName.toLowerCase())
+      if (existing) {
+        onCreated?.(existing.name)
+        handleOpenChange(false)
+        return
+      }
+      const payload = { name: trimmedName, categoryId }
       if (serverStatus !== 'up') {
         enqueue('Subcategory saved', () => new Promise<void>((resolve, reject) =>
           mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
         ))
+        onCreated?.(trimmedName)
         handleOpenChange(false)
         return
       }
-      mutateCreate(payload, { onSuccess: () => handleOpenChange(false) })
+      mutateCreate(payload, { onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['categories'] }); onCreated?.(trimmedName); handleOpenChange(false) } })
     }
   }
 
