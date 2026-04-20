@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ChevronDown, CircleX, Plus, X } from 'lucide-react'
+import { ChevronDown, CircleX, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
