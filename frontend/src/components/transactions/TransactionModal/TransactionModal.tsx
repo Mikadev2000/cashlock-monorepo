@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ChevronDown, Plus, X } from 'lucide-react'
+import { ChevronDown, CircleX, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
@@ -59,12 +59,21 @@ function SelectField({
         )}
       >
         <span>{value ?? placeholder}</span>
-        <ChevronDown size={16} />
+        <span className="add-transaction-modal__select-icons">
+          {value !== null && (
+            <button
+              type="button"
+              className="add-transaction-modal__select-clear"
+              onClick={(e) => { e.stopPropagation(); onChange(null) }}
+              aria-label="Clear selection"
+            >
+              <CircleX size={13} />
+            </button>
+          )}
+          <ChevronDown size={16} />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="add-transaction-modal__dropdown-content">
-        {value !== null && (
-          <DropdownMenuItem onClick={() => onChange(null)}>None</DropdownMenuItem>
-        )}
         {onCreateNew && (
           <>
             <DropdownMenuItem onClick={onCreateNew} className="add-transaction-modal__create-item">
