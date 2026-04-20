@@ -10,7 +10,8 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/Dialog/Dialog'
-import { useCreateLocation, useUpdateLocation } from '@/api/reference'
+import { useQueryClient } from '@tanstack/react-query'
+import { useLocations, useCreateLocation, useUpdateLocation } from '@/api/reference'
 import { useServerStatus } from '@/context/ServerStatusContext'
 import type { LocationDto } from '@/api/reference'
 import '../CategoryModal.scss'
@@ -19,12 +20,15 @@ interface LocationModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData?: LocationDto
+  onCreated?: (name: string) => void
 }
 
-export function LocationModal({ open, onOpenChange, initialData }: LocationModalProps) {
+export function LocationModal({ open, onOpenChange, initialData, onCreated }: LocationModalProps) {
   const isEditing = initialData !== undefined
+  const queryClient = useQueryClient()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateLocation()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateLocation()
+  const { data: locations = [] } = useLocations()
   const { serverStatus, enqueue } = useServerStatus()
   const isPending = isCreating || isUpdating
 
@@ -38,7 +42,8 @@ export function LocationModal({ open, onOpenChange, initialData }: LocationModal
 
   function handleSubmit() {
     if (!name.trim()) return
-    const payload = { name: name.trim(), address: address.trim() || null }
+    const trimmedName = name.trim()
+    const payload = { name: trimmedName, address: address.trim() || null }
     if (isEditing) {
       const full = { id: initialData.id, ...payload }
       if (serverStatus !== 'up') {
@@ -50,14 +55,21 @@ export function LocationModal({ open, onOpenChange, initialData }: LocationModal
       }
       mutateUpdate(full, { onSuccess: () => handleOpenChange(false) })
     } else {
+      const existing = locations.find((l) => l.name.toLowerCase() === trimmedName.toLowerCase())
+      if (existing) {
+        onCreated?.(existing.name)
+        handleOpenChange(false)
+        return
+      }
       if (serverStatus !== 'up') {
         enqueue('Location saved', () => new Promise<void>((resolve, reject) =>
           mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
         ))
+        onCreated?.(trimmedName)
         handleOpenChange(false)
         return
       }
-      mutateCreate(payload, { onSuccess: () => handleOpenChange(false) })
+      mutateCreate(payload, { onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['locations'] }); onCreated?.(trimmedName); handleOpenChange(false) } })
     }
   }
 

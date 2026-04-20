@@ -15,7 +15,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
@@ -66,20 +65,23 @@ function SelectField({
         {value !== null && (
           <DropdownMenuItem onClick={() => onChange(null)}>None</DropdownMenuItem>
         )}
-        {options.map((opt, i) => (
-          <DropdownMenuItem key={`${i}-${opt}`} onClick={() => onChange(opt)}>
+        {onCreateNew && (
+          <>
+            <DropdownMenuItem onClick={onCreateNew} className="add-transaction-modal__create-item">
+              {createLabel ?? 'New...'}
+            </DropdownMenuItem>
+            <div className="add-transaction-modal__dropdown-divider" />
+          </>
+        )}
+        {[...options].sort((a, b) => a.localeCompare(b)).map((opt) => (
+          <DropdownMenuItem
+            key={opt}
+            onClick={() => onChange(opt)}
+            className={opt === value ? 'add-transaction-modal__dropdown-item--selected' : undefined}
+          >
             {opt}
           </DropdownMenuItem>
         ))}
-        {onCreateNew && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onCreateNew} className="add-transaction-modal__create-item">
-              <Plus size={14} />
-              {createLabel ?? 'New...'}
-            </DropdownMenuItem>
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -418,18 +420,28 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
       </DialogPortal>
     </Dialog>
 
-    <CategoryModal open={categoryModalOpen} onOpenChange={setCategoryModalOpen} />
+    <CategoryModal
+      open={categoryModalOpen}
+      onOpenChange={setCategoryModalOpen}
+      onCreated={(name) => { setCategoryName(name); setSubcategoryName(null) }}
+    />
     <SubcategoryModal
       open={subcategoryModalOpen}
       onOpenChange={setSubcategoryModalOpen}
       defaultCategoryId={selectedCategory?.id}
+      onCreated={(name) => setSubcategoryName(name)}
     />
     <BrandModal
       open={brandModalOpen}
       onOpenChange={setBrandModalOpen}
       defaultCategoryId={selectedCategory?.id}
+      onCreated={(name) => setBrandName(name)}
     />
-    <LocationModal open={locationModalOpen} onOpenChange={setLocationModalOpen} />
+    <LocationModal
+      open={locationModalOpen}
+      onOpenChange={setLocationModalOpen}
+      onCreated={(name) => setLocationName(name)}
+    />
   </>
   )
 }

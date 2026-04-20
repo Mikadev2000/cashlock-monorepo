@@ -17,7 +17,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { useCategories, useCreateBrand, useUpdateBrand } from '@/api/reference'
+import { useQueryClient } from '@tanstack/react-query'
+import { useCategories, useBrands, useCreateBrand, useUpdateBrand } from '@/api/reference'
 import { useServerStatus } from '@/context/ServerStatusContext'
 import type { BrandDto } from '@/api/reference'
 import '../CategoryModal.scss'
@@ -27,13 +28,16 @@ interface BrandModalProps {
   onOpenChange: (open: boolean) => void
   initialData?: BrandDto
   defaultCategoryId?: string
+  onCreated?: (name: string) => void
 }
 
-export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId }: BrandModalProps) {
+export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId, onCreated }: BrandModalProps) {
   const isEditing = initialData !== undefined
+  const queryClient = useQueryClient()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateBrand()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateBrand()
   const { data: categories = [] } = useCategories()
+  const { data: brands = [] } = useBrands()
   const { serverStatus, enqueue } = useServerStatus()
   const isPending = isCreating || isUpdating
 
@@ -60,15 +64,23 @@ export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId 
       }
       mutateUpdate(payload, { onSuccess: () => handleOpenChange(false) })
     } else {
-      const payload = { name: name.trim(), categoryId, logo: null as null, color: null as null }
+      const trimmedName = name.trim()
+      const existing = brands.find((b) => b.name.toLowerCase() === trimmedName.toLowerCase())
+      if (existing) {
+        onCreated?.(existing.name)
+        handleOpenChange(false)
+        return
+      }
+      const payload = { name: trimmedName, categoryId, logo: null as null, color: null as null }
       if (serverStatus !== 'up') {
         enqueue('Brand saved', () => new Promise<void>((resolve, reject) =>
           mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
         ))
+        onCreated?.(trimmedName)
         handleOpenChange(false)
         return
       }
-      mutateCreate(payload, { onSuccess: () => handleOpenChange(false) })
+      mutateCreate(payload, { onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['brands'] }); onCreated?.(trimmedName); handleOpenChange(false) } })
     }
   }
 
