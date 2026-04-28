@@ -1,16 +1,37 @@
+import { useMemo, useState } from 'react'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { MonthOverviewChart } from '@/components/charts/MonthOverviewChart/MonthOverviewChart'
 import { MonthStatsRow } from '@/components/charts/MonthStatsRow/MonthStatsRow'
 import { TopCategoriesTable } from '@/components/charts/TopCategoriesTable/TopCategoriesTable'
+import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
+import { useCards } from '@/api/reference'
 import './AnalyticsPage.scss'
 
 export function AnalyticsPage() {
+  const [selectedCard, setSelectedCard] = useState<string | null>(null)
+  const { data: cardsData = [] } = useCards()
+
+  const cards = useMemo(
+    () => [...cardsData].map(c => c.name).sort((a, b) => a.localeCompare(b)),
+    [cardsData],
+  )
+
+  const selectedCardId = useMemo(
+    () => cardsData.find(c => c.name === selectedCard)?.id ?? null,
+    [cardsData, selectedCard],
+  )
+
   return (
     <div className="analytics-page">
       <Tabs defaultValue="overview">
         <div className="analytics-page__header">
           <div className="analytics-page__header-top">
             <h1 className="analytics-page__title">Analytics</h1>
+            <AccountDropdown
+              cards={cards}
+              selected={selectedCard}
+              onSelect={setSelectedCard}
+            />
           </div>
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -23,28 +44,31 @@ export function AnalyticsPage() {
           <div className="analytics-page__content">
             <div className="analytics-page__grid">
               <div className="analytics-page__full-width">
-                <MonthStatsRow />
+                <MonthStatsRow cardId={selectedCardId} />
               </div>
               <div className="analytics-page__full-width">
-                <MonthOverviewChart />
+                <MonthOverviewChart cardId={selectedCardId} />
               </div>
               <TopCategoriesTable
                 title="Top 10 Categories"
                 groupByField="categoryName"
                 columnLabel="Category"
                 barColor="--cl-colour-chart-categorical-default-01"
+                cardId={selectedCardId}
               />
               <TopCategoriesTable
                 title="Top 10 Subcategories"
                 groupByField="subcategoryName"
                 columnLabel="Subcategory"
                 barColor="--cl-colour-base-green-10"
+                cardId={selectedCardId}
               />
               <TopCategoriesTable
                 title="Top 10 Brands"
                 groupByField="brandName"
                 columnLabel="Brand"
                 barColor="--cl-colour-base-red-10"
+                cardId={selectedCardId}
               />
             </div>
           </div>

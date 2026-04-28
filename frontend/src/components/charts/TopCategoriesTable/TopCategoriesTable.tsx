@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type CellStyle } from 'ag-grid-community'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
-import { useTransactions } from '@/api/transactions'
+import { useTopGroups, type GroupBy } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import './TopCategoriesTable.scss'
@@ -50,47 +50,42 @@ function CategoryBarCell(props: { data: CategoryRow; barColor: string }) {
   )
 }
 
+const FIELD_TO_GROUPBY: Record<string, GroupBy> = {
+  categoryName: 'category',
+  subcategoryName: 'subcategory',
+  brandName: 'brand',
+}
+
 interface TopCategoriesTableProps {
   title: string
   groupByField: 'categoryName' | 'subcategoryName' | 'brandName'
   columnLabel: string
   barColor: string
+  cardId?: string | null
 }
 
-export function TopCategoriesTable({ title, groupByField, columnLabel, barColor }: TopCategoriesTableProps) {
-  const { data: apiTransactions, isLoading } = useTransactions()
+export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, cardId }: TopCategoriesTableProps) {
   const { currencySymbol } = useCurrency()
-
-  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
 
   const today = useMemo(() => new Date(), [])
   const monthLabel = format(today, 'MMMM yyyy')
+  const monthStart = format(startOfMonth(today), 'yyyy-MM-dd')
+  const monthEnd   = format(endOfMonth(today),   'yyyy-MM-dd')
+
+  const { data: groups, isLoading } = useTopGroups(monthStart, monthEnd, FIELD_TO_GROUPBY[groupByField], { cardId, limit: MAX_ROWS })
 
   const rows = useMemo<CategoryRow[]>(() => {
-    const monthStart = format(startOfMonth(today), 'yyyy-MM-dd')
-    const monthEnd   = format(endOfMonth(today),   'yyyy-MM-dd')
-
-    const totals: Record<string, number> = {}
-    transactions
-      .filter(t => t.type === 'EXPENSE' && t.date >= monthStart && t.date <= monthEnd)
-      .forEach(t => {
-        const key = t[groupByField] ?? 'Uncategorised'
-        totals[key] = (totals[key] ?? 0) + t.amount
-      })
-
-    const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1])
-    const grandTotal = sorted.reduce((s, [, v]) => s + v, 0)
-    const top = sorted.slice(0, MAX_ROWS)
-    const maxTotal = top[0]?.[1] ?? 0
-
-    return top.map(([name, total], i) => ({
+    if (!groups || groups.length === 0) return []
+    const grandTotal = groups.reduce((s, g) => s + g.total, 0)
+    const maxTotal = groups[0]?.total ?? 0
+    return groups.map((g, i) => ({
       rank: i + 1,
-      name,
-      total,
-      percentage: grandTotal > 0 ? (total / grandTotal) * 100 : 0,
+      name: g.name ?? 'Uncategorised',
+      total: g.total,
+      percentage: grandTotal > 0 ? (g.total / grandTotal) * 100 : 0,
       maxTotal,
     }))
-  }, [transactions, today, groupByField])
+  }, [groups])
 
   const columnDefs = useMemo<ColDef<CategoryRow>[]>(
     () => [

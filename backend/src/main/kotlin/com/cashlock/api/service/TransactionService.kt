@@ -17,6 +17,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 @Service
@@ -31,52 +32,27 @@ class TransactionService(
 ) {
 
     fun findByUser(userId: UUID, page: Int, size: Int): Page<TransactionDto> {
-        val pageable = PageRequest.of(page, size)
-        val txPage = repo.findByUserIdOrderByDateDesc(userId, pageable)
+        val txPage = repo.findByUserIdOrderByDateDesc(userId, PageRequest.of(page, size))
+        return hydrate(txPage)
+    }
 
-        val categoryIds    = txPage.content.mapNotNull { it.categoryId }.toSet()
-        val subcategoryIds = txPage.content.mapNotNull { it.subcategoryId }.toSet()
-        val cardIds        = (txPage.content.mapNotNull { it.cardId } +
-                              txPage.content.mapNotNull { it.toCardId }).toSet()
-        val brandIds       = txPage.content.mapNotNull { it.brandId }.toSet()
-        val locationIds    = txPage.content.mapNotNull { it.locationId }.toSet()
-
-        val categoryNames    = if (categoryIds.isEmpty()) emptyMap()
-                              else categoryRepo.findAllById(categoryIds).associate { it.id to it.name }
-        val subcategoryNames = if (subcategoryIds.isEmpty()) emptyMap()
-                              else subcategoryRepo.findAllById(subcategoryIds).associate { it.id to it.name }
-        val cardNames        = if (cardIds.isEmpty()) emptyMap()
-                              else cardRepo.findAllById(cardIds).associate { it.id to it.name }
-        val brandNames       = if (brandIds.isEmpty()) emptyMap()
-                              else brandRepo.findAllById(brandIds).associate { it.id to it.name }
-        val locationNames    = if (locationIds.isEmpty()) emptyMap()
-                              else locationRepo.findAllById(locationIds).associate { it.id to it.name }
-
-        return txPage.map { tx ->
-            TransactionDto(
-                id              = tx.id,
-                userId          = tx.userId,
-                amount          = tx.amount,
-                categoryName    = tx.categoryId?.let { categoryNames[it] },
-                subcategoryName = tx.subcategoryId?.let { subcategoryNames[it] },
-                cardName        = tx.cardId?.let { cardNames[it] },
-                toCardName      = tx.toCardId?.let { cardNames[it] },
-                brandName       = tx.brandId?.let { brandNames[it] },
-                locationName    = tx.locationId?.let { locationNames[it] },
-                date            = tx.date,
-                description     = tx.description,
-                type            = tx.type,
-                currency        = tx.currency,
-                clientUuid      = tx.clientUuid,
-                createdAt       = tx.createdAt,
-            )
-        }
+    fun findByUser(
+        userId: UUID,
+        from: LocalDate,
+        to: LocalDate,
+        page: Int,
+        size: Int
+    ): Page<TransactionDto> {
+        val txPage = repo.findByUserIdAndDateBetweenOrderByDateDesc(
+            userId, from, to, PageRequest.of(page, size)
+        )
+        return hydrate(txPage)
     }
 
     @Transactional
     fun create(dto: CreateTransactionDto, userId: UUID): TransactionDto {
         if (dto.clientUuid != null && repo.existsByClientUuidAndUserId(dto.clientUuid, userId)) {
-            return enrichSingle(repo.findByClientUuidAndUserId(dto.clientUuid, userId)!!, userId)
+            return enrichSingle(repo.findByClientUuidAndUserId(dto.clientUuid, userId)!!)
         }
 
         val categoryId = dto.categoryName?.let {
@@ -168,7 +144,7 @@ class TransactionService(
                 clientUuid    = existing.clientUuid,
                 syncedAt      = existing.syncedAt,
                 createdAt     = existing.createdAt,
-                updatedAt     = java.time.Instant.now(),
+                updatedAt     = Instant.now(),
             )
         )
 
@@ -199,40 +175,59 @@ class TransactionService(
         return true
     }
 
-    private fun enrichSingle(tx: Transaction, userId: UUID): TransactionDto {
-        val categoryIds    = listOfNotNull(tx.categoryId).toSet()
-        val subcategoryIds = listOfNotNull(tx.subcategoryId).toSet()
-        val cardIds        = listOfNotNull(tx.cardId, tx.toCardId).toSet()
-        val brandIds       = listOfNotNull(tx.brandId).toSet()
-        val locationIds    = listOfNotNull(tx.locationId).toSet()
+    private fun hydrate(txPage: Page<Transaction>): Page<TransactionDto> {
+        val names = nameLookups(txPage.content)
+        return txPage.map { it.toDto(names) }
+    }
 
-        val categoryNames    = if (categoryIds.isEmpty()) emptyMap()
-                              else categoryRepo.findAllById(categoryIds).associate { it.id to it.name }
-        val subcategoryNames = if (subcategoryIds.isEmpty()) emptyMap()
-                              else subcategoryRepo.findAllById(subcategoryIds).associate { it.id to it.name }
-        val cardNames        = if (cardIds.isEmpty()) emptyMap()
-                              else cardRepo.findAllById(cardIds).associate { it.id to it.name }
-        val brandNames       = if (brandIds.isEmpty()) emptyMap()
-                              else brandRepo.findAllById(brandIds).associate { it.id to it.name }
-        val locationNames    = if (locationIds.isEmpty()) emptyMap()
-                              else locationRepo.findAllById(locationIds).associate { it.id to it.name }
+    private fun enrichSingle(tx: Transaction): TransactionDto {
+        return tx.toDto(nameLookups(listOf(tx)))
+    }
 
-        return TransactionDto(
-            id              = tx.id,
-            userId          = tx.userId,
-            amount          = tx.amount,
-            categoryName    = tx.categoryId?.let { categoryNames[it] },
-            subcategoryName = tx.subcategoryId?.let { subcategoryNames[it] },
-            cardName        = tx.cardId?.let { cardNames[it] },
-            toCardName      = tx.toCardId?.let { cardNames[it] },
-            brandName       = tx.brandId?.let { brandNames[it] },
-            locationName    = tx.locationId?.let { locationNames[it] },
-            date            = tx.date,
-            description     = tx.description,
-            type            = tx.type,
-            currency        = tx.currency,
-            clientUuid      = tx.clientUuid,
-            createdAt       = tx.createdAt,
+    private data class NameLookups(
+        val categories: Map<UUID, String>,
+        val subcategories: Map<UUID, String>,
+        val cards: Map<UUID, String>,
+        val brands: Map<UUID, String>,
+        val locations: Map<UUID, String>,
+    )
+
+    private fun nameLookups(txs: List<Transaction>): NameLookups {
+        val categoryIds    = txs.mapNotNull { it.categoryId }.toSet()
+        val subcategoryIds = txs.mapNotNull { it.subcategoryId }.toSet()
+        val cardIds        = (txs.mapNotNull { it.cardId } + txs.mapNotNull { it.toCardId }).toSet()
+        val brandIds       = txs.mapNotNull { it.brandId }.toSet()
+        val locationIds    = txs.mapNotNull { it.locationId }.toSet()
+
+        return NameLookups(
+            categories    = if (categoryIds.isEmpty()) emptyMap()
+                            else categoryRepo.findAllById(categoryIds).associate { it.id to it.name },
+            subcategories = if (subcategoryIds.isEmpty()) emptyMap()
+                            else subcategoryRepo.findAllById(subcategoryIds).associate { it.id to it.name },
+            cards         = if (cardIds.isEmpty()) emptyMap()
+                            else cardRepo.findAllById(cardIds).associate { it.id to it.name },
+            brands        = if (brandIds.isEmpty()) emptyMap()
+                            else brandRepo.findAllById(brandIds).associate { it.id to it.name },
+            locations     = if (locationIds.isEmpty()) emptyMap()
+                            else locationRepo.findAllById(locationIds).associate { it.id to it.name },
         )
     }
+
+    private fun Transaction.toDto(names: NameLookups): TransactionDto = TransactionDto(
+        id              = id,
+        userId          = userId,
+        amount          = amount,
+        categoryName    = categoryId?.let { names.categories[it] },
+        subcategoryName = subcategoryId?.let { names.subcategories[it] },
+        cardName        = cardId?.let { names.cards[it] },
+        toCardName      = toCardId?.let { names.cards[it] },
+        brandName       = brandId?.let { names.brands[it] },
+        locationName    = locationId?.let { names.locations[it] },
+        date            = date,
+        description     = description,
+        type            = type,
+        currency        = currency,
+        clientUuid      = clientUuid,
+        createdAt       = createdAt,
+    )
 }

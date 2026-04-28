@@ -6,7 +6,7 @@ import {
   format,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useTransactions } from '@/api/transactions'
+import { useSpendingByDay } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
@@ -28,8 +28,11 @@ const css = (token: string): string => {
   return value
 }
 
-export function WeeklySpendingChart() {
-  const { data: apiTransactions, isLoading } = useTransactions()
+interface WeeklySpendingChartProps {
+  cardId?: string | null
+}
+
+export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const [weekOffset, setWeekOffset] = useState(0)
@@ -46,8 +49,6 @@ export function WeeklySpendingChart() {
     return () => observer.disconnect()
   }, [])
 
-  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
-
   const today = useMemo(() => new Date(), [])
 
   const { weekStart, weekEnd } = useMemo(() => {
@@ -58,16 +59,16 @@ export function WeeklySpendingChart() {
     }
   }, [today, weekOffset])
 
+  const fromKey = format(weekStart, 'yyyy-MM-dd')
+  const toKey   = format(weekEnd,   'yyyy-MM-dd')
+
+  const { data: daySums, isLoading } = useSpendingByDay(fromKey, toKey, { cardId })
+
   const spendByDay = useMemo(() => {
-    const startKey = format(weekStart, 'yyyy-MM-dd')
-    const endKey   = format(weekEnd,   'yyyy-MM-dd')
-    return transactions
-      .filter(t => t.type === 'EXPENSE' && t.date >= startKey && t.date <= endKey)
-      .reduce<Record<string, number>>((acc, t) => {
-        acc[t.date] = (acc[t.date] ?? 0) + t.amount
-        return acc
-      }, {})
-  }, [transactions, weekStart, weekEnd])
+    const map: Record<string, number> = {}
+    daySums?.forEach(d => { map[d.date] = d.total })
+    return map
+  }, [daySums])
 
   const weeklyTotal = useMemo(
     () => Object.values(spendByDay).reduce((s, v) => s + v, 0),

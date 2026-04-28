@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
-import { useTransactions } from '@/api/transactions'
+import { useSpendingByCategory } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
@@ -34,45 +34,40 @@ const css = (token: string): string => {
   return value
 }
 
-export function SpendingByCategoryChart() {
-  const { data: apiTransactions, isLoading } = useTransactions()
+interface SpendingByCategoryChartProps {
+  cardId?: string | null
+}
+
+export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
 
-  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
-
   const today = useMemo(() => new Date(), [])
+  const monthStartKey = format(startOfMonth(today), 'yyyy-MM-dd')
+  const monthEndKey   = format(endOfMonth(today),   'yyyy-MM-dd')
+
+  const { data: groupSums, isLoading } = useSpendingByCategory(monthStartKey, monthEndKey, { cardId })
 
   const slices = useMemo<Slice[]>(() => {
-    const monthStart = format(startOfMonth(today), 'yyyy-MM-dd')
-    const monthEnd   = format(endOfMonth(today),   'yyyy-MM-dd')
-
-    const totals: Record<string, number> = {}
-    transactions
-      .filter(t => t.type === 'EXPENSE' && t.date >= monthStart && t.date <= monthEnd)
-      .forEach(t => {
-        const key = t.categoryName ?? 'Uncategorised'
-        totals[key] = (totals[key] ?? 0) + t.amount
-      })
-
-    const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1])
-    const grandTotal = sorted.reduce((s, [, v]) => s + v, 0)
+    const rows = (groupSums ?? []).map(g => ({ name: g.name ?? 'Uncategorised', value: g.total }))
+    const sorted = [...rows].sort((a, b) => b.value - a.value)
+    const grandTotal = sorted.reduce((s, r) => s + r.value, 0)
 
     if (sorted.length === 0) return []
 
     const top = sorted.slice(0, MAX_SLICES)
     const rest = sorted.slice(MAX_SLICES)
 
-    const result: [string, number][] = rest.length > 0
-      ? [...top, ['Other', rest.reduce((s, [, v]) => s + v, 0)]]
+    const result: { name: string; value: number }[] = rest.length > 0
+      ? [...top, { name: 'Other', value: rest.reduce((s, r) => s + r.value, 0) }]
       : top
 
-    return result.map(([name, value]) => ({
+    return result.map(({ name, value }) => ({
       name,
       value,
       percentage: grandTotal > 0 ? (value / grandTotal) * 100 : 0,
     }))
-  }, [transactions, today])
+  }, [groupSums])
 
   const monthTotal = slices.reduce((s, d) => s + d.value, 0)
   const monthLabel = format(today, 'MMMM yyyy')

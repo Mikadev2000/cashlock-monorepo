@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
+import { format, startOfMonth, subDays } from 'date-fns'
 import { WeeklySpendingChart } from '@/components/charts/WeeklySpendingChart/WeeklySpendingChart'
 import { SpendingByCategoryChart } from '@/components/charts/SpendingByCategoryChart/SpendingByCategoryChart'
 import { RecentTransactions } from '@/components/transactions/RecentTransactions/RecentTransactions'
@@ -6,45 +7,40 @@ import { TransactionModal } from '@/components/transactions/TransactionModal/Tra
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTransactions } from '@/api/transactions'
+import { useTotals } from '@/api/analytics'
+import { useCards } from '@/api/reference'
 import './DashboardPage.scss'
 
 export function DashboardPage() {
   const { currency } = useCurrency()
-  const { data: transactions } = useTransactions()
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [addModalOpen, setAddModalOpen] = useState(false)
+  const { data: cardsData = [] } = useCards()
 
-  const cards = useMemo(() => {
-    const names = new Set<string>()
-    transactions?.forEach((tx) => {
-      if (tx.cardName) names.add(tx.cardName)
-    })
-    return Array.from(names).sort((a, b) => a.localeCompare(b))
-  }, [transactions])
-
-  const filteredTx = useMemo(
-    () => {
-      const all = transactions ?? []
-      return selectedCard ? all.filter((tx) => tx.cardName === selectedCard) : all
-    },
-    [transactions, selectedCard],
+  const cards = useMemo(
+    () => [...cardsData].map(c => c.name).sort((a, b) => a.localeCompare(b)),
+    [cardsData],
   )
 
-  const totalExpenses = useMemo(
-    () =>
-      filteredTx
-        .filter((tx) => tx.type === 'EXPENSE')
-        .reduce((sum, tx) => sum + tx.amount, 0),
-    [filteredTx],
+  const selectedCardId = useMemo(
+    () => cardsData.find(c => c.name === selectedCard)?.id ?? null,
+    [cardsData, selectedCard],
   )
 
-  const totalIncome = useMemo(
-    () =>
-      filteredTx
-        .filter((tx) => tx.type === 'INCOME')
-        .reduce((sum, tx) => sum + tx.amount, 0),
-    [filteredTx],
-  )
+  const today = useMemo(() => new Date(), [])
+  const monthStart = format(startOfMonth(today), 'yyyy-MM-dd')
+  const todayKey   = format(today, 'yyyy-MM-dd')
+  const recentFrom = format(subDays(today, 30), 'yyyy-MM-dd')
+
+  const { data: expenseTotals } = useTotals(monthStart, todayKey, 'EXPENSE', { cardId: selectedCardId })
+  const { data: incomeTotals }  = useTotals(monthStart, todayKey, 'INCOME',  { cardId: selectedCardId })
+
+  const { data: recentTransactions } = useTransactions({ from: recentFrom, to: todayKey })
+
+  const filteredRecent = useMemo(() => {
+    const all = recentTransactions ?? []
+    return selectedCard ? all.filter((tx) => tx.cardName === selectedCard) : all
+  }, [recentTransactions, selectedCard])
 
   const fmt = useCallback(
     (amount: number) =>
@@ -71,13 +67,13 @@ export function DashboardPage() {
           <div className="dashboard-page__meta-item">
             <span className="dashboard-page__meta-label">Total Expenses</span>
             <span className="dashboard-page__meta-value dashboard-page__meta-value--debit">
-              {fmt(totalExpenses)}
+              {fmt(expenseTotals?.total ?? 0)}
             </span>
           </div>
           <div className="dashboard-page__meta-item">
             <span className="dashboard-page__meta-label">Total Income</span>
             <span className="dashboard-page__meta-value dashboard-page__meta-value--credit">
-              {fmt(totalIncome)}
+              {fmt(incomeTotals?.total ?? 0)}
             </span>
           </div>
         </div>
@@ -85,9 +81,9 @@ export function DashboardPage() {
 
       <div className="dashboard-page__content">
         <div className="dashboard-page__grid">
-          <WeeklySpendingChart />
-          <SpendingByCategoryChart />
-          <RecentTransactions transactions={filteredTx} onAddTransaction={() => setAddModalOpen(true)} />
+          <WeeklySpendingChart cardId={selectedCardId} />
+          <SpendingByCategoryChart cardId={selectedCardId} />
+          <RecentTransactions transactions={filteredRecent} onAddTransaction={() => setAddModalOpen(true)} />
         </div>
       </div>
 
