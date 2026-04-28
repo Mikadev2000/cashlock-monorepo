@@ -1,8 +1,8 @@
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
-import { getYear, getMonth, getDate, parseISO } from 'date-fns'
-import { useTransactions } from '@/api/transactions'
+import { getYear, getMonth, getDate, parseISO, format } from 'date-fns'
+import { useSpendingByDay } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
@@ -26,8 +26,11 @@ const css = (token: string): string => {
   return value
 }
 
-export function MonthOverviewChart() {
-  const { data: apiTransactions, isLoading } = useTransactions()
+interface MonthOverviewChartProps {
+  cardId?: string | null
+}
+
+export function MonthOverviewChart({ cardId }: MonthOverviewChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const contentRef = useRef<HTMLDivElement>(null)
@@ -43,26 +46,26 @@ export function MonthOverviewChart() {
     return () => observer.disconnect()
   }, [])
 
-  const transactions = useMemo(() => apiTransactions ?? [], [apiTransactions])
+  const today = useMemo(() => new Date(), [])
+  const currentYear = getYear(today)
+  const yearStart = format(new Date(currentYear, 0, 1), 'yyyy-MM-dd')
+  const yearEnd   = format(today, 'yyyy-MM-dd')
 
-  const currentYear = useMemo(() => getYear(new Date()), [])
+  const { data: daySums, isLoading } = useSpendingByDay(yearStart, yearEnd, { cardId })
 
-  // Accumulate spending per month per day-of-month for the current year
   const spendMap = useMemo(() => {
     const map: Record<number, Record<number, number>> = {}
     for (let m = 0; m < 12; m++) map[m] = {}
 
-    transactions
-      .filter(t => t.type === 'EXPENSE' && getYear(parseISO(t.date)) === currentYear)
-      .forEach(t => {
-        const d = parseISO(t.date)
-        const month = getMonth(d)       // 0–11
-        const day   = getDate(d)        // 1–31
-        map[month][day] = (map[month][day] ?? 0) + t.amount
-      })
+    daySums?.forEach(d => {
+      const parsed = parseISO(d.date)
+      const month = getMonth(parsed)
+      const day   = getDate(parsed)
+      map[month][day] = (map[month][day] ?? 0) + d.total
+    })
 
     return map
-  }, [transactions, currentYear])
+  }, [daySums])
 
   const monthsWithData = useMemo(() =>
     new Set(

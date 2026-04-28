@@ -8,7 +8,7 @@ import {
   type ColDef,
   type GridApi,
 } from 'ag-grid-community'
-import { format, parseISO } from 'date-fns'
+import { format, parseISO, subDays } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
@@ -26,9 +26,9 @@ import './TransactionsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-// Header bar widths match approximate text width of each column name
+const WINDOW_DAYS = 90
+
 const HEADER_WIDTHS = [30, 55, 78, 38, 55, 70, 30, 48, 45]
-// Data row bar widths: each column gets a width per row (varies to look like real content)
 const DATA_ROW_WIDTHS = [
   [55, 62, 48, 55, 70, 80, 58, 52, 0],
   [55, 72, 55, 38, 62, 65, 65, 52, 0],
@@ -90,8 +90,18 @@ const agTheme = themeQuartz.withParams({
 })
 
 export function TransactionsPage() {
-  const { data: transactions, isLoading } = useTransactions()
   const { currency } = useCurrency()
+  const today = useMemo(() => new Date(), [])
+  const todayKey = format(today, 'yyyy-MM-dd')
+
+  const [windowDays, setWindowDays] = useState(WINDOW_DAYS)
+  const fromKey = useMemo(
+    () => format(subDays(today, windowDays), 'yyyy-MM-dd'),
+    [today, windowDays],
+  )
+
+  const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: todayKey })
+
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
@@ -146,6 +156,8 @@ export function TransactionsPage() {
     const latest = rowData.reduce((a, b) => (a.date > b.date ? a : b))
     return format(parseISO(latest.date), 'dd MMM yyyy')
   }, [rowData])
+
+  const periodLabel = `Last ${windowDays} days`
 
   const columnDefs = useMemo<ColDef<Transaction>[]>(
     () => [
@@ -298,6 +310,14 @@ export function TransactionsPage() {
           <div className="transactions-page__header-top">
             <h1 className="transactions-page__title">Transactions</h1>
             <div className="transactions-page__actions">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setWindowDays(d => d + WINDOW_DAYS)}
+                disabled={isFetching}
+              >
+                Load older 90 days
+              </Button>
               <Button size="sm" onClick={() => setModalOpen(true)} className="transactions-page__add-btn">
                 <Plus size={14} />
                 Add Transaction
@@ -315,7 +335,7 @@ export function TransactionsPage() {
             </div>
             <div className="transactions-page__meta-item">
               <span className="transactions-page__meta-label">Period</span>
-              <span className="transactions-page__meta-value">Last 30 days</span>
+              <span className="transactions-page__meta-value">{periodLabel}</span>
             </div>
             <div className="transactions-page__meta-item">
               <span className="transactions-page__meta-label">Last Synced</span>

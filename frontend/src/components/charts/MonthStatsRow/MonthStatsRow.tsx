@@ -1,10 +1,7 @@
 import { useMemo } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
-import {
-  getYear, getMonth, getDate, getDaysInMonth,
-  parseISO, subMonths, subYears, format,
-} from 'date-fns'
-import { useTransactions } from '@/api/transactions'
+import { getYear, getMonth, getDate, getDaysInMonth, format } from 'date-fns'
+import { useMonthStats } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { Card, CardContent } from '@/components/ui/Card/Card'
 import './MonthStatsRow.scss'
@@ -14,77 +11,22 @@ function fmt(symbol: string, amount: number): string {
   return `${symbol}${amount.toFixed(2)}`
 }
 
-export function MonthStatsRow() {
-  const { data: apiTransactions, isLoading } = useTransactions()
+interface MonthStatsRowProps {
+  cardId?: string | null
+}
+
+export function MonthStatsRow({ cardId }: MonthStatsRowProps = {}) {
   const { currencySymbol } = useCurrency()
 
-  const stats = useMemo(() => {
-    const transactions = apiTransactions ?? []
+  const today = useMemo(() => new Date(), [])
+  const currentYear  = getYear(today)
+  const currentMonth = getMonth(today) + 1 // 1-indexed for backend
+  const daysElapsed  = getDate(today)
+  const daysInMonth  = getDaysInMonth(today)
 
-    const today = new Date()
-    const currentYear  = getYear(today)
-    const currentMonth = getMonth(today)
-    const daysElapsed  = getDate(today)
-    const daysInMonth  = getDaysInMonth(today)
+  const { data, isLoading } = useMonthStats(currentYear, currentMonth, { cardId })
 
-    const debits = transactions.filter(t => t.type === 'EXPENSE')
-
-    // This month
-    const thisMonthDebits = debits.filter(t => {
-      const d = parseISO(t.date)
-      return getYear(d) === currentYear && getMonth(d) === currentMonth
-    })
-    const thisMonthTotal = thisMonthDebits.reduce((s, t) => s + t.amount, 0)
-
-    // Last month
-    const lastMonthDate  = subMonths(today, 1)
-    const lastMonthTotal = debits
-      .filter(t => {
-        const d = parseISO(t.date)
-        return getYear(d) === getYear(lastMonthDate) && getMonth(d) === getMonth(lastMonthDate)
-      })
-      .reduce((s, t) => s + t.amount, 0)
-    const pctVsLast = lastMonthTotal > 0
-      ? ((thisMonthTotal - lastMonthTotal) / lastMonthTotal) * 100
-      : null
-    const lastMonthName = format(lastMonthDate, 'MMM')
-
-    // Biggest transaction this month
-    const biggest = thisMonthDebits.sort((a, b) => b.amount - a.amount)[0] ?? null
-    const biggestLabel = biggest?.brandName ?? biggest?.description ?? '—'
-
-    // Daily average & projection
-    const dailyAvg  = daysElapsed > 0 ? thisMonthTotal / daysElapsed : 0
-    const projected = dailyAvg * daysInMonth
-
-    // Year total
-    const yearTotal = debits
-      .filter(t => getYear(parseISO(t.date)) === currentYear)
-      .reduce((s, t) => s + t.amount, 0)
-
-    // Same period last year
-    const lastYearCutoff = subYears(today, 1)
-    const lastYearTotal  = debits
-      .filter(t => {
-        const d = parseISO(t.date)
-        return getYear(d) === currentYear - 1 && d <= lastYearCutoff
-      })
-      .reduce((s, t) => s + t.amount, 0)
-    const pctVsLastYear = lastYearTotal > 0
-      ? ((yearTotal - lastYearTotal) / lastYearTotal) * 100
-      : null
-
-    return {
-      thisMonthTotal, pctVsLast, lastMonthName,
-      lastMonthTotal,
-      biggest, biggestLabel,
-      dailyAvg, daysElapsed, daysInMonth, projected,
-      yearTotal, pctVsLastYear, currentYear,
-      currentMonthName: format(today, 'MMM'),
-    }
-  }, [apiTransactions])
-
-  if (isLoading) {
+  if (isLoading || !data) {
     return (
       <div className="month-stats-row">
         {Array.from({ length: 5 }).map((_, i) => (
@@ -98,53 +40,67 @@ export function MonthStatsRow() {
     )
   }
 
+  const lastMonthName = format(new Date(currentYear, currentMonth - 2, 1), 'MMM')
+  const currentMonthName = format(today, 'MMM')
+
+  const pctVsLast = data.prevMonthTotal > 0
+    ? ((data.total - data.prevMonthTotal) / data.prevMonthTotal) * 100
+    : null
+
+  const pctVsLastYear = data.prevYearSamePeriodTotal > 0
+    ? ((data.yearTotal - data.prevYearSamePeriodTotal) / data.prevYearSamePeriodTotal) * 100
+    : null
+
+  const dailyAvg  = daysElapsed > 0 ? data.total / daysElapsed : 0
+  const projected = dailyAvg * daysInMonth
+
   const cards = [
     {
       label: `Year Total`,
-      value: fmt(currencySymbol, stats.yearTotal),
+      value: fmt(currencySymbol, data.yearTotal),
       valueClass: 'month-stat-card__value--spend',
-      desc: (() => {
-        if (stats.pctVsLastYear === null) {
-          return `Jan–${stats.currentMonthName} ${stats.currentYear}`
-        }
-        const up  = stats.pctVsLastYear >= 0
-        const pct = Math.abs(stats.pctVsLastYear).toFixed(0)
-        return { up, text: `${pct}% vs same period last year` }
-      })(),
+      desc: pctVsLastYear === null
+        ? `Jan–${currentMonthName} ${currentYear}`
+        : (() => {
+            const up  = pctVsLastYear >= 0
+            const pct = Math.abs(pctVsLastYear).toFixed(0)
+            return { up, text: `${pct}% vs same period last year` }
+          })(),
     },
     {
       label: 'This Month',
-      value: fmt(currencySymbol, stats.thisMonthTotal),
+      value: fmt(currencySymbol, data.total),
       valueClass: 'month-stat-card__value--spend',
-      desc: (() => {
-        if (stats.pctVsLast === null) return `No data for last month`
-        const up    = stats.pctVsLast >= 0
-        const pct   = Math.abs(stats.pctVsLast).toFixed(0)
-        const diff  = Math.abs(stats.thisMonthTotal - stats.lastMonthTotal)
-        const sign  = up ? '+' : '−'
-        return {
-          up,
-          text: `${pct}% (${sign}${fmt(currencySymbol, diff)}) since end-${stats.lastMonthName}`,
-        }
-      })(),
+      desc: pctVsLast === null
+        ? `No data for last month`
+        : (() => {
+            const up    = pctVsLast >= 0
+            const pct   = Math.abs(pctVsLast).toFixed(0)
+            const diff  = Math.abs(data.total - data.prevMonthTotal)
+            const sign  = up ? '+' : '−'
+            return {
+              up,
+              text: `${pct}% (${sign}${fmt(currencySymbol, diff)}) since end-${lastMonthName}`,
+            }
+          })(),
     },
     {
       label: 'Biggest Transaction',
-      value: stats.biggest ? fmt(currencySymbol, stats.biggest.amount) : '—',
+      value: data.biggestAmount !== null ? fmt(currencySymbol, data.biggestAmount) : '—',
       valueClass: 'month-stat-card__value--neutral',
-      desc: stats.biggestLabel,
+      desc: data.biggestLabel ?? '—',
     },
     {
       label: 'Daily Average',
-      value: fmt(currencySymbol, stats.dailyAvg),
+      value: fmt(currencySymbol, dailyAvg),
       valueClass: 'month-stat-card__value--neutral',
-      desc: `over ${stats.daysElapsed} day${stats.daysElapsed !== 1 ? 's' : ''} this month`,
+      desc: `over ${daysElapsed} day${daysElapsed !== 1 ? 's' : ''} this month`,
     },
     {
       label: 'Projected Month-End',
-      value: fmt(currencySymbol, stats.projected),
+      value: fmt(currencySymbol, projected),
       valueClass: 'month-stat-card__value--neutral',
-      desc: `based on ${stats.daysElapsed} of ${stats.daysInMonth} days`,
+      desc: `based on ${daysElapsed} of ${daysInMonth} days`,
     },
   ]
 

@@ -1,34 +1,132 @@
 package com.cashlock.api.repository
 
-import com.cashlock.api.model.CategorySumProjection
 import com.cashlock.api.model.Transaction
+import com.cashlock.api.model.TransactionType
+import com.cashlock.api.model.analytics.DaySumProjection
+import com.cashlock.api.model.analytics.GroupSumProjection
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
 interface TransactionRepository : JpaRepository<Transaction, UUID> {
 
-    // Spring generates: SELECT * FROM transactions WHERE user_id = ? ORDER BY date DESC
     fun findByUserIdOrderByDateDesc(userId: UUID, pageable: Pageable): Page<Transaction>
+
+    fun findByUserIdAndDateBetweenOrderByDateDesc(
+        userId: UUID,
+        from: LocalDate,
+        to: LocalDate,
+        pageable: Pageable
+    ): Page<Transaction>
 
     fun existsByClientUuidAndUserId(clientUuid: UUID, userId: UUID): Boolean
 
     fun findByClientUuidAndUserId(clientUuid: UUID, userId: UUID): Transaction?
 
     @Query("""
-        SELECT t.categoryId as categoryId, SUM(t.amount) as total
+        SELECT COALESCE(SUM(t.amount), 0)
         FROM Transaction t
         WHERE t.userId = :userId
-        AND t.date BETWEEN :from AND :to
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
+    """)
+    fun sumForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?
+    ): BigDecimal
+
+    @Query("""
+        SELECT t.date as date, SUM(t.amount) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
+        GROUP BY t.date
+        ORDER BY t.date
+    """)
+    fun sumByDayForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?
+    ): List<DaySumProjection>
+
+    @Query("""
+        SELECT t.categoryId as id, SUM(t.amount) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
         GROUP BY t.categoryId
     """)
     fun sumByCategoryForPeriod(
         @Param("userId") userId: UUID,
         @Param("from") from: LocalDate,
-        @Param("to") to: LocalDate
-    ): List<CategorySumProjection>
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?
+    ): List<GroupSumProjection>
+
+    @Query("""
+        SELECT t.subcategoryId as id, SUM(t.amount) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
+        GROUP BY t.subcategoryId
+    """)
+    fun sumBySubcategoryForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?
+    ): List<GroupSumProjection>
+
+    @Query("""
+        SELECT t.brandId as id, SUM(t.amount) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
+        GROUP BY t.brandId
+    """)
+    fun sumByBrandForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?
+    ): List<GroupSumProjection>
+
+    @Query("""
+        SELECT t FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
+        ORDER BY t.amount DESC
+    """)
+    fun findTopByAmountForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?,
+        pageable: Pageable
+    ): List<Transaction>
 }

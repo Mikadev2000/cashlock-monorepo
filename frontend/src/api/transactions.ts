@@ -10,15 +10,25 @@ interface SpringPage<T> {
   size: number
 }
 
-async function fetchTransactions(): Promise<Transaction[]> {
-  const { data } = await client.get<SpringPage<Transaction>>('/api/v1/transactions')
+const DEFAULT_PAGE_SIZE = 200
+
+interface FetchOptions {
+  from: string
+  to: string
+  size?: number
+}
+
+async function fetchTransactions({ from, to, size = DEFAULT_PAGE_SIZE }: FetchOptions): Promise<Transaction[]> {
+  const { data } = await client.get<SpringPage<Transaction>>('/api/v1/transactions', {
+    params: { page: 0, size, from, to },
+  })
   return data.content
 }
 
-export function useTransactions() {
+export function useTransactions(opts: FetchOptions) {
   return useQuery({
-    queryKey: ['transactions'],
-    queryFn: fetchTransactions,
+    queryKey: ['transactions', opts.from, opts.to, opts.size ?? DEFAULT_PAGE_SIZE],
+    queryFn: () => fetchTransactions(opts),
   })
 }
 
@@ -42,11 +52,16 @@ async function addTransaction(payload: CreateTransactionRequest): Promise<Transa
   return data
 }
 
+function invalidateTransactionData(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ['transactions'] })
+  queryClient.invalidateQueries({ queryKey: ['analytics'] })
+}
+
 export function useAddTransaction() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: addTransaction,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    onSuccess: () => invalidateTransactionData(queryClient),
   })
 }
 
@@ -74,7 +89,7 @@ export function useUpdateTransaction() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: updateTransaction,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    onSuccess: () => invalidateTransactionData(queryClient),
   })
 }
 
@@ -82,6 +97,6 @@ export function useDeleteTransaction() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => client.delete(`/api/v1/transactions/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    onSuccess: () => invalidateTransactionData(queryClient),
   })
 }
