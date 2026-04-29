@@ -52,7 +52,10 @@
       "Bash(chmod +x *)",
       "Bash(git config *)",
       "Bash(yarn lint *)",
-      "Bash(echo \"EXIT=$?\")"
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(xargs cat *)"
     ]
   }
 }
