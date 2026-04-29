@@ -89,9 +89,11 @@ class AnalyticsController(
         ResponseEntity.ok(service.monthStats(userId, year, month, type, cardId))
     }
 
-    private inline fun <T> withRateLimit(userId: UUID, block: () -> ResponseEntity<T>): ResponseEntity<T> {
+    @Suppress("UNCHECKED_CAST")
+    private inline fun <T : Any> withRateLimit(userId: UUID, block: () -> ResponseEntity<T>): ResponseEntity<T> {
         if (!rateLimitService.checkLimit(userId)) {
-            return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build()
+            return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS)
+                .build() as ResponseEntity<T>
         }
         return block()
     }
