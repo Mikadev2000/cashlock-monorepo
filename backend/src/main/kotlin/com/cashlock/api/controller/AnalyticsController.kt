@@ -94,6 +94,6 @@ class AnalyticsController(
         return ResponseEntity.ok(service.monthStats(userId, year, month, type, cardId))
     }
 
-    private fun <T> tooMany(): ResponseEntity<T> =
+    private fun <T : Any> tooMany(): ResponseEntity<T> =
         ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build<T>()
 }
