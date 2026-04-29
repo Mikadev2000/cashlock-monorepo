@@ -37,8 +37,9 @@ class AnalyticsController(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
         @RequestParam type: TransactionType,
         @RequestParam(required = false) cardId: UUID?,
-    ): ResponseEntity<TotalsDto> = withRateLimit(userId) {
-        ResponseEntity.ok(service.totals(userId, from, to, type, cardId))
+    ): ResponseEntity<TotalsDto> {
+        if (!rateLimitService.checkLimit(userId)) return tooMany()
+        return ResponseEntity.ok(service.totals(userId, from, to, type, cardId))
     }
 
     @GetMapping("/spending-by-day")
@@ -48,8 +49,9 @@ class AnalyticsController(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
         @RequestParam(defaultValue = "EXPENSE") type: TransactionType,
         @RequestParam(required = false) cardId: UUID?,
-    ): ResponseEntity<List<DaySumDto>> = withRateLimit(userId) {
-        ResponseEntity.ok(service.spendingByDay(userId, from, to, type, cardId))
+    ): ResponseEntity<List<DaySumDto>> {
+        if (!rateLimitService.checkLimit(userId)) return tooMany()
+        return ResponseEntity.ok(service.spendingByDay(userId, from, to, type, cardId))
     }
 
     @GetMapping("/spending-by-category")
@@ -59,8 +61,9 @@ class AnalyticsController(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
         @RequestParam(defaultValue = "EXPENSE") type: TransactionType,
         @RequestParam(required = false) cardId: UUID?,
-    ): ResponseEntity<List<GroupSumDto>> = withRateLimit(userId) {
-        ResponseEntity.ok(service.groupSums(userId, from, to, type, cardId, GroupBy.CATEGORY, null))
+    ): ResponseEntity<List<GroupSumDto>> {
+        if (!rateLimitService.checkLimit(userId)) return tooMany()
+        return ResponseEntity.ok(service.groupSums(userId, from, to, type, cardId, GroupBy.CATEGORY, null))
     }
 
     @GetMapping("/top-groups")
@@ -72,10 +75,11 @@ class AnalyticsController(
         @RequestParam(defaultValue = "EXPENSE") type: TransactionType,
         @RequestParam(required = false) cardId: UUID?,
         @RequestParam(defaultValue = "10") limit: Int,
-    ): ResponseEntity<List<GroupSumDto>> = withRateLimit(userId) {
+    ): ResponseEntity<List<GroupSumDto>> {
+        if (!rateLimitService.checkLimit(userId)) return tooMany()
         val parsed = runCatching { GroupBy.valueOf(groupBy.uppercase()) }.getOrNull()
-            ?: return@withRateLimit ResponseEntity.badRequest().build()
-        ResponseEntity.ok(service.groupSums(userId, from, to, type, cardId, parsed, limit))
+            ?: return ResponseEntity.badRequest().build()
+        return ResponseEntity.ok(service.groupSums(userId, from, to, type, cardId, parsed, limit))
     }
 
     @GetMapping("/month-stats")
@@ -85,16 +89,11 @@ class AnalyticsController(
         @RequestParam month: Int,
         @RequestParam(defaultValue = "EXPENSE") type: TransactionType,
         @RequestParam(required = false) cardId: UUID?,
-    ): ResponseEntity<MonthStatsDto> = withRateLimit(userId) {
-        ResponseEntity.ok(service.monthStats(userId, year, month, type, cardId))
+    ): ResponseEntity<MonthStatsDto> {
+        if (!rateLimitService.checkLimit(userId)) return tooMany()
+        return ResponseEntity.ok(service.monthStats(userId, year, month, type, cardId))
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private inline fun <T : Any> withRateLimit(userId: UUID, block: () -> ResponseEntity<T>): ResponseEntity<T> {
-        if (!rateLimitService.checkLimit(userId)) {
-            return ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS)
-                .build() as ResponseEntity<T>
-        }
-        return block()
-    }
+    private fun <T> tooMany(): ResponseEntity<T> =
+        ResponseEntity.status(429).header(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS).build<T>()
 }
