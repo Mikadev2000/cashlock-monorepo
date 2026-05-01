@@ -13,16 +13,24 @@ function fmt(symbol: string, amount: number): string {
 
 interface MonthStatsRowProps {
   cardId?: string | null
+  year?: number
+  month?: number // 1-indexed
 }
 
-export function MonthStatsRow({ cardId }: MonthStatsRowProps = {}) {
+export function MonthStatsRow({ cardId, year, month }: MonthStatsRowProps = {}) {
   const { currencySymbol } = useCurrency()
 
   const today = useMemo(() => new Date(), [])
-  const currentYear  = getYear(today)
-  const currentMonth = getMonth(today) + 1 // 1-indexed for backend
-  const daysElapsed  = getDate(today)
-  const daysInMonth  = getDaysInMonth(today)
+  const todayYear  = getYear(today)
+  const todayMonth = getMonth(today) + 1
+
+  const currentYear  = year  ?? todayYear
+  const currentMonth = month ?? todayMonth
+
+  const isCurrentMonth = currentYear === todayYear && currentMonth === todayMonth
+  const selectedDate   = new Date(currentYear, currentMonth - 1, 1)
+  const daysInMonth    = getDaysInMonth(selectedDate)
+  const daysElapsed    = isCurrentMonth ? getDate(today) : daysInMonth
 
   const { data, isLoading } = useMonthStats(currentYear, currentMonth, { cardId })
 
@@ -40,8 +48,9 @@ export function MonthStatsRow({ cardId }: MonthStatsRowProps = {}) {
     )
   }
 
-  const lastMonthName = format(new Date(currentYear, currentMonth - 2, 1), 'MMM')
-  const currentMonthName = format(today, 'MMM')
+  const lastMonthName    = format(new Date(currentYear, currentMonth - 2, 1), 'MMM')
+  const currentMonthName = format(selectedDate, 'MMM')
+  const statLabel        = isCurrentMonth ? 'This Month' : format(selectedDate, 'MMM yyyy')
 
   const pctVsLast = data.prevMonthTotal > 0
     ? ((data.total - data.prevMonthTotal) / data.prevMonthTotal) * 100
@@ -68,7 +77,7 @@ export function MonthStatsRow({ cardId }: MonthStatsRowProps = {}) {
           })(),
     },
     {
-      label: 'This Month',
+      label: statLabel,
       value: fmt(currencySymbol, data.total),
       valueClass: 'month-stat-card__value--spend',
       desc: pctVsLast === null

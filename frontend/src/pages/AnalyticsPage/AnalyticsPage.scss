@@ -20,6 +20,12 @@
     justify-content: space-between;
   }
 
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-3);
+  }
+
   &__title {
     font-size: var(--cl-size-font-24);
     font-weight: var(--cl-font-weight-bold);
