@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type CellStyle } from 'ag-grid-community'
-import { format, startOfMonth, endOfMonth } from 'date-fns'
+import { format, startOfMonth, endOfMonth, getYear, getMonth } from 'date-fns'
 import { useTopGroups, type GroupBy } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
@@ -62,15 +62,23 @@ interface TopCategoriesTableProps {
   columnLabel: string
   barColor: string
   cardId?: string | null
+  year?: number
+  month?: number // 1-indexed
 }
 
-export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, cardId }: TopCategoriesTableProps) {
+export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, cardId, year, month }: TopCategoriesTableProps) {
   const { currencySymbol } = useCurrency()
 
   const today = useMemo(() => new Date(), [])
-  const monthLabel = format(today, 'MMMM yyyy')
-  const monthStart = format(startOfMonth(today), 'yyyy-MM-dd')
-  const monthEnd   = format(endOfMonth(today),   'yyyy-MM-dd')
+  const resolvedYear  = year  ?? getYear(today)
+  const resolvedMonth = month ?? (getMonth(today) + 1)
+  const selectedDate  = useMemo(
+    () => new Date(resolvedYear, resolvedMonth - 1, 1),
+    [resolvedYear, resolvedMonth],
+  )
+  const monthLabel = format(selectedDate, 'MMMM yyyy')
+  const monthStart = format(startOfMonth(selectedDate), 'yyyy-MM-dd')
+  const monthEnd   = format(endOfMonth(selectedDate),   'yyyy-MM-dd')
 
   const { data: groups, isLoading } = useTopGroups(monthStart, monthEnd, FIELD_TO_GROUPBY[groupByField], { cardId, limit: MAX_ROWS })
 

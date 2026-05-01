@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
   AllCommunityModule,
@@ -105,6 +105,7 @@ export function TransactionsPage() {
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
+  const [repeatTx, setRepeatTx] = useState<Transaction | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
   const { mutate: mutateDelete } = useDeleteTransaction()
   const gridApiRef = useRef<GridApi | null>(null)
@@ -276,7 +277,7 @@ export function TransactionsPage() {
         sortable: false,
         resizable: false,
         filter: false,
-        width: 100,
+        width: 130,
         cellRenderer: ({ data }: { data: Transaction | undefined }) => {
           if (!data) return null
           return (
@@ -287,6 +288,13 @@ export function TransactionsPage() {
                 aria-label="Edit"
               >
                 <Pencil size={14} />
+              </button>
+              <button
+                className="transactions-page__action-btn"
+                onClick={() => setRepeatTx(data)}
+                aria-label="Repeat"
+              >
+                <Repeat size={14} />
               </button>
               <button
                 className="transactions-page__action-btn transactions-page__action-btn--destructive"
@@ -411,6 +419,13 @@ export function TransactionsPage() {
         open={editTx !== null}
         onOpenChange={(o) => { if (!o) setEditTx(null) }}
         initialData={editTx ?? undefined}
+      />
+      <TransactionModal
+        key={repeatTx?.id ? `repeat-${repeatTx.id}` : 'repeat-tx'}
+        open={repeatTx !== null}
+        onOpenChange={(o) => { if (!o) setRepeatTx(null) }}
+        initialData={repeatTx ?? undefined}
+        forceCreate
       />
       <DeleteConfirmationModal
         open={deleteTarget !== null}

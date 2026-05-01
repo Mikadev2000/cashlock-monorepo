@@ -32,6 +32,7 @@ interface TransactionModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData?: Transaction
+  forceCreate?: boolean
   onSave?: (tx: Transaction) => void
 }
 
@@ -104,8 +105,8 @@ const TYPE_LABELS: Record<TransactionType, string> = {
 
 const TYPES: TransactionType[] = ['EXPENSE', 'INCOME', 'TRANSFER']
 
-export function TransactionModal({ open, onOpenChange, initialData, onSave }: TransactionModalProps) {
-  const isEditing = initialData !== undefined
+export function TransactionModal({ open, onOpenChange, initialData, forceCreate, onSave }: TransactionModalProps) {
+  const isEditing = !forceCreate && initialData !== undefined
   const { currency, currencySymbol } = useCurrency()
   const { mutate: mutateCreate, isPending: isCreating } = useAddTransaction()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateTransaction()
@@ -130,7 +131,9 @@ export function TransactionModal({ open, onOpenChange, initialData, onSave }: Tr
 
   const [type, setType] = useState<TransactionType>(initialData?.type ?? 'EXPENSE')
   const [amount, setAmount] = useState(initialData ? String(initialData.amount) : '')
-  const [date, setDate] = useState(initialData?.date ?? new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(
+    !forceCreate && initialData?.date ? initialData.date : new Date().toISOString().slice(0, 10)
+  )
   const [categoryName, setCategoryName] = useState<string | null>(initialData?.categoryName ?? null)
   const [subcategoryName, setSubcategoryName] = useState<string | null>(initialData?.subcategoryName ?? null)
   const [brandName, setBrandName] = useState<string | null>(initialData?.brandName ?? null)
