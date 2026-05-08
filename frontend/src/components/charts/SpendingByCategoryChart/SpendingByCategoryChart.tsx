@@ -1,11 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
-import { format, startOfMonth, endOfMonth } from 'date-fns'
+import { format, startOfMonth, endOfMonth, addMonths } from 'date-fns'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSpendingByCategory } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
+import { Button } from '@/components/ui/Button/Button'
 import './SpendingByCategoryChart.scss'
 
 const SLICE_COLOUR_TOKENS = [
@@ -41,10 +43,12 @@ interface SpendingByCategoryChartProps {
 export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
+  const [monthOffset, setMonthOffset] = useState(0)
 
   const today = useMemo(() => new Date(), [])
-  const monthStartKey = format(startOfMonth(today), 'yyyy-MM-dd')
-  const monthEndKey   = format(endOfMonth(today),   'yyyy-MM-dd')
+  const anchor = useMemo(() => addMonths(today, monthOffset), [today, monthOffset])
+  const monthStartKey = format(startOfMonth(anchor), 'yyyy-MM-dd')
+  const monthEndKey   = format(endOfMonth(anchor),   'yyyy-MM-dd')
 
   const { data: groupSums, isLoading } = useSpendingByCategory(monthStartKey, monthEndKey, { cardId })
 
@@ -70,7 +74,8 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
   }, [groupSums])
 
   const monthTotal = slices.reduce((s, d) => s + d.value, 0)
-  const monthLabel = format(today, 'MMMM yyyy')
+  const monthLabel = format(anchor, 'MMMM yyyy')
+  const canGoForward = monthOffset < 0
 
   const resolvedFills = useMemo(
     () => SLICE_COLOUR_TOKENS.map(css),
@@ -118,12 +123,33 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
             </span>
           </div>
         </CardDescription>
+        <CardAction>
+          <div className="spending-by-category-chart__nav">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setMonthOffset(o => o - 1)}
+              aria-label="Previous month"
+            >
+              <ChevronLeft size={16} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setMonthOffset(o => o + 1)}
+              disabled={!canGoForward}
+              aria-label="Next month"
+            >
+              <ChevronRight size={16} />
+            </Button>
+          </div>
+        </CardAction>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           <div className="spending-by-category-chart__skeleton" />
         ) : slices.length === 0 ? (
-          <div className="spending-by-category-chart__empty">No spending this month</div>
+          <div className="spending-by-category-chart__empty">No spending for {monthLabel}</div>
         ) : (
           <>
             <AgCharts options={chartOptions} style={{ width: '100%' }} />
