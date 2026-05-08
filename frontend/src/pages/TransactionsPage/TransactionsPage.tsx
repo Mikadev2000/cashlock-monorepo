@@ -8,7 +8,7 @@ import {
   type ColDef,
   type GridApi,
 } from 'ag-grid-community'
-import { format, parseISO, subDays } from 'date-fns'
+import { addDays, format, parseISO, subDays } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
@@ -92,7 +92,7 @@ const agTheme = themeQuartz.withParams({
 export function TransactionsPage() {
   const { currency } = useCurrency()
   const today = useMemo(() => new Date(), [])
-  const todayKey = format(today, 'yyyy-MM-dd')
+  const toKey = useMemo(() => format(addDays(today, 30), 'yyyy-MM-dd'), [today])
 
   const [windowDays, setWindowDays] = useState(WINDOW_DAYS)
   const fromKey = useMemo(
@@ -100,7 +100,7 @@ export function TransactionsPage() {
     [today, windowDays],
   )
 
-  const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: todayKey })
+  const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
 
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)

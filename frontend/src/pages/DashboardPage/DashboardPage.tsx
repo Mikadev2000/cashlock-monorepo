@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
-import { format, startOfMonth, subDays } from 'date-fns'
+import { addDays, format, startOfMonth, subDays } from 'date-fns'
 import { WeeklySpendingChart } from '@/components/charts/WeeklySpendingChart/WeeklySpendingChart'
 import { SpendingByCategoryChart } from '@/components/charts/SpendingByCategoryChart/SpendingByCategoryChart'
 import { RecentTransactions } from '@/components/transactions/RecentTransactions/RecentTransactions'
@@ -28,14 +28,15 @@ export function DashboardPage() {
   )
 
   const today = useMemo(() => new Date(), [])
-  const monthStart = format(startOfMonth(today), 'yyyy-MM-dd')
-  const todayKey   = format(today, 'yyyy-MM-dd')
-  const recentFrom = format(subDays(today, 30), 'yyyy-MM-dd')
+  const monthStart  = format(startOfMonth(today), 'yyyy-MM-dd')
+  const todayKey    = format(today, 'yyyy-MM-dd')
+  const recentFrom  = format(subDays(today, 30), 'yyyy-MM-dd')
+  const recentTo    = format(addDays(today, 30), 'yyyy-MM-dd')
 
   const { data: expenseTotals } = useTotals(monthStart, todayKey, 'EXPENSE', { cardId: selectedCardId })
   const { data: incomeTotals }  = useTotals(monthStart, todayKey, 'INCOME',  { cardId: selectedCardId })
 
-  const { data: recentTransactions } = useTransactions({ from: recentFrom, to: todayKey })
+  const { data: recentTransactions } = useTransactions({ from: recentFrom, to: recentTo })
 
   const filteredRecent = useMemo(() => {
     const all = recentTransactions ?? []
