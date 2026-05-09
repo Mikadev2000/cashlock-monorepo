@@ -26,5 +26,8 @@ class Category(
     val isDefault: Boolean = false,
 
     @Column(name = "is_archived", nullable = false)
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+
+    @Column(name = "exclude_from_analytics", nullable = false)
+    val excludeFromAnalytics: Boolean = false
 )

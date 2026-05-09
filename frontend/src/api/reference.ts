@@ -6,6 +6,7 @@ export interface SubcategoryDto {
   id: string
   name: string
   icon: string | null
+  excludeFromAnalytics: boolean
 }
 
 export interface CategoryDto {
@@ -13,6 +14,7 @@ export interface CategoryDto {
   name: string
   icon: string | null
   color: string | null
+  excludeFromAnalytics: boolean
   subcategories: SubcategoryDto[]
 }
 
@@ -42,6 +44,7 @@ export interface CreateCategoryRequest {
   icon: string | null
   color: string | null
   isDefault?: boolean
+  excludeFromAnalytics?: boolean
 }
 
 export interface CreateCardRequest {
@@ -65,6 +68,7 @@ export interface UpdateCardRequest {
 export interface CreateSubcategoryRequest {
   name: string
   categoryId: string
+  excludeFromAnalytics?: boolean
 }
 
 export interface CreateBrandRequest {

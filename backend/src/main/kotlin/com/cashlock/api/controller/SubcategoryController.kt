@@ -37,7 +37,7 @@ class SubcategoryController(private val subcategoryRepo: SubcategoryRepository) 
         @RequestBody dto: CreateSubcategoryDto,
     ): ResponseEntity<SubcategoryDto> {
         val existing = subcategoryRepo.findById(id).orElse(null) ?: return ResponseEntity.notFound().build()
-        if (existing.userId != userId) return ResponseEntity.status(403).build()
+        if (existing.userId != null && existing.userId != userId) return ResponseEntity.status(403).build()
         val updated = Subcategory(
             id = id,
             userId = userId,
@@ -46,6 +46,7 @@ class SubcategoryController(private val subcategoryRepo: SubcategoryRepository) 
             icon = dto.icon,
             isDefault = existing.isDefault,
             isArchived = existing.isArchived,
+            excludeFromAnalytics = dto.excludeFromAnalytics,
         )
         return ResponseEntity.ok(subcategoryRepo.save(updated).toDto())
     }
@@ -56,8 +57,8 @@ class SubcategoryController(private val subcategoryRepo: SubcategoryRepository) 
         @PathVariable id: UUID,
     ): ResponseEntity<Void> {
         val existing = subcategoryRepo.findById(id).orElse(null) ?: return ResponseEntity.notFound().build()
-        if (existing.userId != userId) return ResponseEntity.status(403).build()
-        subcategoryRepo.save(Subcategory(id = existing.id, userId = existing.userId, categoryId = existing.categoryId, name = existing.name, icon = existing.icon, isDefault = existing.isDefault, isArchived = true))
+        if (existing.userId != null && existing.userId != userId) return ResponseEntity.status(403).build()
+        subcategoryRepo.save(Subcategory(id = existing.id, userId = existing.userId, categoryId = existing.categoryId, name = existing.name, icon = existing.icon, isDefault = existing.isDefault, isArchived = true, excludeFromAnalytics = existing.excludeFromAnalytics))
         return ResponseEntity.noContent().build()
     }
 }
