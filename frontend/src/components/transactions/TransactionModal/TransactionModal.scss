@@ -286,6 +286,16 @@
   }
 }
 
+.add-transaction-modal__budget-warning {
+  font-size: var(--cl-size-font-12);
+  color: var(--cl-colour-warning-text);
+  background: var(--cl-colour-warning-background);
+  border: 1px solid var(--cl-colour-base-yellow-6);
+  border-radius: var(--cl-size-radius-2);
+  padding: var(--cl-size-space-2) var(--cl-size-space-3);
+  margin: 0;
+}
+
 .add-transaction-modal__no-data {
   font-size: 0.75rem;
   color: var(--cl-colour-base-yellow-11);

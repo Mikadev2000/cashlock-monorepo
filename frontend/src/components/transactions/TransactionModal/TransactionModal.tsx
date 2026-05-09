@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { ChevronDown, CircleX, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
 import { useCategories, useCards, useBrands, useLocations } from '@/api/reference'
+import { useBudgetStatus } from '@/api/budgets'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useServerStatus } from '@/context/ServerStatusContext'
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
@@ -150,6 +151,27 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const isTransfer = type === 'TRANSFER'
   const cardLabel = type === 'EXPENSE' ? 'Payment Method' : type === 'INCOME' ? 'Income To' : 'From Card'
   const selectedCategory = categories.find((c) => c.name === categoryName)
+
+  const today = useMemo(() => new Date(), [])
+  const currentYear  = today.getFullYear()
+  const currentMonth = today.getMonth() + 1
+  const selectedCategoryId = useMemo(
+    () => type === 'EXPENSE' ? (categories.find((c) => c.name === categoryName)?.id ?? null) : null,
+    [type, categoryName, categories],
+  )
+  const { data: budgetStatus } = useBudgetStatus(selectedCategoryId, currentYear, currentMonth)
+  const budgetWarning = useMemo(() => {
+    if (!budgetStatus || !amount) return null
+    const parsed = parseFloat(amount)
+    if (isNaN(parsed) || parsed <= 0) return null
+    const baseSpent = isEditing ? budgetStatus.spent - (initialData?.amount ?? 0) : budgetStatus.spent
+    const projected = baseSpent + parsed
+    if (projected > budgetStatus.effectiveAmount) {
+      const overage = (projected - budgetStatus.effectiveAmount).toFixed(2)
+      return `This will put "${budgetStatus.categoryName}" ${currencySymbol}${overage} over budget this month`
+    }
+    return null
+  }, [budgetStatus, amount, isEditing, initialData, currencySymbol])
   const availableSubcategories = selectedCategory?.subcategories.map((s) => s.name) ?? []
   const availableBrands = selectedCategory
     ? brands.filter((b) => b.categoryId === null || b.categoryId === selectedCategory.id)
@@ -313,6 +335,10 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
                   />
                 </div>
               </div>
+
+              {budgetWarning && (
+                <p className="add-transaction-modal__budget-warning">{budgetWarning}</p>
+              )}
 
               <div className="add-transaction-modal__field">
                 <label className="add-transaction-modal__label">Date</label>
