@@ -32,11 +32,12 @@ class CategoryController(
             .filter { !it.isArchived }
             .map { cat ->
                 CategoryWithSubcategoriesDto(
-                    id           = cat.id,
-                    name         = cat.name,
-                    icon         = cat.icon,
-                    color        = cat.color,
-                    subcategories = subcategoryRepo.findByCategoryIdAndIsArchivedFalse(cat.id).map { it.toDto() },
+                    id                   = cat.id,
+                    name                 = cat.name,
+                    icon                 = cat.icon,
+                    color                = cat.color,
+                    excludeFromAnalytics = cat.excludeFromAnalytics,
+                    subcategories        = subcategoryRepo.findByCategoryIdAndIsArchivedFalse(cat.id).map { it.toDto() },
                 )
             }
         return ResponseEntity.ok(result)
@@ -58,7 +59,7 @@ class CategoryController(
         @RequestBody dto: CreateCategoryDto,
     ): ResponseEntity<CategoryDto> {
         val existing = categoryRepo.findById(id).orElse(null) ?: return ResponseEntity.notFound().build()
-        if (existing.userId != userId) return ResponseEntity.status(403).build()
+        if (existing.userId != null && existing.userId != userId) return ResponseEntity.status(403).build()
         val updated = Category(
             id = id,
             userId = userId,
@@ -67,6 +68,7 @@ class CategoryController(
             color = dto.color,
             isDefault = existing.isDefault,
             isArchived = existing.isArchived,
+            excludeFromAnalytics = dto.excludeFromAnalytics,
         )
         return ResponseEntity.ok(categoryRepo.save(updated).toDto())
     }
@@ -77,8 +79,8 @@ class CategoryController(
         @PathVariable id: UUID,
     ): ResponseEntity<Void> {
         val existing = categoryRepo.findById(id).orElse(null) ?: return ResponseEntity.notFound().build()
-        if (existing.userId != userId) return ResponseEntity.status(403).build()
-        categoryRepo.save(Category(id = existing.id, userId = existing.userId, name = existing.name, icon = existing.icon, color = existing.color, isDefault = existing.isDefault, isArchived = true))
+        if (existing.userId != null && existing.userId != userId) return ResponseEntity.status(403).build()
+        categoryRepo.save(Category(id = existing.id, userId = existing.userId, name = existing.name, icon = existing.icon, color = existing.color, isDefault = existing.isDefault, isArchived = true, excludeFromAnalytics = existing.excludeFromAnalytics))
         return ResponseEntity.noContent().build()
     }
 }

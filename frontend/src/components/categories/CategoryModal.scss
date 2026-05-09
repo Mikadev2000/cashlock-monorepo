@@ -138,6 +138,27 @@
     }
   }
 
+  &__checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    cursor: pointer;
+  }
+
+  &__checkbox {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    accent-color: var(--cl-accent-focus);
+    cursor: pointer;
+  }
+
+  &__checkbox-text {
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text);
+    user-select: none;
+  }
+
   &__footer {
     display: flex;
     justify-content: flex-end;

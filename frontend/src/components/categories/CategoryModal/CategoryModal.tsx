@@ -33,16 +33,20 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
+  const [excludeFromAnalytics, setExcludeFromAnalytics] = useState(initialData?.excludeFromAnalytics ?? false)
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) setName('')
+    if (!nextOpen) {
+      setName('')
+      setExcludeFromAnalytics(false)
+    }
     onOpenChange(nextOpen)
   }
 
   function handleSubmit() {
     if (!name.trim()) return
     if (isEditing) {
-      const payload = { id: initialData.id, name: name.trim(), icon: initialData.icon, color: initialData.color }
+      const payload = { id: initialData.id, name: name.trim(), icon: initialData.icon, color: initialData.color, excludeFromAnalytics }
       if (serverStatus !== 'up') {
         enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
           mutateUpdate(payload, { onSuccess: () => resolve(), onError: reject })
@@ -59,7 +63,7 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
         handleOpenChange(false)
         return
       }
-      const payload = { name: trimmedName, icon: null as null, color: null as null }
+      const payload = { name: trimmedName, icon: null as null, color: null as null, excludeFromAnalytics }
       if (serverStatus !== 'up') {
         enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
           mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
@@ -103,6 +107,16 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
                       autoFocus
                     />
                   </div>
+
+                  <label className="category-modal__checkbox-row">
+                    <input
+                      type="checkbox"
+                      className="category-modal__checkbox"
+                      checked={excludeFromAnalytics}
+                      onChange={(e) => setExcludeFromAnalytics(e.target.checked)}
+                    />
+                    <span className="category-modal__checkbox-text">Exclude from analytics</span>
+                  </label>
                 </div>
               </div>
 

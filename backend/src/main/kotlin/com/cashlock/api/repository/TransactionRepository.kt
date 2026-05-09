@@ -35,6 +35,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
     """)
     fun sumForPeriod(
         @Param("userId") userId: UUID,
@@ -51,6 +57,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.date
         ORDER BY t.date
     """)
@@ -69,6 +81,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.categoryId
     """)
     fun sumByCategoryForPeriod(
@@ -86,6 +104,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.subcategoryId
     """)
     fun sumBySubcategoryForPeriod(
@@ -103,6 +127,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.brandId
     """)
     fun sumByBrandForPeriod(
@@ -119,6 +149,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         ORDER BY t.amount DESC
     """)
     fun findTopByAmountForPeriod(
