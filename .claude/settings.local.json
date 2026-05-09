@@ -55,7 +55,8 @@
       "Bash(echo \"EXIT=$?\")",
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
-      "Bash(xargs cat *)"
+      "Bash(xargs cat *)",
+      "Bash(xargs ls -la)"
     ]
   }
 }

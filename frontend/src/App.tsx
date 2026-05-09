@@ -9,6 +9,7 @@ import { CategoriesPage } from '@/pages/CategoriesPage/CategoriesPage'
 import { CardsPage } from '@/pages/CardsPage/CardsPage'
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage'
 import { AnalyticsPage } from '@/pages/AnalyticsPage/AnalyticsPage'
+import { BudgetPage } from '@/pages/BudgetPage/BudgetPage'
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="cards" element={<CardsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="budgets" element={<BudgetPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
