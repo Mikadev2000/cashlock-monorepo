@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -92,6 +93,7 @@ const agTheme = themeQuartz.withParams({
 
 export function TransactionsPage() {
   const { currency } = useCurrency()
+  const [searchParams, setSearchParams] = useSearchParams()
   const today = useMemo(() => new Date(), [])
   const toKey = useMemo(() => format(addDays(today, 30), 'yyyy-MM-dd'), [today])
 
@@ -395,6 +397,15 @@ export function TransactionsPage() {
                 }}
                 onGridReady={(params) => {
                   gridApiRef.current = params.api
+                  const categoryParam = searchParams.get('category')
+                  const subcategoryParam = searchParams.get('subcategory')
+                  if (categoryParam || subcategoryParam) {
+                    const filterModel: Record<string, { values: string[] }> = {}
+                    if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
+                    if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
+                    params.api.setFilterModel(filterModel)
+                    setSearchParams({}, { replace: true })
+                  }
                   updateGridStats(params.api)
                 }}
                 onFilterChanged={(params) => {

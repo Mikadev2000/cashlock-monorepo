@@ -24,9 +24,9 @@
   &__list {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--cl-size-space-4) var(--cl-size-space-5);
+    gap: var(--cl-size-space-5) var(--cl-size-space-6);
     justify-content: flex-start;
-    padding-left: var(--cl-size-space-2);
+    padding-left: var(--cl-size-space-4);
   }
 
   &__item {
@@ -35,6 +35,15 @@
     align-items: center;
     gap: var(--cl-size-space-2);
     width: 80px;
+    cursor: pointer;
+    border-radius: var(--cl-size-radius-md, 8px);
+    padding: var(--cl-size-space-2);
+    margin: calc(var(--cl-size-space-2) * -1);
+    transition: opacity 0.15s ease;
+
+    &:hover {
+      opacity: 0.75;
+    }
   }
 
   &__circle-wrap {

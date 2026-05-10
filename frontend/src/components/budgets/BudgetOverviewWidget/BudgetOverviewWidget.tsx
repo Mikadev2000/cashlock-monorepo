@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useNavigate } from 'react-router'
 import { getYear, getMonth } from 'date-fns'
 import { PiggyBank } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
@@ -24,6 +25,13 @@ export function BudgetOverviewWidget() {
 
   const { data: budgets = [], isLoading } = useBudgets(year, month)
   const { currency } = useCurrency()
+  const navigate = useNavigate()
+
+  const handleItemClick = (categoryName: string, subcategoryName: string | null) => {
+    const params = new URLSearchParams({ category: categoryName })
+    if (subcategoryName) params.set('subcategory', subcategoryName)
+    navigate(`/transactions?${params.toString()}`)
+  }
 
   const fmt = (n: number) =>
     new Intl.NumberFormat('en', { style: 'currency', currency }).format(n)
@@ -85,7 +93,19 @@ export function BudgetOverviewWidget() {
               const status = progressStatus(budget.percentUsed)
               const dashoffset = CIRCUMFERENCE * (1 - Math.min(budget.percentUsed, 100) / 100)
               return (
-                <div key={budget.id} className="budget-overview-widget__item">
+                <div
+                  key={budget.id}
+                  className="budget-overview-widget__item"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleItemClick(budget.categoryName, budget.subcategoryName)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleItemClick(budget.categoryName, budget.subcategoryName)
+                    }
+                  }}
+                >
                   <div className="budget-overview-widget__circle-wrap">
                     <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
                       <circle
