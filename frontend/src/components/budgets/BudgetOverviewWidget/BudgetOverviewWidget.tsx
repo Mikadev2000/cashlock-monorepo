@@ -5,6 +5,7 @@ import { PiggyBank } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { useBudgets } from '@/api/budgets'
 import { useCurrency } from '@/context/CurrencyContext'
+import { withIcon } from '@/api/reference'
 import './BudgetOverviewWidget.scss'
 
 function progressStatus(percentUsed: number): 'warning' | 'danger' | undefined {
@@ -66,7 +67,7 @@ export function BudgetOverviewWidget() {
                         />
                       )}
                       <span className="budget-overview-widget__name">
-                        {budget.subcategoryName ?? budget.categoryName}
+                        {withIcon(budget.categoryIcon, budget.subcategoryName ?? budget.categoryName)}
                         {budget.subcategoryName && (
                           <span className="budget-overview-widget__parent-label"> ({budget.categoryName})</span>
                         )}

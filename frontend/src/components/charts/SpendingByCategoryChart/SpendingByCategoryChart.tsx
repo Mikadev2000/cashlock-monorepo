@@ -4,6 +4,7 @@ import type { AgChartOptions } from 'ag-charts-community'
 import { format, startOfMonth, endOfMonth, addMonths } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSpendingByCategory } from '@/api/analytics'
+import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
@@ -51,9 +52,13 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
   const monthEndKey   = format(endOfMonth(anchor),   'yyyy-MM-dd')
 
   const { data: groupSums, isLoading } = useSpendingByCategory(monthStartKey, monthEndKey, { cardId })
+  const { catIconMap } = useCategoryIconMap()
 
   const slices = useMemo<Slice[]>(() => {
-    const rows = (groupSums ?? []).map(g => ({ name: g.name ?? 'Uncategorised', value: g.total }))
+    const rows = (groupSums ?? []).map(g => ({
+      name: g.name ? withIcon(catIconMap.get(g.name), g.name) : 'Uncategorised',
+      value: g.total,
+    }))
     const sorted = [...rows].sort((a, b) => b.value - a.value)
     const grandTotal = sorted.reduce((s, r) => s + r.value, 0)
 
@@ -71,7 +76,7 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
       value,
       percentage: grandTotal > 0 ? (value / grandTotal) * 100 : 0,
     }))
-  }, [groupSums])
+  }, [groupSums, catIconMap])
 
   const monthTotal = slices.reduce((s, d) => s + d.value, 0)
   const monthLabel = format(anchor, 'MMMM yyyy')

@@ -19,6 +19,7 @@ import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/S
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
+import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import type { Transaction } from '@/types/transaction'
@@ -101,6 +102,7 @@ export function TransactionsPage() {
   )
 
   const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
+  const { catIconMap, subIconMap } = useCategoryIconMap()
 
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
@@ -188,7 +190,10 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilter: true,
         floatingFilterComponent: SetFloatingFilter,
-        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        valueFormatter: ({ value }) => {
+          const name = value as string | null
+          return name ? withIcon(catIconMap.get(name), name) : '—'
+        },
         width: 110,
       },
       {
@@ -197,7 +202,10 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilter: true,
         floatingFilterComponent: SetFloatingFilter,
-        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        valueFormatter: ({ value }) => {
+          const name = value as string | null
+          return name ? withIcon(subIconMap.get(name), name) : '—'
+        },
         width: 120,
       },
       {
@@ -308,7 +316,7 @@ export function TransactionsPage() {
         },
       },
     ],
-    [currency],
+    [currency, catIconMap, subIconMap],
   )
 
   return (

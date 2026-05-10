@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { useCurrency } from '@/context/CurrencyContext'
+import { useCategoryIconMap, withIcon } from '@/api/reference'
 import type { Transaction } from '@/types/transaction'
 import './RecentTransactions.scss'
 
@@ -34,6 +35,7 @@ interface RecentTransactionsProps {
 
 export function RecentTransactions({ transactions, onAddTransaction }: RecentTransactionsProps) {
   const { currency } = useCurrency()
+  const { catIconMap, subIconMap } = useCategoryIconMap()
 
   const recentRows = useMemo(
     () =>
@@ -56,13 +58,19 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
         field: 'categoryName',
         headerName: 'Category',
         width: 110,
-        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        valueFormatter: ({ value }) => {
+          const name = value as string | null
+          return name ? withIcon(catIconMap.get(name), name) : '—'
+        },
       },
       {
         field: 'subcategoryName',
         headerName: 'Subcategory',
         width: 120,
-        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        valueFormatter: ({ value }) => {
+          const name = value as string | null
+          return name ? withIcon(subIconMap.get(name), name) : '—'
+        },
       },
       {
         field: 'brandName',
@@ -123,7 +131,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
         },
       },
     ],
-    [currency],
+    [currency, catIconMap, subIconMap],
   )
 
   return (

@@ -159,6 +159,33 @@
     user-select: none;
   }
 
+  &__emoji-solo-input {
+    width: 2.5rem;
+    height: 2rem;
+    padding: 0 var(--cl-size-space-2);
+    border: 1px solid var(--cl-colour-border-contrast);
+    border-radius: var(--cl-size-radius-2);
+    background: transparent;
+    font-size: var(--cl-size-font-14);
+    text-align: center;
+    color: var(--cl-colour-text);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus-visible {
+      border: 2px solid var(--cl-accent-focus);
+    }
+
+    &::placeholder {
+      color: var(--cl-colour-text-muted);
+    }
+  }
+
+  &__dropdown-icon {
+    margin-right: var(--cl-size-space-2);
+    font-size: 0.95rem;
+  }
+
   &__footer {
     display: flex;
     justify-content: flex-end;
