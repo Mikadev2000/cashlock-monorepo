@@ -375,7 +375,7 @@ export function CategoriesPage() {
         )
       },
     },
-  ], [handleEditSubcategoryRow])
+  ], [handleEditSubcategoryRow, categories])
 
   // Column defs for Locations tab
   const locationColDefs = useMemo<ColDef<LocationDto>[]>(() => [
