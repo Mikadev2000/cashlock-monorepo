@@ -18,6 +18,32 @@
     padding: var(--cl-size-space-1) 0;
   }
 
+  &__select-icons {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-1);
+    flex-shrink: 0;
+  }
+
+  &__select-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: none;
+    border-radius: var(--cl-size-radius-1);
+    background: transparent;
+    color: var(--cl-colour-text-muted);
+    cursor: pointer;
+    line-height: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+      color: var(--cl-colour-text);
+    }
+  }
+
   &__cap-hint {
     font-size: var(--cl-size-font-12);
     color: var(--cl-colour-text-muted);

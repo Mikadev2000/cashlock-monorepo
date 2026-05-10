@@ -65,7 +65,12 @@ export function BudgetOverviewWidget() {
                           style={{ background: budget.categoryColor }}
                         />
                       )}
-                      <span className="budget-overview-widget__name">{budget.categoryName}</span>
+                      <span className="budget-overview-widget__name">
+                        {budget.subcategoryName ?? budget.categoryName}
+                        {budget.subcategoryName && (
+                          <span className="budget-overview-widget__parent-label"> ({budget.categoryName})</span>
+                        )}
+                      </span>
                     </div>
                     <span className="budget-overview-widget__amounts">
                       {fmt(budget.spent)} / {fmt(budget.effectiveAmount)}

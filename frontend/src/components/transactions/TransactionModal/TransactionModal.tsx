@@ -159,7 +159,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
     () => type === 'EXPENSE' ? (categories.find((c) => c.name === categoryName)?.id ?? null) : null,
     [type, categoryName, categories],
   )
-  const { data: budgetStatus } = useBudgetStatus(selectedCategoryId, currentYear, currentMonth)
+  const { data: budgetStatus } = useBudgetStatus(selectedCategoryId, null, currentYear, currentMonth)
   const budgetWarning = useMemo(() => {
     if (!budgetStatus || !amount) return null
     const parsed = parseFloat(amount)

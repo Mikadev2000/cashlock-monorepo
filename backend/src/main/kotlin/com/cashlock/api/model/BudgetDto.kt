@@ -11,6 +11,8 @@ data class BudgetDto(
     val categoryName: String,
     val categoryColor: String?,
     val categoryIcon: String?,
+    val subcategoryId: UUID?,
+    val subcategoryName: String?,
     val amount: BigDecimal,
     val rollover: Boolean,
     val rolloverCap: BigDecimal?,
@@ -23,7 +25,8 @@ data class BudgetDto(
 )
 
 data class CreateBudgetDto(
-    val categoryId: UUID,
+    val categoryId: UUID?,
+    val subcategoryId: UUID?,
     val amount: BigDecimal,
     val rollover: Boolean = true,
     val rolloverCap: BigDecimal?,
@@ -37,6 +40,7 @@ data class UpdateBudgetDto(
 
 fun Budget.toDto(
     category: Category,
+    subcategory: Subcategory?,
     effectiveAmount: BigDecimal,
     spent: BigDecimal,
     rolloverBalance: BigDecimal,
@@ -51,10 +55,12 @@ fun Budget.toDto(
 
     return BudgetDto(
         id              = id,
-        categoryId      = categoryId,
+        categoryId      = category.id,
         categoryName    = category.name,
         categoryColor   = category.color,
         categoryIcon    = category.icon,
+        subcategoryId   = subcategory?.id,
+        subcategoryName = subcategory?.name,
         amount          = amount,
         rollover        = rollover,
         rolloverCap     = rolloverCap,

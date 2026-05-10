@@ -11,4 +11,8 @@ interface BudgetRepository : JpaRepository<Budget, UUID> {
     fun findByUserIdAndCategoryId(userId: UUID, categoryId: UUID): Budget?
 
     fun existsByUserIdAndCategoryId(userId: UUID, categoryId: UUID): Boolean
+
+    fun findByUserIdAndSubcategoryId(userId: UUID, subcategoryId: UUID): Budget?
+
+    fun existsByUserIdAndSubcategoryId(userId: UUID, subcategoryId: UUID): Boolean
 }

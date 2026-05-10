@@ -7,6 +7,8 @@ export interface BudgetDto {
   categoryName: string
   categoryColor: string | null
   categoryIcon: string | null
+  subcategoryId: string | null
+  subcategoryName: string | null
   amount: number
   rollover: boolean
   rolloverCap: number | null
@@ -19,7 +21,8 @@ export interface BudgetDto {
 }
 
 export interface CreateBudgetRequest {
-  categoryId: string
+  categoryId?: string | null
+  subcategoryId?: string | null
   amount: number
   rollover?: boolean
   rolloverCap?: number | null
@@ -46,18 +49,19 @@ export function useBudgets(year: number, month: number) {
 
 export function useBudgetStatus(
   categoryId: string | null,
+  subcategoryId: string | null,
   year: number,
   month: number,
 ) {
   return useQuery({
-    queryKey: ['budgets', 'status', categoryId, year, month],
+    queryKey: ['budgets', 'status', categoryId, subcategoryId, year, month],
     queryFn: async () => {
       const { data } = await client.get<BudgetDto>('/api/v1/budgets/status', {
-        params: { categoryId, year, month },
+        params: { categoryId, subcategoryId, year, month },
       })
       return data
     },
-    enabled: categoryId !== null,
+    enabled: categoryId !== null || subcategoryId !== null,
     staleTime: 0,
     retry: false,
   })

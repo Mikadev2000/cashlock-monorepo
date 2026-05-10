@@ -1,5 +1,6 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Trash2, TriangleAlert } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/components/ui/Card/Card'
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/Tooltip/Tooltip'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { BudgetDto } from '@/api/budgets'
 import './BudgetCard.scss'
@@ -8,6 +9,7 @@ interface BudgetCardProps {
   budget: BudgetDto
   onEdit: (budget: BudgetDto) => void
   onDelete: (budget: BudgetDto) => void
+  hasConflict?: boolean
 }
 
 function progressStatus(percentUsed: number): 'warning' | 'danger' | undefined {
@@ -16,7 +18,7 @@ function progressStatus(percentUsed: number): 'warning' | 'danger' | undefined {
   return undefined
 }
 
-export function BudgetCard({ budget, onEdit, onDelete }: BudgetCardProps) {
+export function BudgetCard({ budget, onEdit, onDelete, hasConflict }: BudgetCardProps) {
   const { currency } = useCurrency()
   const fmt = (n: number) =>
     new Intl.NumberFormat('en', { style: 'currency', currency }).format(n)
@@ -36,7 +38,26 @@ export function BudgetCard({ budget, onEdit, onDelete }: BudgetCardProps) {
               style={{ background: budget.categoryColor }}
             />
           )}
-          <CardTitle>{budget.categoryName}</CardTitle>
+          <div className="budget-card__title-group">
+            <div className="budget-card__title-line">
+              <CardTitle>{budget.subcategoryName ?? budget.categoryName}</CardTitle>
+              {hasConflict && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger className="budget-card__conflict-icon">
+                      <TriangleAlert size={14} />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Subcategory budget exceeds the parent category budget
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </div>
+            {budget.subcategoryName && (
+              <span className="budget-card__parent-label">{budget.categoryName}</span>
+            )}
+          </div>
         </div>
         <CardAction>
           <button

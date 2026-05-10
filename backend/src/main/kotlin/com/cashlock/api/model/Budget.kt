@@ -18,8 +18,11 @@ class Budget(
     @Column(name = "user_id", nullable = false)
     val userId: UUID,
 
-    @Column(name = "category_id", nullable = false)
-    val categoryId: UUID,
+    @Column(name = "category_id")
+    val categoryId: UUID?,
+
+    @Column(name = "subcategory_id")
+    val subcategoryId: UUID?,
 
     @Column(name = "amount", nullable = false)
     val amount: BigDecimal,

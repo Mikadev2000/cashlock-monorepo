@@ -43,12 +43,14 @@ class BudgetController(
     @GetMapping("/status")
     fun status(
         @AuthenticationPrincipal userId: UUID,
-        @RequestParam categoryId: UUID,
+        @RequestParam(required = false) categoryId: UUID?,
+        @RequestParam(required = false) subcategoryId: UUID?,
         @RequestParam year: Int,
         @RequestParam month: Int,
     ): ResponseEntity<BudgetDto> {
         if (!rateLimitService.checkLimit(userId)) return tooMany()
-        val dto = service.statusForCategory(userId, categoryId, year, month)
+        if (categoryId == null && subcategoryId == null) return ResponseEntity.badRequest().build()
+        val dto = service.statusForTarget(userId, categoryId, subcategoryId, year, month)
             ?: return ResponseEntity.notFound().build()
         return ResponseEntity.ok(dto)
     }

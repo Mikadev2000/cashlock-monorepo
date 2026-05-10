@@ -48,6 +48,11 @@
     white-space: nowrap;
   }
 
+  &__parent-label {
+    font-weight: var(--cl-font-weight-normal);
+    color: var(--cl-colour-text-muted);
+  }
+
   &__values {
     display: flex;
     align-items: center;
