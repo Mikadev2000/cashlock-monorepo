@@ -114,8 +114,14 @@
   &__name-cell {
     display: flex;
     align-items: center;
-    gap: var(--cl-size-space-1);
+    gap: var(--cl-size-space-2);
     height: 100%;
+  }
+
+  &__icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+    line-height: 1;
   }
 
   &__expand-btn {

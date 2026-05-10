@@ -10,12 +10,14 @@ data class SubcategoryDto(
     val icon: String?,
     val isDefault: Boolean,
     val isArchived: Boolean,
+    val excludeFromAnalytics: Boolean,
 )
 
 data class CreateSubcategoryDto(
     val categoryId: UUID,
     val name: String,
     val icon: String?,
+    val excludeFromAnalytics: Boolean = false,
 )
 
 fun Subcategory.toDto() = SubcategoryDto(
@@ -26,6 +28,7 @@ fun Subcategory.toDto() = SubcategoryDto(
     icon = icon,
     isDefault = isDefault,
     isArchived = isArchived,
+    excludeFromAnalytics = excludeFromAnalytics,
 )
 
 fun CreateSubcategoryDto.toEntity(userId: UUID) = Subcategory(
@@ -33,4 +36,5 @@ fun CreateSubcategoryDto.toEntity(userId: UUID) = Subcategory(
     categoryId = categoryId,
     name = name,
     icon = icon,
+    excludeFromAnalytics = excludeFromAnalytics,
 )

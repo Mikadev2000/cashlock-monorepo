@@ -13,6 +13,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { useCategories, useCreateCategory, useUpdateCategory } from '@/api/reference'
 import { useServerStatus } from '@/context/ServerStatusContext'
+import { suggestEmoji } from '@/lib/emojiSuggestions'
 import type { CategoryDto } from '@/api/reference'
 import '../CategoryModal.scss'
 
@@ -33,16 +34,45 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
+  const [icon, setIcon] = useState(initialData?.icon ?? '')
+  const [iconAutoSuggested, setIconAutoSuggested] = useState(false)
+  const [excludeFromAnalytics, setExcludeFromAnalytics] = useState(initialData?.excludeFromAnalytics ?? false)
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) setName('')
+    if (!nextOpen) {
+      setName('')
+      setIcon('')
+      setIconAutoSuggested(false)
+      setExcludeFromAnalytics(false)
+    }
     onOpenChange(nextOpen)
+  }
+
+  function handleNameChange(value: string) {
+    setName(value)
+    if (!icon.trim() || iconAutoSuggested) {
+      const suggested = suggestEmoji(value)
+      if (suggested) {
+        setIcon(suggested)
+        setIconAutoSuggested(true)
+      }
+    }
+  }
+
+  function handleIconChange(raw: string) {
+    const segments = [...new Intl.Segmenter().segment(raw)]
+    const first = segments[0]?.segment ?? ''
+    if (!first || /(\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(first)) {
+      setIcon(first)
+      setIconAutoSuggested(false)
+    }
   }
 
   function handleSubmit() {
     if (!name.trim()) return
+    const resolvedIcon = icon.trim() || null
     if (isEditing) {
-      const payload = { id: initialData.id, name: name.trim(), icon: initialData.icon, color: initialData.color }
+      const payload = { id: initialData.id, name: name.trim(), icon: resolvedIcon, color: initialData.color, excludeFromAnalytics }
       if (serverStatus !== 'up') {
         enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
           mutateUpdate(payload, { onSuccess: () => resolve(), onError: reject })
@@ -59,7 +89,7 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
         handleOpenChange(false)
         return
       }
-      const payload = { name: trimmedName, icon: null as null, color: null as null }
+      const payload = { name: trimmedName, icon: resolvedIcon, color: null as null, excludeFromAnalytics }
       if (serverStatus !== 'up') {
         enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
           mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
@@ -99,10 +129,30 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
                     <Input
                       placeholder="e.g. Food & Drink"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => handleNameChange(e.target.value)}
                       autoFocus
                     />
                   </div>
+
+                  <div className="category-modal__field">
+                    <label className="category-modal__label">Icon</label>
+                    <input
+                      className="category-modal__emoji-solo-input"
+                      value={icon}
+                      onChange={(e) => handleIconChange(e.target.value)}
+                      placeholder="?"
+                    />
+                  </div>
+
+                  <label className="category-modal__checkbox-row">
+                    <input
+                      type="checkbox"
+                      className="category-modal__checkbox"
+                      checked={excludeFromAnalytics}
+                      onChange={(e) => setExcludeFromAnalytics(e.target.checked)}
+                    />
+                    <span className="category-modal__checkbox-text">Exclude from analytics</span>
+                  </label>
                 </div>
               </div>
 

@@ -1,11 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
-import { format, startOfMonth, endOfMonth } from 'date-fns'
+import { format, startOfMonth, endOfMonth, addMonths } from 'date-fns'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSpendingByCategory } from '@/api/analytics'
+import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
+import { Button } from '@/components/ui/Button/Button'
 import './SpendingByCategoryChart.scss'
 
 const SLICE_COLOUR_TOKENS = [
@@ -22,6 +26,7 @@ const MAX_SLICES = 6
 
 interface Slice {
   name: string
+  rawName: string
   value: number
   percentage: number
 }
@@ -41,15 +46,23 @@ interface SpendingByCategoryChartProps {
 export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
+  const navigate = useNavigate()
+  const [monthOffset, setMonthOffset] = useState(0)
 
   const today = useMemo(() => new Date(), [])
-  const monthStartKey = format(startOfMonth(today), 'yyyy-MM-dd')
-  const monthEndKey   = format(endOfMonth(today),   'yyyy-MM-dd')
+  const anchor = useMemo(() => addMonths(today, monthOffset), [today, monthOffset])
+  const monthStartKey = format(startOfMonth(anchor), 'yyyy-MM-dd')
+  const monthEndKey   = format(endOfMonth(anchor),   'yyyy-MM-dd')
 
   const { data: groupSums, isLoading } = useSpendingByCategory(monthStartKey, monthEndKey, { cardId })
+  const { catIconMap } = useCategoryIconMap()
 
   const slices = useMemo<Slice[]>(() => {
-    const rows = (groupSums ?? []).map(g => ({ name: g.name ?? 'Uncategorised', value: g.total }))
+    const rows = (groupSums ?? []).map(g => ({
+      name: g.name ? withIcon(catIconMap.get(g.name), g.name) : 'Uncategorised',
+      rawName: g.name ?? 'Uncategorised',
+      value: g.total,
+    }))
     const sorted = [...rows].sort((a, b) => b.value - a.value)
     const grandTotal = sorted.reduce((s, r) => s + r.value, 0)
 
@@ -58,19 +71,21 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
     const top = sorted.slice(0, MAX_SLICES)
     const rest = sorted.slice(MAX_SLICES)
 
-    const result: { name: string; value: number }[] = rest.length > 0
-      ? [...top, { name: 'Other', value: rest.reduce((s, r) => s + r.value, 0) }]
+    const result: { name: string; rawName: string; value: number }[] = rest.length > 0
+      ? [...top, { name: 'Other', rawName: 'Other', value: rest.reduce((s, r) => s + r.value, 0) }]
       : top
 
-    return result.map(({ name, value }) => ({
+    return result.map(({ name, rawName, value }) => ({
       name,
+      rawName,
       value,
       percentage: grandTotal > 0 ? (value / grandTotal) * 100 : 0,
     }))
-  }, [groupSums])
+  }, [groupSums, catIconMap])
 
   const monthTotal = slices.reduce((s, d) => s + d.value, 0)
-  const monthLabel = format(today, 'MMMM yyyy')
+  const monthLabel = format(anchor, 'MMMM yyyy')
+  const canGoForward = monthOffset < 0
 
   const resolvedFills = useMemo(
     () => SLICE_COLOUR_TOKENS.map(css),
@@ -92,6 +107,7 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
         strokes: [],
         calloutLabel: { enabled: false },
         sectorLabel: { enabled: false },
+        cursor: 'pointer',
         tooltip: {
           renderer: ({ datum }: { datum: Slice }) => ({
             heading: datum.name,
@@ -101,10 +117,16 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
             }],
           }),
         },
+        listeners: {
+          seriesNodeClick: ({ datum }: { datum: Slice }) => {
+            if (datum.rawName === 'Other' || datum.rawName === 'Uncategorised') return
+            navigate(`/transactions?category=${encodeURIComponent(datum.rawName)}`)
+          },
+        },
       },
     ],
     legend: { enabled: false },
-  }), [slices, resolvedFills, currencySymbol])
+  }), [slices, resolvedFills, currencySymbol, navigate])
 
   return (
     <Card>
@@ -118,29 +140,66 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
             </span>
           </div>
         </CardDescription>
+        <CardAction>
+          <div className="spending-by-category-chart__nav">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setMonthOffset(o => o - 1)}
+              aria-label="Previous month"
+            >
+              <ChevronLeft size={16} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setMonthOffset(o => o + 1)}
+              disabled={!canGoForward}
+              aria-label="Next month"
+            >
+              <ChevronRight size={16} />
+            </Button>
+          </div>
+        </CardAction>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           <div className="spending-by-category-chart__skeleton" />
         ) : slices.length === 0 ? (
-          <div className="spending-by-category-chart__empty">No spending this month</div>
+          <div className="spending-by-category-chart__empty">No spending for {monthLabel}</div>
         ) : (
           <>
             <AgCharts options={chartOptions} style={{ width: '100%' }} />
 
             <ul className="spending-by-category-chart__legend">
-              {slices.map((slice, i) => (
-                <li key={slice.name} className="spending-by-category-chart__legend-item">
-                  <span
-                    className="spending-by-category-chart__legend-dot"
-                    style={{ backgroundColor: resolvedFills[i % resolvedFills.length] }}
-                  />
-                  <span className="spending-by-category-chart__legend-name">{slice.name}</span>
-                  <span className="spending-by-category-chart__legend-value">
-                    {currencySymbol}{slice.value.toFixed(2)}
-                  </span>
-                </li>
-              ))}
+              {slices.map((slice, i) => {
+                const isNavigable = slice.rawName !== 'Other' && slice.rawName !== 'Uncategorised'
+                return (
+                  <li
+                    key={slice.name}
+                    className="spending-by-category-chart__legend-item"
+                    role={isNavigable ? 'button' : undefined}
+                    tabIndex={isNavigable ? 0 : undefined}
+                    style={isNavigable ? { cursor: 'pointer' } : undefined}
+                    onClick={isNavigable ? () => navigate(`/transactions?category=${encodeURIComponent(slice.rawName)}`) : undefined}
+                    onKeyDown={isNavigable ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        navigate(`/transactions?category=${encodeURIComponent(slice.rawName)}`)
+                      }
+                    } : undefined}
+                  >
+                    <span
+                      className="spending-by-category-chart__legend-dot"
+                      style={{ backgroundColor: resolvedFills[i % resolvedFills.length] }}
+                    />
+                    <span className="spending-by-category-chart__legend-name">{slice.name}</span>
+                    <span className="spending-by-category-chart__legend-value">
+                      {currencySymbol}{slice.value.toFixed(2)}
+                    </span>
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}

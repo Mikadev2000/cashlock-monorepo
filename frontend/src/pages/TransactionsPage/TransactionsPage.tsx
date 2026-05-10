@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -8,7 +9,7 @@ import {
   type ColDef,
   type GridApi,
 } from 'ag-grid-community'
-import { format, parseISO, subDays } from 'date-fns'
+import { addDays, format, parseISO, subDays } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
@@ -19,6 +20,7 @@ import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/S
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
+import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import type { Transaction } from '@/types/transaction'
@@ -91,8 +93,9 @@ const agTheme = themeQuartz.withParams({
 
 export function TransactionsPage() {
   const { currency } = useCurrency()
+  const [searchParams, setSearchParams] = useSearchParams()
   const today = useMemo(() => new Date(), [])
-  const todayKey = format(today, 'yyyy-MM-dd')
+  const toKey = useMemo(() => format(addDays(today, 30), 'yyyy-MM-dd'), [today])
 
   const [windowDays, setWindowDays] = useState(WINDOW_DAYS)
   const fromKey = useMemo(
@@ -100,7 +103,8 @@ export function TransactionsPage() {
     [today, windowDays],
   )
 
-  const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: todayKey })
+  const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
+  const { catIconMap, subIconMap } = useCategoryIconMap()
 
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
@@ -188,7 +192,10 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilter: true,
         floatingFilterComponent: SetFloatingFilter,
-        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        valueFormatter: ({ value }) => {
+          const name = value as string | null
+          return name ? withIcon(catIconMap.get(name), name) : '—'
+        },
         width: 110,
       },
       {
@@ -197,7 +204,10 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilter: true,
         floatingFilterComponent: SetFloatingFilter,
-        valueFormatter: ({ value }) => (value as string | null) ?? '—',
+        valueFormatter: ({ value }) => {
+          const name = value as string | null
+          return name ? withIcon(subIconMap.get(name), name) : '—'
+        },
         width: 120,
       },
       {
@@ -308,7 +318,7 @@ export function TransactionsPage() {
         },
       },
     ],
-    [currency],
+    [currency, catIconMap, subIconMap],
   )
 
   return (
@@ -387,6 +397,22 @@ export function TransactionsPage() {
                 }}
                 onGridReady={(params) => {
                   gridApiRef.current = params.api
+                  const categoryParam = searchParams.get('category')
+                  const subcategoryParam = searchParams.get('subcategory')
+                  const dateParam = searchParams.get('date')
+                  if (categoryParam || subcategoryParam || dateParam) {
+                    const filterModel: Record<string, unknown> = {}
+                    if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
+                    if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
+                    if (dateParam) filterModel.date = {
+                      filterType: 'date',
+                      type: 'equals',
+                      dateFrom: `${dateParam} 00:00:00`,
+                      dateTo: null,
+                    }
+                    params.api.setFilterModel(filterModel)
+                    setSearchParams({}, { replace: true })
+                  }
                   updateGridStats(params.api)
                 }}
                 onFilterChanged={(params) => {

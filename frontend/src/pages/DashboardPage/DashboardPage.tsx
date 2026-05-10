@@ -1,8 +1,9 @@
 import { useState, useMemo, useCallback } from 'react'
-import { format, startOfMonth, subDays } from 'date-fns'
+import { addDays, format, startOfMonth, subDays } from 'date-fns'
 import { WeeklySpendingChart } from '@/components/charts/WeeklySpendingChart/WeeklySpendingChart'
 import { SpendingByCategoryChart } from '@/components/charts/SpendingByCategoryChart/SpendingByCategoryChart'
 import { RecentTransactions } from '@/components/transactions/RecentTransactions/RecentTransactions'
+import { BudgetOverviewWidget } from '@/components/budgets/BudgetOverviewWidget/BudgetOverviewWidget'
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -28,14 +29,15 @@ export function DashboardPage() {
   )
 
   const today = useMemo(() => new Date(), [])
-  const monthStart = format(startOfMonth(today), 'yyyy-MM-dd')
-  const todayKey   = format(today, 'yyyy-MM-dd')
-  const recentFrom = format(subDays(today, 30), 'yyyy-MM-dd')
+  const monthStart  = format(startOfMonth(today), 'yyyy-MM-dd')
+  const todayKey    = format(today, 'yyyy-MM-dd')
+  const recentFrom  = format(subDays(today, 30), 'yyyy-MM-dd')
+  const recentTo    = format(addDays(today, 30), 'yyyy-MM-dd')
 
   const { data: expenseTotals } = useTotals(monthStart, todayKey, 'EXPENSE', { cardId: selectedCardId })
   const { data: incomeTotals }  = useTotals(monthStart, todayKey, 'INCOME',  { cardId: selectedCardId })
 
-  const { data: recentTransactions } = useTransactions({ from: recentFrom, to: todayKey })
+  const { data: recentTransactions } = useTransactions({ from: recentFrom, to: recentTo })
 
   const filteredRecent = useMemo(() => {
     const all = recentTransactions ?? []
@@ -83,6 +85,7 @@ export function DashboardPage() {
         <div className="dashboard-page__grid">
           <WeeklySpendingChart cardId={selectedCardId} />
           <SpendingByCategoryChart cardId={selectedCardId} />
+          <BudgetOverviewWidget />
           <RecentTransactions transactions={filteredRecent} onAddTransaction={() => setAddModalOpen(true)} />
         </div>
       </div>

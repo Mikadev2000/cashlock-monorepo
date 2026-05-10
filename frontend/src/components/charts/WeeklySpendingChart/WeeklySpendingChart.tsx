@@ -1,12 +1,13 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import {
   addWeeks, startOfWeek, endOfWeek, eachDayOfInterval,
-  format,
+  format, getMonth, getYear, getDaysInMonth, getDate,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useSpendingByDay } from '@/api/analytics'
+import { useSpendingByDay, useMonthStats } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
@@ -35,6 +36,7 @@ interface WeeklySpendingChartProps {
 export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
+  const navigate = useNavigate()
   const [weekOffset, setWeekOffset] = useState(0)
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(220)
@@ -75,7 +77,18 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
     [spendByDay],
   )
 
-  const dailyAverage = weeklyTotal / 7
+  const weekMonth = getMonth(weekStart) + 1 // 1-indexed
+  const weekYear  = getYear(weekStart)
+
+  const { data: monthStats } = useMonthStats(weekYear, weekMonth, { cardId })
+
+  const dailyAverage = useMemo(() => {
+    const total = monthStats?.total ?? 0
+    const isCurrentMonth = weekYear === getYear(today) && weekMonth === getMonth(today) + 1
+    const daysInMonth  = getDaysInMonth(new Date(weekYear, weekMonth - 1, 1))
+    const daysElapsed  = isCurrentMonth ? getDate(today) : daysInMonth
+    return daysElapsed > 0 ? total / daysElapsed : 0
+  }, [monthStats, weekYear, weekMonth, today])
 
   const chartData = useMemo<DayDatum[]>(() =>
     eachDayOfInterval({ start: weekStart, end: weekEnd }).map(day => ({
@@ -128,14 +141,20 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
         widthRatio: 0.6,
         fill: css('--cl-colour-chart-categorical-default-01'),
         strokeWidth: 0,
+        cursor: 'pointer',
         tooltip: {
           renderer: ({ datum }: { datum: DayDatum }) => ({
             heading: datum.label,
             data: [{ label: '', value: `${currencySymbol}${datum.total.toFixed(2)}` }],
           }),
         },
+        listeners: {
+          seriesNodeClick: ({ datum }: { datum: DayDatum }) => {
+            navigate(`/transactions?date=${datum.date}`)
+          },
+        },
       },
-      ...(weeklyTotal > 0 ? [{
+      ...(dailyAverage > 0 ? [{
         type: 'line' as const,
         xKey: 'label',
         yKey: 'average',
@@ -145,7 +164,7 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
         marker: { enabled: false },
         tooltip: {
           renderer: ({ datum }: { datum: DayDatum }) => ({
-            heading: 'Daily Average',
+            heading: 'Daily Avg (Month)',
             data: [{ label: '', value: `${currencySymbol}${datum.average.toFixed(2)}` }],
           }),
         },
@@ -177,7 +196,7 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
     } as any,
     legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight])
+  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight, navigate])
 
   return (
     <Card>

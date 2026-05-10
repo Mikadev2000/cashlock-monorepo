@@ -4,6 +4,7 @@ import com.cashlock.api.model.Transaction
 import com.cashlock.api.model.TransactionType
 import com.cashlock.api.model.analytics.DaySumProjection
 import com.cashlock.api.model.analytics.GroupSumProjection
+import com.cashlock.api.model.analytics.MonthlySpendProjection
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -35,6 +36,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
     """)
     fun sumForPeriod(
         @Param("userId") userId: UUID,
@@ -51,6 +58,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.date
         ORDER BY t.date
     """)
@@ -69,6 +82,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.categoryId
     """)
     fun sumByCategoryForPeriod(
@@ -86,6 +105,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.subcategoryId
     """)
     fun sumBySubcategoryForPeriod(
@@ -103,6 +128,12 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         GROUP BY t.brandId
     """)
     fun sumByBrandForPeriod(
@@ -114,11 +145,49 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
     ): List<GroupSumProjection>
 
     @Query("""
+        SELECT YEAR(t.date) as year, MONTH(t.date) as month, COALESCE(SUM(t.amount), 0) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.categoryId = :categoryId
+          AND t.type = 'EXPENSE'
+          AND t.date BETWEEN :from AND :to
+        GROUP BY YEAR(t.date), MONTH(t.date)
+    """)
+    fun sumByCategoryMonthly(
+        @Param("userId") userId: UUID,
+        @Param("categoryId") categoryId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+    ): List<MonthlySpendProjection>
+
+    @Query("""
+        SELECT YEAR(t.date) as year, MONTH(t.date) as month, COALESCE(SUM(t.amount), 0) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.subcategoryId = :subcategoryId
+          AND t.type = 'EXPENSE'
+          AND t.date BETWEEN :from AND :to
+        GROUP BY YEAR(t.date), MONTH(t.date)
+    """)
+    fun sumBySubcategoryMonthly(
+        @Param("userId") userId: UUID,
+        @Param("subcategoryId") subcategoryId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+    ): List<MonthlySpendProjection>
+
+    @Query("""
         SELECT t FROM Transaction t
         WHERE t.userId = :userId
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
         ORDER BY t.amount DESC
     """)
     fun findTopByAmountForPeriod(

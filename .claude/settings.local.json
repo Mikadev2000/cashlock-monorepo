@@ -55,7 +55,12 @@
       "Bash(echo \"EXIT=$?\")",
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
-      "Bash(xargs cat *)"
+      "Bash(xargs cat *)",
+      "Bash(xargs ls -la)",
+      "Bash(export JAVA_HOME=\"/home/mika/.android/cli/bundles/4a1309e91b838662363f3e53cdd5198bba9eff3b/jre\")",
+      "Bash(./node_modules/.bin/tsc --noEmit --skipLibCheck)",
+      "Bash(./node_modules/.bin/tsc --noEmit)",
+      "Bash(echo \"Exit: $?\")"
     ]
   }
 }
