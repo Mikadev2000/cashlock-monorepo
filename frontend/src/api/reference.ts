@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import client from '@/api/client'
 import { getCached, setCached } from '@/lib/queryPersistence'
@@ -6,6 +7,7 @@ export interface SubcategoryDto {
   id: string
   name: string
   icon: string | null
+  excludeFromAnalytics: boolean
 }
 
 export interface CategoryDto {
@@ -13,6 +15,7 @@ export interface CategoryDto {
   name: string
   icon: string | null
   color: string | null
+  excludeFromAnalytics: boolean
   subcategories: SubcategoryDto[]
 }
 
@@ -42,6 +45,7 @@ export interface CreateCategoryRequest {
   icon: string | null
   color: string | null
   isDefault?: boolean
+  excludeFromAnalytics?: boolean
 }
 
 export interface CreateCardRequest {
@@ -65,6 +69,8 @@ export interface UpdateCardRequest {
 export interface CreateSubcategoryRequest {
   name: string
   categoryId: string
+  icon?: string | null
+  excludeFromAnalytics?: boolean
 }
 
 export interface CreateBrandRequest {
@@ -119,6 +125,25 @@ async function createSubcategory(payload: CreateSubcategoryRequest): Promise<Sub
 async function createBrand(payload: CreateBrandRequest): Promise<BrandDto> {
   const { data } = await client.post<BrandDto>('/api/v1/brands', payload)
   return data
+}
+
+export function withIcon(icon: string | null | undefined, name: string): string {
+  return icon ? `${icon} ${name}` : name
+}
+
+export function useCategoryIconMap() {
+  const { data: categories = [] } = useCategories()
+  return useMemo(() => {
+    const catIconMap = new Map<string, string | null>()
+    const subIconMap = new Map<string, string | null>()
+    for (const cat of categories) {
+      catIconMap.set(cat.name, cat.icon)
+      for (const sub of cat.subcategories) {
+        subIconMap.set(sub.name, sub.icon)
+      }
+    }
+    return { catIconMap, subIconMap }
+  }, [categories])
 }
 
 export function useCategories() {

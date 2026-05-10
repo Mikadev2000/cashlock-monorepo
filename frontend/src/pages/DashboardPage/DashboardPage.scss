@@ -76,7 +76,8 @@
     @include breakpoint-up(sm) {
       grid-template-columns: repeat(2, 1fr);
 
-      > .recent-transactions {
+      > .recent-transactions,
+      > .budget-overview-widget {
         grid-column: 1 / -1;
       }
     }

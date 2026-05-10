@@ -57,7 +57,7 @@ const DETAIL_ROW_HEIGHT = 40
 const DETAIL_HEADER_HEIGHT = 36
 const DETAIL_PADDING = 16 // top + bottom margin inside the full-width row
 
-type CategoryRow = { rowType: 'category'; id: string; name: string; subcategoryCount: number; expanded: boolean }
+type CategoryRow = { rowType: 'category'; id: string; name: string; icon: string | null; subcategoryCount: number; expanded: boolean }
 type DetailRow   = { rowType: 'detail'; parentId: string; subcategories: SubcategoryDto[] }
 type CategoryGridRow = CategoryRow | DetailRow
 
@@ -101,10 +101,19 @@ function SubcategoryDetailRenderer({ data, context, node, api }: CustomCellRende
 
   const colDefs = useMemo<ColDef<SubcategoryDto>[]>(() => [
     {
-      field: 'name',
       headerName: 'Name',
       flex: 1,
       minWidth: 180,
+      valueGetter: ({ data }: { data: SubcategoryDto | undefined }) => data?.name ?? '',
+      cellRenderer: ({ data: sub }: { data: SubcategoryDto | undefined }) => {
+        if (!sub) return null
+        return (
+          <div className="categories-page__name-cell">
+            {sub.icon && <span className="categories-page__icon">{sub.icon}</span>}
+            <span>{sub.name}</span>
+          </div>
+        )
+      },
     },
     {
       headerName: 'Actions',
@@ -188,6 +197,7 @@ export function CategoriesPage() {
         rowType: 'category',
         id: cat.id,
         name: cat.name,
+        icon: cat.icon,
         subcategoryCount: cat.subcategories.length,
         expanded: expandedIds.has(cat.id),
       })
@@ -237,7 +247,7 @@ export function CategoriesPage() {
   }), [])
 
   const handleEditSubcategoryRow = useCallback((row: SubcategoryRow) => {
-    setEditSubcategory({ id: row.id, name: row.name, icon: row.icon, categoryId: row.parentId })
+    setEditSubcategory({ id: row.id, name: row.name, icon: row.icon, excludeFromAnalytics: row.excludeFromAnalytics, categoryId: row.parentId })
   }, [])
 
   // Column defs for the outer categories grid (category rows only; detail rows are full-width)
@@ -264,6 +274,7 @@ export function CategoriesPage() {
             >
               <Icon size={14} />
             </button>
+            {data.icon && <span className="categories-page__icon">{data.icon}</span>}
             <span>{data.name}</span>
           </div>
         )
@@ -313,8 +324,37 @@ export function CategoriesPage() {
 
   // Column defs for Subcategories tab
   const subcategoryColDefs = useMemo<ColDef<SubcategoryRow>[]>(() => [
-    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180, sort: 'asc' },
-    { field: 'parentName', headerName: 'Category', width: 200 },
+    {
+      headerName: 'Name',
+      flex: 1,
+      minWidth: 180,
+      sort: 'asc',
+      valueGetter: ({ data }: { data: SubcategoryRow | undefined }) => data?.name ?? '',
+      cellRenderer: ({ data: sub }: { data: SubcategoryRow | undefined }) => {
+        if (!sub) return null
+        return (
+          <div className="categories-page__name-cell">
+            {sub.icon && <span className="categories-page__icon">{sub.icon}</span>}
+            <span>{sub.name}</span>
+          </div>
+        )
+      },
+    },
+    {
+      headerName: 'Category',
+      width: 200,
+      valueGetter: ({ data }: { data: SubcategoryRow | undefined }) => data?.parentName ?? '',
+      cellRenderer: ({ data: sub }: { data: SubcategoryRow | undefined }) => {
+        if (!sub) return null
+        const cat = categories?.find(c => c.id === sub.parentId)
+        return (
+          <div className="categories-page__name-cell">
+            {cat?.icon && <span className="categories-page__icon">{cat.icon}</span>}
+            <span>{sub.parentName}</span>
+          </div>
+        )
+      },
+    },
     {
       headerName: 'Actions',
       width: 100,
@@ -335,7 +375,7 @@ export function CategoriesPage() {
         )
       },
     },
-  ], [handleEditSubcategoryRow])
+  ], [handleEditSubcategoryRow, categories])
 
   // Column defs for Locations tab
   const locationColDefs = useMemo<ColDef<LocationDto>[]>(() => [

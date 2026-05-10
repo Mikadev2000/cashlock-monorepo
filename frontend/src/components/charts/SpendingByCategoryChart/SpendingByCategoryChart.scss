@@ -28,6 +28,11 @@
     white-space: nowrap;
   }
 
+  &__nav {
+    @include flex-row;
+    gap: var(--cl-size-space-1);
+  }
+
   &__skeleton {
     height: 200px;
     border-radius: var(--cl-size-radius-3);

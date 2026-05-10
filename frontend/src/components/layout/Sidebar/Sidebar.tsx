@@ -7,6 +7,7 @@ import {
   CreditCard,
   LayoutDashboard,
   LineChart,
+  PiggyBank,
   Tag,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ const navItems = [
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/categories', label: 'Categories & Brands', icon: Tag },
   { to: '/cards', label: 'Cards', icon: CreditCard },
+  { to: '/budgets', label: 'Budgets', icon: PiggyBank },
   { to: '/analytics', label: 'Analytics', icon: LineChart },
 ]
 
