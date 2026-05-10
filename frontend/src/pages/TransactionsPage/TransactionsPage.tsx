@@ -399,10 +399,17 @@ export function TransactionsPage() {
                   gridApiRef.current = params.api
                   const categoryParam = searchParams.get('category')
                   const subcategoryParam = searchParams.get('subcategory')
-                  if (categoryParam || subcategoryParam) {
-                    const filterModel: Record<string, { values: string[] }> = {}
+                  const dateParam = searchParams.get('date')
+                  if (categoryParam || subcategoryParam || dateParam) {
+                    const filterModel: Record<string, unknown> = {}
                     if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
                     if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
+                    if (dateParam) filterModel.date = {
+                      filterType: 'date',
+                      type: 'equals',
+                      dateFrom: `${dateParam} 00:00:00`,
+                      dateTo: null,
+                    }
                     params.api.setFilterModel(filterModel)
                     setSearchParams({}, { replace: true })
                   }

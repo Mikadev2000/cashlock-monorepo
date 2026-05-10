@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import {
@@ -35,6 +36,7 @@ interface WeeklySpendingChartProps {
 export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
+  const navigate = useNavigate()
   const [weekOffset, setWeekOffset] = useState(0)
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(220)
@@ -139,11 +141,17 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
         widthRatio: 0.6,
         fill: css('--cl-colour-chart-categorical-default-01'),
         strokeWidth: 0,
+        cursor: 'pointer',
         tooltip: {
           renderer: ({ datum }: { datum: DayDatum }) => ({
             heading: datum.label,
             data: [{ label: '', value: `${currencySymbol}${datum.total.toFixed(2)}` }],
           }),
+        },
+        listeners: {
+          seriesNodeClick: ({ datum }: { datum: DayDatum }) => {
+            navigate(`/transactions?date=${datum.date}`)
+          },
         },
       },
       ...(dailyAverage > 0 ? [{
@@ -188,7 +196,7 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
     } as any,
     legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight])
+  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight, navigate])
 
   return (
     <Card>
