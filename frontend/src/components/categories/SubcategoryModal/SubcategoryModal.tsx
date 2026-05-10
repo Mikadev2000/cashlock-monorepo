@@ -20,6 +20,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { useCategories, useCreateSubcategory, useUpdateSubcategory } from '@/api/reference'
 import { useServerStatus } from '@/context/ServerStatusContext'
+import { suggestEmoji } from '@/lib/emojiSuggestions'
 import type { SubcategoryDto } from '@/api/reference'
 import '../CategoryModal.scss'
 
@@ -41,13 +42,15 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
+  const [icon, setIcon] = useState(initialData?.icon ?? '')
+  const [iconAutoSuggested, setIconAutoSuggested] = useState(false)
   const [categoryId, setCategoryId] = useState<string | null>(initialData?.categoryId ?? defaultCategoryId ?? null)
   const [excludeFromAnalytics, setExcludeFromAnalytics] = useState(initialData?.excludeFromAnalytics ?? false)
 
   const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name ?? null
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) { setName(''); setCategoryId(null); setExcludeFromAnalytics(false) }
+    if (!nextOpen) { setName(''); setIcon(''); setIconAutoSuggested(false); setCategoryId(null); setExcludeFromAnalytics(false) }
     onOpenChange(nextOpen)
   }
 
@@ -60,10 +63,31 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
     }
   }
 
+  function handleNameChange(value: string) {
+    setName(value)
+    if (!icon.trim() || iconAutoSuggested) {
+      const suggested = suggestEmoji(value)
+      if (suggested) {
+        setIcon(suggested)
+        setIconAutoSuggested(true)
+      }
+    }
+  }
+
+  function handleIconChange(raw: string) {
+    const segments = [...new Intl.Segmenter().segment(raw)]
+    const first = segments[0]?.segment ?? ''
+    if (!first || /(\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(first)) {
+      setIcon(first)
+      setIconAutoSuggested(false)
+    }
+  }
+
   function handleSubmit() {
     if (!name.trim() || !categoryId) return
+    const resolvedIcon = icon.trim() || null
     if (isEditing) {
-      const payload = { id: initialData.id, name: name.trim(), categoryId, excludeFromAnalytics }
+      const payload = { id: initialData.id, name: name.trim(), categoryId, icon: resolvedIcon, excludeFromAnalytics }
       if (serverStatus !== 'up') {
         enqueue('Subcategory saved', () => new Promise<void>((resolve, reject) =>
           mutateUpdate(payload, { onSuccess: () => resolve(), onError: reject })
@@ -81,7 +105,7 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
         handleOpenChange(false)
         return
       }
-      const payload = { name: trimmedName, categoryId, excludeFromAnalytics }
+      const payload = { name: trimmedName, categoryId, icon: resolvedIcon, excludeFromAnalytics }
       if (serverStatus !== 'up') {
         enqueue('Subcategory saved', () => new Promise<void>((resolve, reject) =>
           mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
@@ -134,6 +158,7 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
                         )}
                         {categories.map((cat) => (
                           <DropdownMenuItem key={cat.id} onClick={() => handleCategorySelect(cat.name)}>
+                            {cat.icon && <span className="category-modal__dropdown-icon">{cat.icon}</span>}
                             {cat.name}
                           </DropdownMenuItem>
                         ))}
@@ -146,8 +171,18 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
                     <Input
                       placeholder="e.g. Coffee"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => handleNameChange(e.target.value)}
                       autoFocus
+                    />
+                  </div>
+
+                  <div className="category-modal__field">
+                    <label className="category-modal__label">Icon</label>
+                    <input
+                      className="category-modal__emoji-solo-input"
+                      value={icon}
+                      onChange={(e) => handleIconChange(e.target.value)}
+                      placeholder="?"
                     />
                   </div>
 

@@ -3,6 +3,7 @@ import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/componen
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/Tooltip/Tooltip'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { BudgetDto } from '@/api/budgets'
+import { withIcon } from '@/api/reference'
 import './BudgetCard.scss'
 
 interface BudgetCardProps {
@@ -40,7 +41,7 @@ export function BudgetCard({ budget, onEdit, onDelete, hasConflict }: BudgetCard
           )}
           <div className="budget-card__title-group">
             <div className="budget-card__title-line">
-              <CardTitle>{budget.subcategoryName ?? budget.categoryName}</CardTitle>
+              <CardTitle>{withIcon(budget.categoryIcon, budget.subcategoryName ?? budget.categoryName)}</CardTitle>
               {hasConflict && (
                 <TooltipProvider>
                   <Tooltip>

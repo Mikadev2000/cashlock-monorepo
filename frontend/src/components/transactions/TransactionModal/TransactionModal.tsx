@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
-import { useCategories, useCards, useBrands, useLocations } from '@/api/reference'
+import { useCategories, useCards, useBrands, useLocations, withIcon } from '@/api/reference'
 import { useBudgetStatus } from '@/api/budgets'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useServerStatus } from '@/context/ServerStatusContext'
@@ -41,6 +41,7 @@ function SelectField({
   value,
   placeholder,
   options,
+  labels,
   onChange,
   onCreateNew,
   createLabel,
@@ -48,10 +49,15 @@ function SelectField({
   value: string | null
   placeholder: string
   options: string[]
+  labels?: string[]
   onChange: (value: string | null) => void
   onCreateNew?: () => void
   createLabel?: string
 }) {
+  const sortedPairs = [...options.map((opt, i) => ({ opt, label: labels?.[i] ?? opt }))]
+    .sort((a, b) => a.opt.localeCompare(b.opt))
+  const displayValue = value !== null ? (labels?.[options.indexOf(value)] ?? value) : null
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -60,17 +66,19 @@ function SelectField({
           !value && 'add-transaction-modal__select-trigger--placeholder',
         )}
       >
-        <span>{value ?? placeholder}</span>
+        <span>{displayValue ?? placeholder}</span>
         <span className="add-transaction-modal__select-icons">
           {value !== null && (
-            <button
-              type="button"
+            <span
+              role="button"
+              tabIndex={0}
               className="add-transaction-modal__select-clear"
               onClick={(e) => { e.stopPropagation(); onChange(null) }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); onChange(null) } }}
               aria-label="Clear selection"
             >
               <CircleX size={13} />
-            </button>
+            </span>
           )}
           <ChevronDown size={16} />
         </span>
@@ -84,13 +92,13 @@ function SelectField({
             <div className="add-transaction-modal__dropdown-divider" />
           </>
         )}
-        {[...options].sort((a, b) => a.localeCompare(b)).map((opt) => (
+        {sortedPairs.map(({ opt, label }) => (
           <DropdownMenuItem
             key={opt}
             onClick={() => onChange(opt)}
             className={opt === value ? 'add-transaction-modal__dropdown-item--selected' : undefined}
           >
-            {opt}
+            {label}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -356,6 +364,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
                     value={categoryName}
                     placeholder="Select category"
                     options={categories.map((c) => c.name)}
+                    labels={categories.map((c) => withIcon(c.icon, c.name))}
                     onChange={handleCategoryChange}
                     onCreateNew={() => setCategoryModalOpen(true)}
                     createLabel="New Category"
@@ -370,6 +379,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
                     value={subcategoryName}
                     placeholder="Select subcategory"
                     options={availableSubcategories}
+                    labels={selectedCategory?.subcategories.map((s) => withIcon(s.icon, s.name))}
                     onChange={setSubcategoryName}
                     onCreateNew={() => setSubcategoryModalOpen(true)}
                     createLabel="New Subcategory"

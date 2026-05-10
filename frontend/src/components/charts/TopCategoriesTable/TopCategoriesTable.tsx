@@ -3,6 +3,7 @@ import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type CellStyle } from 'ag-grid-community'
 import { format, startOfMonth, endOfMonth, getYear, getMonth } from 'date-fns'
 import { useTopGroups, type GroupBy } from '@/api/analytics'
+import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import './TopCategoriesTable.scss'
@@ -68,6 +69,7 @@ interface TopCategoriesTableProps {
 
 export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, cardId, year, month }: TopCategoriesTableProps) {
   const { currencySymbol } = useCurrency()
+  const { catIconMap, subIconMap } = useCategoryIconMap()
 
   const today = useMemo(() => new Date(), [])
   const resolvedYear  = year  ?? getYear(today)
@@ -86,14 +88,15 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor,
     if (!groups || groups.length === 0) return []
     const grandTotal = groups.reduce((s, g) => s + g.total, 0)
     const maxTotal = groups[0]?.total ?? 0
+    const iconMap = groupByField === 'categoryName' ? catIconMap : groupByField === 'subcategoryName' ? subIconMap : null
     return groups.map((g, i) => ({
       rank: i + 1,
-      name: g.name ?? 'Uncategorised',
+      name: g.name ? (iconMap ? withIcon(iconMap.get(g.name), g.name) : g.name) : 'Uncategorised',
       total: g.total,
       percentage: grandTotal > 0 ? (g.total / grandTotal) * 100 : 0,
       maxTotal,
     }))
-  }, [groups])
+  }, [groups, groupByField, catIconMap, subIconMap])
 
   const columnDefs = useMemo<ColDef<CategoryRow>[]>(
     () => [
