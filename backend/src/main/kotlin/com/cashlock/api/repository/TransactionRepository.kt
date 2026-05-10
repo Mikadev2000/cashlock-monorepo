@@ -161,6 +161,22 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
     ): List<MonthlySpendProjection>
 
     @Query("""
+        SELECT YEAR(t.date) as year, MONTH(t.date) as month, COALESCE(SUM(t.amount), 0) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.subcategoryId = :subcategoryId
+          AND t.type = 'EXPENSE'
+          AND t.date BETWEEN :from AND :to
+        GROUP BY YEAR(t.date), MONTH(t.date)
+    """)
+    fun sumBySubcategoryMonthly(
+        @Param("userId") userId: UUID,
+        @Param("subcategoryId") subcategoryId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+    ): List<MonthlySpendProjection>
+
+    @Query("""
         SELECT t FROM Transaction t
         WHERE t.userId = :userId
           AND t.date BETWEEN :from AND :to

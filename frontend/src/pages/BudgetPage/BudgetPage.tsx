@@ -24,7 +24,22 @@ export function BudgetPage() {
   const [editBudget, setEditBudget] = useState<BudgetDto | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BudgetDto | null>(null)
 
-  const budgetedCategoryIds = useMemo(() => budgets.map((b) => b.categoryId), [budgets])
+  const budgetedCategoryIds = useMemo(
+    () => budgets.filter((b) => b.subcategoryId == null).map((b) => b.categoryId),
+    [budgets],
+  )
+  const budgetedSubcategoryIds = useMemo(
+    () => budgets.filter((b) => b.subcategoryId != null).map((b) => b.subcategoryId as string),
+    [budgets],
+  )
+
+  const categoryBudgetAmounts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const b of budgets) {
+      if (b.subcategoryId == null) map.set(b.categoryId, Number(b.amount))
+    }
+    return map
+  }, [budgets])
 
   function handleConfirmDelete() {
     if (!deleteTarget) return
@@ -68,6 +83,11 @@ export function BudgetPage() {
                 budget={budget}
                 onEdit={setEditBudget}
                 onDelete={setDeleteTarget}
+                hasConflict={
+                  budget.subcategoryId != null &&
+                  categoryBudgetAmounts.has(budget.categoryId) &&
+                  Number(budget.amount) > (categoryBudgetAmounts.get(budget.categoryId) ?? Infinity)
+                }
               />
             ))}
           </div>
@@ -78,6 +98,7 @@ export function BudgetPage() {
         open={addOpen}
         onOpenChange={setAddOpen}
         budgetedCategoryIds={budgetedCategoryIds}
+        budgetedSubcategoryIds={budgetedSubcategoryIds}
       />
 
       <BudgetModal
@@ -86,13 +107,14 @@ export function BudgetPage() {
         onOpenChange={(open) => { if (!open) setEditBudget(null) }}
         initialData={editBudget ?? undefined}
         budgetedCategoryIds={budgetedCategoryIds}
+        budgetedSubcategoryIds={budgetedSubcategoryIds}
       />
 
       <DeleteConfirmationModal
         open={deleteTarget !== null}
         onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
         onConfirm={handleConfirmDelete}
-        itemLabel={deleteTarget?.categoryName ?? ''}
+        itemLabel={deleteTarget ? (deleteTarget.subcategoryName ?? deleteTarget.categoryName) : ''}
         entityLabel="budgets"
       />
     </div>

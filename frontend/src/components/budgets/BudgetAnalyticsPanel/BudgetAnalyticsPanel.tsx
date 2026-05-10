@@ -62,7 +62,12 @@ export function BudgetAnalyticsPanel({ year, month }: BudgetAnalyticsPanelProps)
                           style={{ background: budget.categoryColor }}
                         />
                       )}
-                      <span className="budget-analytics-panel__name">{budget.categoryName}</span>
+                      <span className="budget-analytics-panel__name">
+                        {budget.subcategoryName ?? budget.categoryName}
+                        {budget.subcategoryName && (
+                          <span className="budget-analytics-panel__parent-label"> ({budget.categoryName})</span>
+                        )}
+                      </span>
                     </div>
                     <div className="budget-analytics-panel__values">
                       <span className="budget-analytics-panel__spent" data-status={status}>
