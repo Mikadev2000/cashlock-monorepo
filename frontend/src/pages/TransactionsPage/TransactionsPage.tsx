@@ -15,6 +15,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilter/InputFloatingFilter'
+import { DateFloatingFilter } from '@/components/transactions/DateFloatingFilter/DateFloatingFilter'
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
@@ -170,7 +171,7 @@ export function TransactionsPage() {
         headerName: 'Date',
         filter: 'agDateColumnFilter',
         floatingFilter: true,
-        floatingFilterComponent: InputFloatingFilter,
+        floatingFilterComponent: DateFloatingFilter,
         sort: 'desc',
         width: 120,
         valueFormatter: ({ value }) =>
