@@ -305,3 +305,9 @@
   padding: 0.5rem 0.75rem;
   margin: 0;
 }
+
+.add-transaction-modal__account-hint {
+  margin: 0;
+  font-size: var(--cl-size-font-12);
+  color: var(--cl-colour-text-muted);
+}

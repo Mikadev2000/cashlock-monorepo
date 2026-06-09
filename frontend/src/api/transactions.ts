@@ -43,6 +43,7 @@ interface CreateTransactionRequest {
   locationName: string | null
   cardName: string | null
   toCardName: string | null
+  accountId?: string | null
   description: string | null
   currency: string
 }
@@ -76,6 +77,7 @@ interface UpdateTransactionRequest {
   locationName: string | null
   cardName: string | null
   toCardName: string | null
+  accountId?: string | null
   description: string | null
   currency: string
 }
