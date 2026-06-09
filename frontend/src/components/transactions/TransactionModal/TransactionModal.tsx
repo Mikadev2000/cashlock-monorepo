@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { ChevronDown, CircleX, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
@@ -153,6 +153,9 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const [accountId, setAccountId] = useState<string | null>(initialData?.accountId ?? null)
   const [locationName, setLocationName] = useState<string | null>(initialData?.locationName ?? null)
   const [description, setDescription] = useState(initialData?.description ?? '')
+
+  const [logAnother, setLogAnother] = useState(false)
+  const amountInputRef = useRef<HTMLInputElement | null>(null)
 
   const [categoryModalOpen, setCategoryModalOpen] = useState(false)
   const [subcategoryModalOpen, setSubcategoryModalOpen] = useState(false)
@@ -316,7 +319,18 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
         onOpenChange(false)
         return
       }
-      mutateCreate(fullPayload, { onSuccess: () => { resetForm(); onOpenChange(false) } })
+      mutateCreate(fullPayload, {
+        onSuccess: () => {
+          resetForm()
+          if (logAnother) {
+            const defaultCard = cardsData.find((c) => c.isDefault)
+            if (defaultCard) setCardName(defaultCard.name)
+            requestAnimationFrame(() => amountInputRef.current?.focus())
+          } else {
+            onOpenChange(false)
+          }
+        },
+      })
     }
   }
 
@@ -332,6 +346,11 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
         <div className="add-transaction-modal__overlay">
         <DialogPopup className="add-transaction-modal__popup">
           <div className="add-transaction-modal">
+            {logAnother && isPending && (
+              <div className="add-transaction-modal__saving-overlay">
+                <span className="add-transaction-modal__saving-spinner" />
+              </div>
+            )}
             <div className="add-transaction-modal__header">
               <DialogTitle>{isEditing ? 'Edit Transaction' : 'Add Transaction'}</DialogTitle>
               <DialogClose render={
@@ -361,6 +380,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
                 <div className="add-transaction-modal__amount-input">
                   <span className="add-transaction-modal__currency-prefix">{currencySymbol}</span>
                   <Input
+                    ref={amountInputRef}
                     type="number"
                     step="0.01"
                     min="0"
@@ -507,10 +527,23 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
             </div>
 
             <div className="add-transaction-modal__footer">
-              <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
-              <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Save & Close'}
-              </Button>
+              {!isEditing && !onSave && (
+                <label className="add-transaction-modal__log-another">
+                  <input
+                    type="checkbox"
+                    className="add-transaction-modal__log-another-checkbox"
+                    checked={logAnother}
+                    onChange={(e) => setLogAnother(e.target.checked)}
+                  />
+                  <span>Log another</span>
+                </label>
+              )}
+              <div className="add-transaction-modal__footer-actions">
+                <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
+                <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
+                  {isPending ? 'Saving...' : isEditing ? 'Save Changes' : logAnother ? 'Save & Log Another' : 'Save & Close'}
+                </Button>
+              </div>
             </div>
           </div>
         </DialogPopup>
