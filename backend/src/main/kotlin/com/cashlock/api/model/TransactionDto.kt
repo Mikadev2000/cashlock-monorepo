@@ -22,6 +22,8 @@ data class TransactionDto(
     val currency: String,
     val clientUuid: UUID?,
     val createdAt: Instant,
+    val accountId: UUID?,
+    val toAccountId: UUID?,
 )
 
 data class CreateTransactionDto(
@@ -37,6 +39,8 @@ data class CreateTransactionDto(
     val type: TransactionType?,
     val currency: String = "GBP",
     val clientUuid: UUID?,
+    val accountId: UUID? = null,
+    val toAccountId: UUID? = null,
 )
 
 data class UpdateTransactionDto(
@@ -51,4 +55,6 @@ data class UpdateTransactionDto(
     val description: String?,
     val type: TransactionType?,
     val currency: String = "GBP",
+    val accountId: UUID? = null,
+    val toAccountId: UUID? = null,
 )

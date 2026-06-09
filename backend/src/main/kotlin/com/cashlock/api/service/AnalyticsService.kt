@@ -1,16 +1,21 @@
 package com.cashlock.api.service
 
 import com.cashlock.api.model.TransactionType
+import com.cashlock.api.model.analytics.BalancePointDto
 import com.cashlock.api.model.analytics.DaySumDto
 import com.cashlock.api.model.analytics.GroupSumDto
 import com.cashlock.api.model.analytics.MonthStatsDto
+import com.cashlock.api.model.analytics.SavingsRateDto
 import com.cashlock.api.model.analytics.TotalsDto
+import com.cashlock.api.repository.AccountRepository
 import com.cashlock.api.repository.BrandRepository
 import com.cashlock.api.repository.CategoryRepository
 import com.cashlock.api.repository.SubcategoryRepository
 import com.cashlock.api.repository.TransactionRepository
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
@@ -23,38 +28,41 @@ class AnalyticsService(
     private val categoryRepo: CategoryRepository,
     private val subcategoryRepo: SubcategoryRepository,
     private val brandRepo: BrandRepository,
+    private val accountRepo: AccountRepository,
 ) {
 
     companion object {
         const val MAX_RANGE_DAYS = 366L
+        private val SAVINGS_TYPES = AccountService.SAVINGS_TYPES
     }
 
     fun spendingByDay(
         userId: UUID, from: LocalDate, to: LocalDate,
-        type: TransactionType, cardId: UUID?
+        type: TransactionType, cardId: UUID?, accountId: UUID? = null,
     ): List<DaySumDto> {
         validateRange(from, to)
-        return txRepo.sumByDayForPeriod(userId, from, to, type, cardId)
+        return txRepo.sumByDayForPeriod(userId, from, to, type, cardId, accountId)
             .map { DaySumDto(it.date, it.total) }
     }
 
     fun totals(
         userId: UUID, from: LocalDate, to: LocalDate,
-        type: TransactionType, cardId: UUID?
+        type: TransactionType, cardId: UUID?, accountId: UUID? = null,
     ): TotalsDto {
         validateRange(from, to)
-        return TotalsDto(txRepo.sumForPeriod(userId, from, to, type, cardId))
+        return TotalsDto(txRepo.sumForPeriod(userId, from, to, type, cardId, accountId))
     }
 
     fun groupSums(
         userId: UUID, from: LocalDate, to: LocalDate,
         type: TransactionType, cardId: UUID?, groupBy: GroupBy, limit: Int?,
+        accountId: UUID? = null,
     ): List<GroupSumDto> {
         validateRange(from, to)
         val rows = when (groupBy) {
-            GroupBy.CATEGORY    -> txRepo.sumByCategoryForPeriod(userId, from, to, type, cardId)
-            GroupBy.SUBCATEGORY -> txRepo.sumBySubcategoryForPeriod(userId, from, to, type, cardId)
-            GroupBy.BRAND       -> txRepo.sumByBrandForPeriod(userId, from, to, type, cardId)
+            GroupBy.CATEGORY    -> txRepo.sumByCategoryForPeriod(userId, from, to, type, cardId, accountId)
+            GroupBy.SUBCATEGORY -> txRepo.sumBySubcategoryForPeriod(userId, from, to, type, cardId, accountId)
+            GroupBy.BRAND       -> txRepo.sumByBrandForPeriod(userId, from, to, type, cardId, accountId)
         }
 
         val ids = rows.mapNotNull { it.id }.toSet()
@@ -73,7 +81,7 @@ class AnalyticsService(
 
     fun monthStats(
         userId: UUID, year: Int, month: Int,
-        type: TransactionType, cardId: UUID?,
+        type: TransactionType, cardId: UUID?, accountId: UUID? = null,
     ): MonthStatsDto {
         val ym = YearMonth.of(year, month)
         val monthStart = ym.atDay(1)
@@ -82,24 +90,24 @@ class AnalyticsService(
         val isCurrentMonth = ym == YearMonth.from(today)
         val cutoffDay  = if (isCurrentMonth) today else monthEnd
 
-        val total = txRepo.sumForPeriod(userId, monthStart, cutoffDay, type, cardId)
+        val total = txRepo.sumForPeriod(userId, monthStart, cutoffDay, type, cardId, accountId)
 
         val prevYm = ym.minusMonths(1)
         val prevMonthTotal = txRepo.sumForPeriod(
-            userId, prevYm.atDay(1), prevYm.atEndOfMonth(), type, cardId
+            userId, prevYm.atDay(1), prevYm.atEndOfMonth(), type, cardId, accountId
         )
 
         val yearStart = LocalDate.of(year, 1, 1)
-        val yearTotal = txRepo.sumForPeriod(userId, yearStart, cutoffDay, type, cardId)
+        val yearTotal = txRepo.sumForPeriod(userId, yearStart, cutoffDay, type, cardId, accountId)
 
         val prevYearStart = LocalDate.of(year - 1, 1, 1)
         val prevYearCutoff = cutoffDay.minusYears(1)
         val prevYearSamePeriodTotal = txRepo.sumForPeriod(
-            userId, prevYearStart, prevYearCutoff, type, cardId
+            userId, prevYearStart, prevYearCutoff, type, cardId, accountId
         )
 
         val biggest = txRepo.findTopByAmountForPeriod(
-            userId, monthStart, cutoffDay, type, cardId, PageRequest.of(0, 1)
+            userId, monthStart, cutoffDay, type, cardId, PageRequest.of(0, 1), accountId
         ).firstOrNull()
 
         val biggestLabel = biggest?.let { tx ->
@@ -115,6 +123,60 @@ class AnalyticsService(
             biggestAmount           = biggest?.amount,
             biggestLabel            = biggestLabel,
         )
+    }
+
+    fun savingsRate(userId: UUID, year: Int, month: Int): SavingsRateDto {
+        val ym = YearMonth.of(year, month)
+        val from = ym.atDay(1)
+        val to = ym.atEndOfMonth()
+
+        val incomeTotal = txRepo.sumForPeriod(userId, from, to, TransactionType.INCOME, null)
+
+        val savingsAccountIds = accountRepo.findByUserIdAndIsArchivedFalse(userId)
+            .filter { it.type in SAVINGS_TYPES }
+            .map { it.id }
+
+        val savingsTotal = if (savingsAccountIds.isEmpty()) BigDecimal.ZERO
+        else txRepo.sumBySavingsAccountsForPeriod(
+            userId, savingsAccountIds, from, to, TransactionType.INCOME
+        )
+
+        val rate = if (incomeTotal > BigDecimal.ZERO)
+            ((savingsTotal * BigDecimal(100)) / incomeTotal)
+                .setScale(0, RoundingMode.HALF_UP)
+                .toInt()
+                .coerceIn(0, 100)
+        else 0
+
+        return SavingsRateDto(incomeTotal, savingsTotal, rate)
+    }
+
+    fun accountBalanceHistory(userId: UUID, accountId: UUID, from: LocalDate, to: LocalDate): List<BalancePointDto> {
+        val account = accountRepo.findById(accountId).orElse(null) ?: return emptyList()
+        if (account.userId != userId) return emptyList()
+
+        val epoch = LocalDate.of(1970, 1, 1)
+        val dayBefore = from.minusDays(1)
+
+        val openingIncome  = txRepo.sumByAccountForPeriod(userId, accountId, epoch, dayBefore, TransactionType.INCOME)
+        val openingExpense = txRepo.sumByAccountForPeriod(userId, accountId, epoch, dayBefore, TransactionType.EXPENSE)
+        var runningBalance = account.initialBalance + openingIncome - openingExpense
+
+        val incomeByDay  = txRepo.sumByAccountByDay(userId, accountId, from, to, TransactionType.INCOME)
+            .associate { it.date to it.total }
+        val expenseByDay = txRepo.sumByAccountByDay(userId, accountId, from, to, TransactionType.EXPENSE)
+            .associate { it.date to it.total }
+
+        val points = mutableListOf<BalancePointDto>()
+        var cursor = from
+        while (!cursor.isAfter(to)) {
+            val income  = incomeByDay[cursor] ?: BigDecimal.ZERO
+            val expense = expenseByDay[cursor] ?: BigDecimal.ZERO
+            runningBalance += income - expense
+            points += BalancePointDto(cursor, runningBalance)
+            cursor = cursor.plusDays(1)
+        }
+        return points
     }
 
     private fun validateRange(from: LocalDate, to: LocalDate) {
