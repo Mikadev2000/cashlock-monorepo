@@ -22,6 +22,7 @@
 }
 
 .add-transaction-modal {
+  position: relative;
   display: flex;
   flex-direction: column;
 
@@ -275,7 +276,8 @@
 
   &__footer {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--cl-size-space-2);
     padding: var(--cl-size-space-4) var(--cl-size-space-5);
     background-color: var(--cl-colour-background-secondary);
@@ -283,6 +285,51 @@
     .button {
       border-radius: var(--cl-size-radius-2);
     }
+  }
+
+  &__footer-actions {
+    display: flex;
+    gap: var(--cl-size-space-2);
+    margin-left: auto;
+  }
+
+  &__log-another {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    cursor: pointer;
+    user-select: none;
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__log-another-checkbox {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    accent-color: var(--cl-accent-focus);
+    cursor: pointer;
+  }
+
+  &__saving-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--cl-colour-background) 75%, transparent);
+    border-radius: inherit;
+    pointer-events: all;
+  }
+
+  &__saving-spinner {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--cl-colour-border-contrast);
+    border-top-color: var(--cl-accent-focus);
+    border-radius: 50%;
+    animation: tm-spin 0.7s linear infinite;
   }
 }
 
@@ -310,4 +357,8 @@
   margin: 0;
   font-size: var(--cl-size-font-12);
   color: var(--cl-colour-text-muted);
+}
+
+@keyframes tm-spin {
+  to { transform: rotate(360deg); }
 }
