@@ -63,10 +63,13 @@ class TransactionService(
                 subcategoryRepo.findByCategoryIdAndIsArchivedFalseAndName(catId, name)?.id
             }
         }
-        val cardId      = dto.cardName?.let     { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it)?.id }
-        val toCardId    = dto.toCardName?.let   { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it)?.id }
+        val card        = dto.cardName?.let     { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it) }
+        val toCard      = dto.toCardName?.let   { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it) }
         val brandId     = dto.brandName?.let    { brandRepo.findByUserOrDefaultAndName(userId, it).firstOrNull()?.id }
         val locationId  = dto.locationName?.let { locationRepo.findByUserIdAndName(userId, it)?.id }
+
+        val accountId   = dto.accountId ?: card?.accountId
+        val toAccountId = dto.toAccountId ?: toCard?.accountId
 
         val transaction = repo.save(
             Transaction(
@@ -74,8 +77,8 @@ class TransactionService(
                 amount        = dto.amount,
                 categoryId    = categoryId,
                 subcategoryId = subcategoryId,
-                cardId        = cardId,
-                toCardId      = toCardId,
+                cardId        = card?.id,
+                toCardId      = toCard?.id,
                 brandId       = brandId,
                 locationId    = locationId,
                 date          = dto.date,
@@ -84,6 +87,8 @@ class TransactionService(
                 currency      = dto.currency,
                 clientUuid    = dto.clientUuid,
                 syncedAt      = Instant.now(),
+                accountId     = accountId,
+                toAccountId   = toAccountId,
             )
         )
 
@@ -105,6 +110,8 @@ class TransactionService(
             currency        = transaction.currency,
             clientUuid      = transaction.clientUuid,
             createdAt       = transaction.createdAt,
+            accountId       = transaction.accountId,
+            toAccountId     = transaction.toAccountId,
         )
     }
 
@@ -121,10 +128,13 @@ class TransactionService(
                 subcategoryRepo.findByCategoryIdAndIsArchivedFalseAndName(catId, name)?.id
             }
         }
-        val cardId      = dto.cardName?.let     { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it)?.id }
-        val toCardId    = dto.toCardName?.let   { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it)?.id }
+        val card        = dto.cardName?.let     { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it) }
+        val toCard      = dto.toCardName?.let   { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it) }
         val brandId     = dto.brandName?.let    { brandRepo.findByUserOrDefaultAndName(userId, it).firstOrNull()?.id }
         val locationId  = dto.locationName?.let { locationRepo.findByUserIdAndName(userId, it)?.id }
+
+        val accountId   = dto.accountId ?: card?.accountId
+        val toAccountId = dto.toAccountId ?: toCard?.accountId
 
         val updated = repo.save(
             Transaction(
@@ -133,8 +143,8 @@ class TransactionService(
                 amount        = dto.amount,
                 categoryId    = categoryId,
                 subcategoryId = subcategoryId,
-                cardId        = cardId,
-                toCardId      = toCardId,
+                cardId        = card?.id,
+                toCardId      = toCard?.id,
                 brandId       = brandId,
                 locationId    = locationId,
                 date          = dto.date,
@@ -145,6 +155,8 @@ class TransactionService(
                 syncedAt      = existing.syncedAt,
                 createdAt     = existing.createdAt,
                 updatedAt     = Instant.now(),
+                accountId     = accountId,
+                toAccountId   = toAccountId,
             )
         )
 
@@ -164,6 +176,8 @@ class TransactionService(
             currency        = updated.currency,
             clientUuid      = updated.clientUuid,
             createdAt       = updated.createdAt,
+            accountId       = updated.accountId,
+            toAccountId     = updated.toAccountId,
         )
     }
 
@@ -229,5 +243,7 @@ class TransactionService(
         currency        = currency,
         clientUuid      = clientUuid,
         createdAt       = createdAt,
+        accountId       = accountId,
+        toAccountId     = toAccountId,
     )
 }

@@ -19,6 +19,66 @@ export interface CategoryDto {
   subcategories: SubcategoryDto[]
 }
 
+export type AccountType =
+  | 'CURRENT'
+  | 'SAVINGS'
+  | 'CASH_ISA'
+  | 'STOCKS_ISA'
+  | 'LISA'
+  | 'HTB_ISA'
+  | 'PENSION'
+  | 'INVESTMENT'
+  | 'CREDIT'
+  | 'CASH'
+
+export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  CURRENT: 'Current Account',
+  SAVINGS: 'Savings Account',
+  CASH_ISA: 'Cash ISA',
+  STOCKS_ISA: 'Stocks & Shares ISA',
+  LISA: 'Lifetime ISA (LISA)',
+  HTB_ISA: 'Help to Buy ISA',
+  PENSION: 'Pension / SIPP',
+  INVESTMENT: 'Investment Account',
+  CREDIT: 'Credit Card',
+  CASH: 'Cash',
+}
+
+export const SAVINGS_ACCOUNT_TYPES: AccountType[] = [
+  'SAVINGS', 'CASH_ISA', 'STOCKS_ISA', 'LISA', 'HTB_ISA', 'PENSION', 'INVESTMENT',
+]
+
+export interface AccountDto {
+  id: string
+  name: string
+  type: AccountType
+  institution: string | null
+  initialBalance: number
+  currency: string
+  isDefault: boolean
+  isArchived: boolean
+  currentBalance: number
+  createdAt: string
+}
+
+export interface CreateAccountRequest {
+  name: string
+  type: AccountType
+  institution: string | null
+  initialBalance: number
+  currency: string
+  isDefault: boolean
+}
+
+export interface UpdateAccountRequest {
+  name: string
+  type: AccountType
+  institution: string | null
+  initialBalance: number
+  currency: string
+  isDefault: boolean
+}
+
 export interface CardDto {
   id: string
   name: string
@@ -28,6 +88,8 @@ export interface CardDto {
   isDefault: boolean
   value: number
   isArchived: boolean
+  accountId: string | null
+  accountName: string | null
 }
 
 export interface BrandDto {
@@ -55,6 +117,7 @@ export interface CreateCardRequest {
   color: string | null
   isDefault?: boolean
   value?: number
+  accountId?: string | null
 }
 
 export interface UpdateCardRequest {
@@ -64,6 +127,7 @@ export interface UpdateCardRequest {
   color: string | null
   isDefault: boolean
   value: number
+  accountId?: string | null
 }
 
 export interface CreateSubcategoryRequest {
@@ -99,6 +163,11 @@ async function fetchCategories(): Promise<CategoryDto[]> {
 
 async function fetchCards(): Promise<CardDto[]> {
   const { data } = await client.get<CardDto[]>('/api/v1/cards')
+  return data
+}
+
+async function fetchAccounts(): Promise<AccountDto[]> {
+  const { data } = await client.get<AccountDto[]>('/api/v1/accounts')
   return data
 }
 
@@ -325,5 +394,45 @@ export function useDeleteLocation() {
   return useMutation({
     mutationFn: (id: string) => client.delete(`/api/v1/locations/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['locations'] }),
+  })
+}
+
+export function useAccounts() {
+  return useQuery({
+    queryKey: ['accounts'],
+    queryFn: async () => {
+      const data = await fetchAccounts()
+      setCached('accounts', data)
+      return data
+    },
+    initialData: () => getCached<AccountDto[]>('accounts'),
+    initialDataUpdatedAt: 0,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useCreateAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: CreateAccountRequest) =>
+      client.post<AccountDto>('/api/v1/accounts', payload).then(r => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
+  })
+}
+
+export function useUpdateAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string } & UpdateAccountRequest) =>
+      client.put<AccountDto>(`/api/v1/accounts/${id}`, payload).then(r => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
+  })
+}
+
+export function useArchiveAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => client.delete(`/api/v1/accounts/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
   })
 }

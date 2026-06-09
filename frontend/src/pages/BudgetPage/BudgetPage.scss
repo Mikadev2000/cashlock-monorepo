@@ -80,4 +80,101 @@
     margin: 0;
     text-align: center;
   }
+
+  &__tab-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--cl-size-space-3) var(--cl-size-space-5);
+    border-bottom: 1px solid var(--cl-colour-border-light);
+  }
+
+  &__account-budgets {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--cl-size-space-4);
+
+    @include breakpoint-up(xs) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @include breakpoint-up(md) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  &__account-budget-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-size-space-2);
+    padding: var(--cl-size-space-4);
+    border-radius: var(--cl-size-radius-4);
+    border: 1px solid var(--cl-colour-border-light);
+    background: var(--cl-colour-background);
+    cursor: pointer;
+    transition: box-shadow 0.15s ease;
+
+    &:hover {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  &__account-budget-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--cl-size-space-2);
+  }
+
+  &__account-budget-name {
+    font-size: var(--cl-size-font-14);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text);
+  }
+
+  &__account-budget-type {
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+    white-space: nowrap;
+  }
+
+  &__account-budget-bar-track {
+    height: 8px;
+    background: var(--cl-colour-border-light);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  &__account-budget-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--cl-colour-primary, oklch(0.43 0.12 142));
+    transition: width 0.2s ease;
+
+    &--over {
+      background: var(--cl-colour-error-text, oklch(0.5 0.18 30));
+    }
+  }
+
+  &__account-budget-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cl-size-space-2);
+  }
+
+  &__account-budget-pct {
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-primary, oklch(0.43 0.12 142));
+
+    &--over {
+      color: var(--cl-colour-error-text, oklch(0.5 0.18 30));
+    }
+  }
+
+  &__account-budget-remaining {
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+    text-align: right;
+  }
 }

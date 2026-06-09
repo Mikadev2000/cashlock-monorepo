@@ -36,6 +36,7 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
           AND NOT EXISTS (
               SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
           )
@@ -48,7 +49,8 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
         @Param("type") type: TransactionType,
-        @Param("cardId") cardId: UUID?
+        @Param("cardId") cardId: UUID?,
+        @Param("accountId") accountId: UUID? = null,
     ): BigDecimal
 
     @Query("""
@@ -58,6 +60,7 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
           AND NOT EXISTS (
               SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
           )
@@ -72,7 +75,8 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
         @Param("type") type: TransactionType,
-        @Param("cardId") cardId: UUID?
+        @Param("cardId") cardId: UUID?,
+        @Param("accountId") accountId: UUID? = null,
     ): List<DaySumProjection>
 
     @Query("""
@@ -82,6 +86,7 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
           AND NOT EXISTS (
               SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
           )
@@ -95,7 +100,8 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
         @Param("type") type: TransactionType,
-        @Param("cardId") cardId: UUID?
+        @Param("cardId") cardId: UUID?,
+        @Param("accountId") accountId: UUID? = null,
     ): List<GroupSumProjection>
 
     @Query("""
@@ -105,6 +111,7 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
           AND NOT EXISTS (
               SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
           )
@@ -118,7 +125,8 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
         @Param("type") type: TransactionType,
-        @Param("cardId") cardId: UUID?
+        @Param("cardId") cardId: UUID?,
+        @Param("accountId") accountId: UUID? = null,
     ): List<GroupSumProjection>
 
     @Query("""
@@ -128,6 +136,7 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
           AND NOT EXISTS (
               SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
           )
@@ -141,7 +150,8 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
         @Param("type") type: TransactionType,
-        @Param("cardId") cardId: UUID?
+        @Param("cardId") cardId: UUID?,
+        @Param("accountId") accountId: UUID? = null,
     ): List<GroupSumProjection>
 
     @Query("""
@@ -159,6 +169,56 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
     ): List<MonthlySpendProjection>
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.accountId = :accountId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+    """)
+    fun sumByAccountForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("accountId") accountId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+    ): BigDecimal
+
+    @Query("""
+        SELECT t.date as date, SUM(t.amount) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.accountId = :accountId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+        GROUP BY t.date
+        ORDER BY t.date
+    """)
+    fun sumByAccountByDay(
+        @Param("userId") userId: UUID,
+        @Param("accountId") accountId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+    ): List<DaySumProjection>
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.accountId IN :accountIds
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+    """)
+    fun sumBySavingsAccountsForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("accountIds") accountIds: Collection<UUID>,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+    ): BigDecimal
 
     @Query("""
         SELECT YEAR(t.date) as year, MONTH(t.date) as month, COALESCE(SUM(t.amount), 0) as total
@@ -182,6 +242,7 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
           AND t.date BETWEEN :from AND :to
           AND t.type = :type
           AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
           AND NOT EXISTS (
               SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
           )
@@ -196,6 +257,7 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("to") to: LocalDate,
         @Param("type") type: TransactionType,
         @Param("cardId") cardId: UUID?,
-        pageable: Pageable
+        pageable: Pageable,
+        @Param("accountId") accountId: UUID? = null,
     ): List<Transaction>
 }

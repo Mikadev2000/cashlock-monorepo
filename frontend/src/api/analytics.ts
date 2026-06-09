@@ -31,18 +31,20 @@ export type GroupBy = 'category' | 'subcategory' | 'brand'
 interface ScopeOpts {
   type?: TransactionType
   cardId?: string | null
+  accountId?: string | null
 }
 
 function buildParams(extra: Record<string, unknown>, opts?: ScopeOpts) {
   const params: Record<string, unknown> = { ...extra }
   if (opts?.type) params.type = opts.type
   if (opts?.cardId) params.cardId = opts.cardId
+  if (opts?.accountId) params.accountId = opts.accountId
   return params
 }
 
 export function useSpendingByDay(from: string, to: string, opts?: ScopeOpts) {
   return useQuery({
-    queryKey: ['analytics', 'spending-by-day', from, to, opts?.type ?? 'EXPENSE', opts?.cardId ?? null],
+    queryKey: ['analytics', 'spending-by-day', from, to, opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.accountId ?? null],
     queryFn: async () => {
       const { data } = await client.get<DaySum[]>('/api/v1/analytics/spending-by-day', {
         params: buildParams({ from, to }, opts),
@@ -54,7 +56,7 @@ export function useSpendingByDay(from: string, to: string, opts?: ScopeOpts) {
 
 export function useSpendingByCategory(from: string, to: string, opts?: ScopeOpts) {
   return useQuery({
-    queryKey: ['analytics', 'spending-by-category', from, to, opts?.type ?? 'EXPENSE', opts?.cardId ?? null],
+    queryKey: ['analytics', 'spending-by-category', from, to, opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.accountId ?? null],
     queryFn: async () => {
       const { data } = await client.get<GroupSum[]>('/api/v1/analytics/spending-by-category', {
         params: buildParams({ from, to }, opts),
@@ -68,7 +70,7 @@ export function useTopGroups(from: string, to: string, groupBy: GroupBy, opts?: 
   return useQuery({
     queryKey: [
       'analytics', 'top-groups', from, to, groupBy,
-      opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.limit ?? 10,
+      opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.limit ?? 10, opts?.accountId ?? null,
     ],
     queryFn: async () => {
       const { data } = await client.get<GroupSum[]>('/api/v1/analytics/top-groups', {
@@ -81,7 +83,7 @@ export function useTopGroups(from: string, to: string, groupBy: GroupBy, opts?: 
 
 export function useMonthStats(year: number, month: number, opts?: ScopeOpts) {
   return useQuery({
-    queryKey: ['analytics', 'month-stats', year, month, opts?.type ?? 'EXPENSE', opts?.cardId ?? null],
+    queryKey: ['analytics', 'month-stats', year, month, opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.accountId ?? null],
     queryFn: async () => {
       const { data } = await client.get<MonthStats>('/api/v1/analytics/month-stats', {
         params: buildParams({ year, month }, opts),
@@ -91,12 +93,12 @@ export function useMonthStats(year: number, month: number, opts?: ScopeOpts) {
   })
 }
 
-export function useTotals(from: string, to: string, type: TransactionType, opts?: { cardId?: string | null }) {
+export function useTotals(from: string, to: string, type: TransactionType, opts?: { cardId?: string | null; accountId?: string | null }) {
   return useQuery({
-    queryKey: ['analytics', 'totals', from, to, type, opts?.cardId ?? null],
+    queryKey: ['analytics', 'totals', from, to, type, opts?.cardId ?? null, opts?.accountId ?? null],
     queryFn: async () => {
       const { data } = await client.get<Totals>('/api/v1/analytics/totals', {
-        params: buildParams({ from, to }, { type, cardId: opts?.cardId }),
+        params: buildParams({ from, to }, { type, cardId: opts?.cardId, accountId: opts?.accountId }),
       })
       return data
     },
