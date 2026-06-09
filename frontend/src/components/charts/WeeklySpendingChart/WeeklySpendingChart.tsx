@@ -149,8 +149,8 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
           }),
         },
         listeners: {
-          seriesNodeClick: ({ datum }: { datum: DayDatum }) => {
-            navigate(`/transactions?date=${datum.date}`)
+          seriesNodeClick: () => {
+            navigate(`/transactions?dateFrom=${fromKey}&dateTo=${toKey}`)
           },
         },
       },
@@ -196,7 +196,7 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
     } as any,
     legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight, navigate])
+  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight, navigate, fromKey, toKey])
 
   return (
     <Card>
