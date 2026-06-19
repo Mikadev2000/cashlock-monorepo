@@ -33,5 +33,8 @@ class Card(
     val value: BigDecimal = BigDecimal.ZERO,
 
     @Column(name = "is_archived", nullable = false)
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+
+    @Column(name = "account_id")
+    val accountId: UUID? = null,
 )

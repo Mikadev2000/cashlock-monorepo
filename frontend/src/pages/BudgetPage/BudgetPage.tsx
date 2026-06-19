@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react'
 import { getYear, getMonth } from 'date-fns'
-import { Plus, PiggyBank } from 'lucide-react'
+import { Plus, PiggyBank, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/Button/Button'
 import { PeriodDropdown } from '@/components/ui/PeriodDropdown/PeriodDropdown'
+import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { BudgetModal } from '@/components/budgets/BudgetModal/BudgetModal'
 import { BudgetCard } from '@/components/budgets/BudgetCard/BudgetCard'
+import { AccountBudgetModal } from '@/components/accounts/AccountBudgetModal/AccountBudgetModal'
 import { useBudgets, useDeleteBudget } from '@/api/budgets'
+import { useAccountBudgets } from '@/api/accounts'
+import { useAccounts } from '@/api/reference'
 import type { BudgetDto } from '@/api/budgets'
+import type { AccountDto } from '@/api/reference'
 import './BudgetPage.scss'
 
 export function BudgetPage() {
@@ -20,9 +25,16 @@ export function BudgetPage() {
   const { data: budgets = [], isLoading } = useBudgets(selectedPeriod.year, selectedPeriod.month)
   const { mutate: deleteBudget } = useDeleteBudget()
 
+  const { data: accounts = [] } = useAccounts()
+  const { data: accountBudgets = [], isLoading: isLoadingAccountBudgets } = useAccountBudgets(
+    selectedPeriod.year,
+    selectedPeriod.month,
+  )
+
   const [addOpen, setAddOpen] = useState(false)
   const [editBudget, setEditBudget] = useState<BudgetDto | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BudgetDto | null>(null)
+  const [budgetAccount, setBudgetAccount] = useState<AccountDto | null>(null)
 
   const budgetedCategoryIds = useMemo(
     () => budgets.filter((b) => b.subcategoryId == null).map((b) => b.categoryId),
@@ -41,6 +53,11 @@ export function BudgetPage() {
     return map
   }, [budgets])
 
+  const accountBudgetMap = useMemo(() => {
+    const m = new Map(accountBudgets.map(b => [b.accountId, b]))
+    return m
+  }, [accountBudgets])
+
   function handleConfirmDelete() {
     if (!deleteTarget) return
     deleteBudget(deleteTarget.id)
@@ -49,50 +66,123 @@ export function BudgetPage() {
 
   return (
     <div className="budget-page">
-      <div className="budget-page__header">
-        <div className="budget-page__header-top">
-          <h1 className="budget-page__title">Budgets</h1>
-          <div className="budget-page__actions">
-            <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
-            <Button size="sm" onClick={() => setAddOpen(true)}>
-              <Plus size={14} />
-              Add Budget
-            </Button>
+      <Tabs defaultValue="categories">
+        <div className="budget-page__header">
+          <div className="budget-page__header-top">
+            <h1 className="budget-page__title">Budgets</h1>
+            <div className="budget-page__actions">
+              <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
+            </div>
           </div>
+          <TabsList>
+            <TabsTrigger value="categories">Category Budgets</TabsTrigger>
+            <TabsTrigger value="accounts">Account Budgets</TabsTrigger>
+          </TabsList>
         </div>
-      </div>
 
-      <div className="budget-page__content">
-        {!isLoading && budgets.length === 0 ? (
-          <div className="budget-page__empty">
-            <PiggyBank size={40} className="budget-page__empty-icon" />
-            <h3 className="budget-page__empty-title">No budgets yet</h3>
-            <p className="budget-page__empty-text">
-              Set monthly spending limits for your categories.
-            </p>
+        <TabsPanel value="categories">
+          <div className="budget-page__tab-actions">
             <Button size="sm" onClick={() => setAddOpen(true)}>
               <Plus size={14} />
               Add Budget
             </Button>
           </div>
-        ) : (
-          <div className="budget-page__grid">
-            {budgets.map((budget) => (
-              <BudgetCard
-                key={budget.id}
-                budget={budget}
-                onEdit={setEditBudget}
-                onDelete={setDeleteTarget}
-                hasConflict={
-                  budget.subcategoryId != null &&
-                  categoryBudgetAmounts.has(budget.categoryId) &&
-                  Number(budget.amount) > (categoryBudgetAmounts.get(budget.categoryId) ?? Infinity)
-                }
-              />
-            ))}
+          <div className="budget-page__content">
+            {!isLoading && budgets.length === 0 ? (
+              <div className="budget-page__empty">
+                <PiggyBank size={40} className="budget-page__empty-icon" />
+                <h3 className="budget-page__empty-title">No category budgets yet</h3>
+                <p className="budget-page__empty-text">
+                  Set monthly spending limits for your categories.
+                </p>
+                <Button size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus size={14} />
+                  Add Budget
+                </Button>
+              </div>
+            ) : (
+              <div className="budget-page__grid">
+                {budgets.map((budget) => (
+                  <BudgetCard
+                    key={budget.id}
+                    budget={budget}
+                    onEdit={setEditBudget}
+                    onDelete={setDeleteTarget}
+                    hasConflict={
+                      budget.subcategoryId != null &&
+                      categoryBudgetAmounts.has(budget.categoryId) &&
+                      Number(budget.amount) > (categoryBudgetAmounts.get(budget.categoryId) ?? Infinity)
+                    }
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </TabsPanel>
+
+        <TabsPanel value="accounts">
+          <div className="budget-page__tab-actions">
+            <Button size="sm" onClick={() => {
+              const unbudgeted = accounts.find(a => !accountBudgetMap.has(a.id))
+              setBudgetAccount(unbudgeted ?? accounts[0] ?? null)
+            }}>
+              <Plus size={14} />
+              Add Account Budget
+            </Button>
+          </div>
+          <div className="budget-page__content">
+            {!isLoadingAccountBudgets && accountBudgets.length === 0 ? (
+              <div className="budget-page__empty">
+                <Wallet size={40} className="budget-page__empty-icon" />
+                <h3 className="budget-page__empty-title">No account budgets yet</h3>
+                <p className="budget-page__empty-text">
+                  Set spending limits or savings targets for your accounts.
+                </p>
+              </div>
+            ) : (
+              <div className="budget-page__account-budgets">
+                {accountBudgets.map((ab) => {
+                  const pct = Math.min(ab.percentUsed, 100)
+                  const over = ab.percentUsed > 100
+                  const account = accounts.find(a => a.id === ab.accountId)
+                  return (
+                    <div
+                      key={ab.id}
+                      className="budget-page__account-budget-card"
+                      onClick={() => account && setBudgetAccount(account)}
+                    >
+                      <div className="budget-page__account-budget-header">
+                        <span className="budget-page__account-budget-name">{ab.accountName}</span>
+                        <span className="budget-page__account-budget-type">
+                          {ab.budgetType === 'SAVINGS_TARGET' ? 'Savings Target' : 'Spending Limit'}
+                          {' · '}
+                          {ab.period === 'WEEKLY' ? 'Weekly' : 'Monthly'}
+                        </span>
+                      </div>
+                      <div className="budget-page__account-budget-bar-track">
+                        <div
+                          className={`budget-page__account-budget-bar-fill${over ? ' budget-page__account-budget-bar-fill--over' : ''}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="budget-page__account-budget-meta">
+                        <span className={`budget-page__account-budget-pct${over ? ' budget-page__account-budget-pct--over' : ''}`}>
+                          {ab.percentUsed.toFixed(0)}% used
+                        </span>
+                        <span className="budget-page__account-budget-remaining">
+                          {ab.remaining >= 0
+                            ? `£${ab.remaining.toFixed(2)} remaining of £${ab.amount.toFixed(2)}`
+                            : `£${Math.abs(ab.remaining).toFixed(2)} over limit`}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </TabsPanel>
+      </Tabs>
 
       <BudgetModal
         open={addOpen}
@@ -117,6 +207,16 @@ export function BudgetPage() {
         itemLabel={deleteTarget ? (deleteTarget.subcategoryName ?? deleteTarget.categoryName) : ''}
         entityLabel="budgets"
       />
+
+      {budgetAccount && (
+        <AccountBudgetModal
+          key={budgetAccount.id}
+          open={budgetAccount !== null}
+          onOpenChange={(open) => { if (!open) setBudgetAccount(null) }}
+          account={budgetAccount}
+          existingBudget={accountBudgetMap.get(budgetAccount.id)}
+        />
+      )}
     </div>
   )
 }

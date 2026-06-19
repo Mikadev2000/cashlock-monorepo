@@ -62,12 +62,12 @@ interface TopCategoriesTableProps {
   groupByField: 'categoryName' | 'subcategoryName' | 'brandName'
   columnLabel: string
   barColor: string
-  cardId?: string | null
+  accountId?: string | null
   year?: number
   month?: number // 1-indexed
 }
 
-export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, cardId, year, month }: TopCategoriesTableProps) {
+export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, accountId, year, month }: TopCategoriesTableProps) {
   const { currencySymbol } = useCurrency()
   const { catIconMap, subIconMap } = useCategoryIconMap()
 
@@ -82,7 +82,7 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor,
   const monthStart = format(startOfMonth(selectedDate), 'yyyy-MM-dd')
   const monthEnd   = format(endOfMonth(selectedDate),   'yyyy-MM-dd')
 
-  const { data: groups, isLoading } = useTopGroups(monthStart, monthEnd, FIELD_TO_GROUPBY[groupByField], { cardId, limit: MAX_ROWS })
+  const { data: groups, isLoading } = useTopGroups(monthStart, monthEnd, FIELD_TO_GROUPBY[groupByField], { accountId, limit: MAX_ROWS })
 
   const rows = useMemo<CategoryRow[]>(() => {
     if (!groups || groups.length === 0) return []

@@ -31,7 +31,7 @@ export function SetFloatingFilter(props: CustomFloatingFilterProps) {
   const open = useCallback(() => {
     const field = props.column.getColId()
     const vals = new Set<string>()
-    props.api.forEachNode(node => {
+    props.api.forEachNodeAfterFilter(node => {
       const v = (node.data as Record<string, string | null> | undefined)?.[field]
       if (v) vals.add(v)
     })

@@ -9,6 +9,7 @@ export interface Transaction {
   locationName: string | null
   cardName: string | null
   toCardName: string | null // Transfers only — destination card
+  accountId: string | null
   date: string // "YYYY-MM-DD"
   description: string | null
   type: TransactionType | null

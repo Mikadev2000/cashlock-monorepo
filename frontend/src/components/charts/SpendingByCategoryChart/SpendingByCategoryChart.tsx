@@ -40,10 +40,10 @@ const css = (token: string): string => {
 }
 
 interface SpendingByCategoryChartProps {
-  cardId?: string | null
+  accountId?: string | null
 }
 
-export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps = {}) {
+export function SpendingByCategoryChart({ accountId }: SpendingByCategoryChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const navigate = useNavigate()
@@ -54,7 +54,7 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
   const monthStartKey = format(startOfMonth(anchor), 'yyyy-MM-dd')
   const monthEndKey   = format(endOfMonth(anchor),   'yyyy-MM-dd')
 
-  const { data: groupSums, isLoading } = useSpendingByCategory(monthStartKey, monthEndKey, { cardId })
+  const { data: groupSums, isLoading } = useSpendingByCategory(monthStartKey, monthEndKey, { accountId })
   const { catIconMap } = useCategoryIconMap()
 
   const slices = useMemo<Slice[]>(() => {
@@ -120,13 +120,13 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
         listeners: {
           seriesNodeClick: ({ datum }: { datum: Slice }) => {
             if (datum.rawName === 'Other' || datum.rawName === 'Uncategorised') return
-            navigate(`/transactions?category=${encodeURIComponent(datum.rawName)}`)
+            navigate(`/transactions?category=${encodeURIComponent(datum.rawName)}&dateFrom=${monthStartKey}&dateTo=${monthEndKey}`)
           },
         },
       },
     ],
     legend: { enabled: false },
-  }), [slices, resolvedFills, currencySymbol, navigate])
+  }), [slices, resolvedFills, currencySymbol, navigate, monthStartKey, monthEndKey])
 
   return (
     <Card>
@@ -181,11 +181,11 @@ export function SpendingByCategoryChart({ cardId }: SpendingByCategoryChartProps
                     role={isNavigable ? 'button' : undefined}
                     tabIndex={isNavigable ? 0 : undefined}
                     style={isNavigable ? { cursor: 'pointer' } : undefined}
-                    onClick={isNavigable ? () => navigate(`/transactions?category=${encodeURIComponent(slice.rawName)}`) : undefined}
+                    onClick={isNavigable ? () => navigate(`/transactions?category=${encodeURIComponent(slice.rawName)}&dateFrom=${monthStartKey}&dateTo=${monthEndKey}`) : undefined}
                     onKeyDown={isNavigable ? (e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
-                        navigate(`/transactions?category=${encodeURIComponent(slice.rawName)}`)
+                        navigate(`/transactions?category=${encodeURIComponent(slice.rawName)}&dateFrom=${monthStartKey}&dateTo=${monthEndKey}`)
                       }
                     } : undefined}
                   >

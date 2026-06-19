@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { useCreateCard, useUpdateCard } from '@/api/reference'
+import { useCreateCard, useUpdateCard, useAccounts } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useServerStatus } from '@/context/ServerStatusContext'
 import type { CardDto } from '@/api/reference'
@@ -48,6 +48,7 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
   const { mutate: mutateCreate, isPending: isCreating } = useCreateCard()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateCard()
   const { serverStatus, enqueue } = useServerStatus()
+  const { data: accounts = [] } = useAccounts()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -56,6 +57,7 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
   const [color, setColor] = useState(initialData?.color ?? PRESET_COLORS[7])
   const [isDefault, setIsDefault] = useState(initialData?.isDefault ?? false)
   const [value, setValue] = useState(initialData?.value?.toString() ?? '0')
+  const [accountId, setAccountId] = useState<string | null>(initialData?.accountId ?? null)
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
@@ -65,6 +67,7 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
       setColor(PRESET_COLORS[7])
       setIsDefault(false)
       setValue('0')
+      setAccountId(null)
     }
     onOpenChange(nextOpen)
   }
@@ -83,6 +86,7 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
       color: color,
       isDefault: isDefault,
       value: parseFloat(value) || 0,
+      accountId: accountId,
     }
     if (isEditing) {
       const fullPayload = { id: initialData.id, ...payload }
@@ -162,6 +166,38 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
+
+                  {accounts.length > 0 && (
+                    <div className="card-modal__field">
+                      <label className="card-modal__label">
+                        Account
+                        <span className="card-modal__label-hint">(optional)</span>
+                      </label>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          className={cn(
+                            'card-modal__select-trigger',
+                            !accountId && 'card-modal__select-trigger--placeholder',
+                          )}
+                        >
+                          <span>
+                            {accountId
+                              ? (accounts.find(a => a.id === accountId)?.name ?? 'Select account')
+                              : 'None'}
+                          </span>
+                          <ChevronDown size={16} />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="card-modal__dropdown-content">
+                          <DropdownMenuItem onClick={() => setAccountId(null)}>None</DropdownMenuItem>
+                          {accounts.map(a => (
+                            <DropdownMenuItem key={a.id} onClick={() => setAccountId(a.id)}>
+                              {a.name}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  )}
 
                   {type !== 'Cash' && (
                     <div className="card-modal__field">

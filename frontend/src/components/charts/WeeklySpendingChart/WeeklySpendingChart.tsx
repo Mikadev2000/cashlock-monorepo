@@ -30,10 +30,10 @@ const css = (token: string): string => {
 }
 
 interface WeeklySpendingChartProps {
-  cardId?: string | null
+  accountId?: string | null
 }
 
-export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
+export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const navigate = useNavigate()
@@ -64,7 +64,7 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
   const fromKey = format(weekStart, 'yyyy-MM-dd')
   const toKey   = format(weekEnd,   'yyyy-MM-dd')
 
-  const { data: daySums, isLoading } = useSpendingByDay(fromKey, toKey, { cardId })
+  const { data: daySums, isLoading } = useSpendingByDay(fromKey, toKey, { accountId })
 
   const spendByDay = useMemo(() => {
     const map: Record<string, number> = {}
@@ -80,7 +80,7 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
   const weekMonth = getMonth(weekStart) + 1 // 1-indexed
   const weekYear  = getYear(weekStart)
 
-  const { data: monthStats } = useMonthStats(weekYear, weekMonth, { cardId })
+  const { data: monthStats } = useMonthStats(weekYear, weekMonth, { accountId })
 
   const dailyAverage = useMemo(() => {
     const total = monthStats?.total ?? 0
@@ -149,8 +149,8 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
           }),
         },
         listeners: {
-          seriesNodeClick: ({ datum }: { datum: DayDatum }) => {
-            navigate(`/transactions?date=${datum.date}`)
+          seriesNodeClick: () => {
+            navigate(`/transactions?dateFrom=${fromKey}&dateTo=${toKey}`)
           },
         },
       },
@@ -196,7 +196,7 @@ export function WeeklySpendingChart({ cardId }: WeeklySpendingChartProps = {}) {
     } as any,
     legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight, navigate])
+  }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight, navigate, fromKey, toKey])
 
   return (
     <Card>

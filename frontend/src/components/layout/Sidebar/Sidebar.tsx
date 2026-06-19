@@ -9,6 +9,7 @@ import {
   LineChart,
   PiggyBank,
   Tag,
+  Wallet,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import './Sidebar.scss'
@@ -16,6 +17,7 @@ import './Sidebar.scss'
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
+  { to: '/accounts', label: 'Accounts', icon: Wallet },
   { to: '/categories', label: 'Categories & Brands', icon: Tag },
   { to: '/cards', label: 'Cards', icon: CreditCard },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },

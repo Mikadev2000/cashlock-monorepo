@@ -9,23 +9,18 @@ import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTransactions } from '@/api/transactions'
 import { useTotals } from '@/api/analytics'
-import { useCards } from '@/api/reference'
+import { useAccounts } from '@/api/reference'
 import './DashboardPage.scss'
 
 export function DashboardPage() {
   const { currency } = useCurrency()
-  const [selectedCard, setSelectedCard] = useState<string | null>(null)
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const [addModalOpen, setAddModalOpen] = useState(false)
-  const { data: cardsData = [] } = useCards()
+  const { data: accountsData = [] } = useAccounts()
 
-  const cards = useMemo(
-    () => [...cardsData].map(c => c.name).sort((a, b) => a.localeCompare(b)),
-    [cardsData],
-  )
-
-  const selectedCardId = useMemo(
-    () => cardsData.find(c => c.name === selectedCard)?.id ?? null,
-    [cardsData, selectedCard],
+  const accountOptions = useMemo(
+    () => [...accountsData].sort((a, b) => a.name.localeCompare(b.name)),
+    [accountsData],
   )
 
   const today = useMemo(() => new Date(), [])
@@ -34,15 +29,16 @@ export function DashboardPage() {
   const recentFrom  = format(subDays(today, 30), 'yyyy-MM-dd')
   const recentTo    = format(addDays(today, 30), 'yyyy-MM-dd')
 
-  const { data: expenseTotals } = useTotals(monthStart, todayKey, 'EXPENSE', { cardId: selectedCardId })
-  const { data: incomeTotals }  = useTotals(monthStart, todayKey, 'INCOME',  { cardId: selectedCardId })
+  const { data: expenseTotals } = useTotals(monthStart, todayKey, 'EXPENSE', { accountId: selectedAccountId })
+  const { data: incomeTotals }  = useTotals(monthStart, todayKey, 'INCOME',  { accountId: selectedAccountId })
 
   const { data: recentTransactions } = useTransactions({ from: recentFrom, to: recentTo })
 
   const filteredRecent = useMemo(() => {
     const all = recentTransactions ?? []
-    return selectedCard ? all.filter((tx) => tx.cardName === selectedCard) : all
-  }, [recentTransactions, selectedCard])
+    if (!selectedAccountId) return all
+    return all.filter((tx) => tx.accountId === selectedAccountId)
+  }, [recentTransactions, selectedAccountId])
 
   const fmt = useCallback(
     (amount: number) =>
@@ -61,9 +57,9 @@ export function DashboardPage() {
           <div className="dashboard-page__meta-item">
             <span className="dashboard-page__meta-label">Account</span>
             <AccountDropdown
-              cards={cards}
-              selected={selectedCard}
-              onSelect={setSelectedCard}
+              accounts={accountOptions}
+              selectedId={selectedAccountId}
+              onSelect={setSelectedAccountId}
             />
           </div>
           <div className="dashboard-page__meta-item">
@@ -83,8 +79,8 @@ export function DashboardPage() {
 
       <div className="dashboard-page__content">
         <div className="dashboard-page__grid">
-          <WeeklySpendingChart cardId={selectedCardId} />
-          <SpendingByCategoryChart cardId={selectedCardId} />
+          <WeeklySpendingChart accountId={selectedAccountId} />
+          <SpendingByCategoryChart accountId={selectedAccountId} />
           <BudgetOverviewWidget />
           <RecentTransactions transactions={filteredRecent} onAddTransaction={() => setAddModalOpen(true)} />
         </div>

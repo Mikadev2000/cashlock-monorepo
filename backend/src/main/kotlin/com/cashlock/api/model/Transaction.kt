@@ -56,6 +56,12 @@ class Transaction(
     @Column(name = "synced_at")
     val syncedAt: Instant?,
 
+    @Column(name = "account_id")
+    val accountId: UUID?,
+
+    @Column(name = "to_account_id")
+    val toAccountId: UUID?,
+
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
 

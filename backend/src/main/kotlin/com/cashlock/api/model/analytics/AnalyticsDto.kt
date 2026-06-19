@@ -27,3 +27,14 @@ data class MonthStatsDto(
 data class TotalsDto(
     val total: BigDecimal,
 )
+
+data class SavingsRateDto(
+    val incomeTotal: BigDecimal,
+    val savingsTotal: BigDecimal,
+    val savingsRate: Int,
+)
+
+data class BalancePointDto(
+    val date: LocalDate,
+    val balance: BigDecimal,
+)
