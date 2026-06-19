@@ -272,6 +272,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
         locationName,
         cardName,
         toCardName: isTransfer ? toCardName : null,
+        accountId,
         description: description.trim() || null,
         currency,
       })
