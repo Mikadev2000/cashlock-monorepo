@@ -73,6 +73,12 @@ export function CardsPage() {
       valueFormatter: ({ value }: { value: string | null }) => value ?? '—',
     },
     {
+      field: 'accountName',
+      headerName: 'Account',
+      width: 140,
+      valueFormatter: ({ value }: { value: string | null }) => value ?? '—',
+    },
+    {
       field: 'lastFour',
       headerName: 'Number',
       width: 150,

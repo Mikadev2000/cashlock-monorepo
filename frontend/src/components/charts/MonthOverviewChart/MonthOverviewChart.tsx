@@ -27,10 +27,10 @@ const css = (token: string): string => {
 }
 
 interface MonthOverviewChartProps {
-  cardId?: string | null
+  accountId?: string | null
 }
 
-export function MonthOverviewChart({ cardId }: MonthOverviewChartProps = {}) {
+export function MonthOverviewChart({ accountId }: MonthOverviewChartProps = {}) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const contentRef = useRef<HTMLDivElement>(null)
@@ -51,7 +51,7 @@ export function MonthOverviewChart({ cardId }: MonthOverviewChartProps = {}) {
   const yearStart = format(new Date(currentYear, 0, 1), 'yyyy-MM-dd')
   const yearEnd   = format(today, 'yyyy-MM-dd')
 
-  const { data: daySums, isLoading } = useSpendingByDay(yearStart, yearEnd, { cardId })
+  const { data: daySums, isLoading } = useSpendingByDay(yearStart, yearEnd, { accountId })
 
   const spendMap = useMemo(() => {
     const map: Record<number, Record<number, number>> = {}

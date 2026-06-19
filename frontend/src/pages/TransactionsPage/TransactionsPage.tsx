@@ -15,12 +15,13 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilter/InputFloatingFilter'
+import { DateFloatingFilter } from '@/components/transactions/DateFloatingFilter/DateFloatingFilter'
 import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter'
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
-import { useCategoryIconMap, withIcon } from '@/api/reference'
+import { useCategoryIconMap, useAccounts, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import type { Transaction } from '@/types/transaction'
@@ -105,8 +106,13 @@ export function TransactionsPage() {
 
   const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
   const { catIconMap, subIconMap } = useCategoryIconMap()
+  const { data: accountsData = [] } = useAccounts()
+  const accountOptions = useMemo(
+    () => [...accountsData].sort((a, b) => a.name.localeCompare(b.name)),
+    [accountsData],
+  )
 
-  const [selectedCard, setSelectedCard] = useState<string | null>(null)
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [repeatTx, setRepeatTx] = useState<Transaction | null>(null)
@@ -145,12 +151,6 @@ export function TransactionsPage() {
     }
   }, [rowData, updateGridStats])
 
-  const cards = useMemo(() => {
-    const names = new Set<string>()
-    rowData.forEach((tx) => { if (tx.cardName) names.add(tx.cardName) })
-    return Array.from(names).sort((a, b) => a.localeCompare(b))
-  }, [rowData])
-
   const handleDelete = useCallback(
     (id: string) => { mutateDelete(id) },
     [mutateDelete],
@@ -171,7 +171,7 @@ export function TransactionsPage() {
         headerName: 'Date',
         filter: 'agDateColumnFilter',
         floatingFilter: true,
-        floatingFilterComponent: InputFloatingFilter,
+        floatingFilterComponent: DateFloatingFilter,
         sort: 'desc',
         width: 120,
         valueFormatter: ({ value }) =>
@@ -346,9 +346,9 @@ export function TransactionsPage() {
             <div className="transactions-page__meta-item">
               <span className="transactions-page__meta-label">Account</span>
               <AccountDropdown
-                cards={cards}
-                selected={selectedCard}
-                onSelect={setSelectedCard}
+                accounts={accountOptions}
+                selectedId={selectedAccountId}
+                onSelect={setSelectedAccountId}
               />
             </div>
             <div className="transactions-page__meta-item">
@@ -400,15 +400,26 @@ export function TransactionsPage() {
                   const categoryParam = searchParams.get('category')
                   const subcategoryParam = searchParams.get('subcategory')
                   const dateParam = searchParams.get('date')
-                  if (categoryParam || subcategoryParam || dateParam) {
+                  const dateFromParam = searchParams.get('dateFrom')
+                  const dateToParam = searchParams.get('dateTo')
+                  if (categoryParam || subcategoryParam || dateParam || dateFromParam) {
                     const filterModel: Record<string, unknown> = {}
                     if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
                     if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
-                    if (dateParam) filterModel.date = {
-                      filterType: 'date',
-                      type: 'equals',
-                      dateFrom: `${dateParam} 00:00:00`,
-                      dateTo: null,
+                    if (dateFromParam && dateToParam) {
+                      filterModel.date = {
+                        filterType: 'date',
+                        type: 'inRange',
+                        dateFrom: `${dateFromParam} 00:00:00`,
+                        dateTo: `${dateToParam} 23:59:59`,
+                      }
+                    } else if (dateParam) {
+                      filterModel.date = {
+                        filterType: 'date',
+                        type: 'equals',
+                        dateFrom: `${dateParam} 00:00:00`,
+                        dateTo: null,
+                      }
                     }
                     params.api.setFilterModel(filterModel)
                     setSearchParams({}, { replace: true })

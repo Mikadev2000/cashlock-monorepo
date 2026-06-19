@@ -4,13 +4,19 @@ import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import './AccountDropdown.scss'
 
-interface AccountDropdownProps {
-  cards: string[]
-  selected: string | null
-  onSelect: (card: string | null) => void
+export interface AccountOption {
+  id: string
+  name: string
 }
 
-export function AccountDropdown({ cards, selected, onSelect }: AccountDropdownProps) {
+interface AccountDropdownProps {
+  accounts: AccountOption[]
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+}
+
+export function AccountDropdown({ accounts = [], selectedId, onSelect }: AccountDropdownProps) {
+  const selectedName = accounts.find(a => a.id === selectedId)?.name ?? null
   const [isOpen, setIsOpen] = useState(false)
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({})
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -64,7 +70,7 @@ export function AccountDropdown({ cards, selected, onSelect }: AccountDropdownPr
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span>{selected ?? 'All Cards'}</span>
+        <span>{selectedName ?? 'All Accounts'}</span>
         <ChevronDown className="account-dropdown__trigger-icon" />
       </button>
 
@@ -80,32 +86,32 @@ export function AccountDropdown({ cards, selected, onSelect }: AccountDropdownPr
               <button
                 className={cn(
                   'account-dropdown__item',
-                  selected === null && 'account-dropdown__item--selected',
+                  selectedId === null && 'account-dropdown__item--selected',
                 )}
                 onClick={() => { onSelect(null); setIsOpen(false) }}
                 role="option"
-                aria-selected={selected === null}
+                aria-selected={selectedId === null}
               >
                 <span className="account-dropdown__check">
-                  {selected === null && <Check />}
+                  {selectedId === null && <Check />}
                 </span>
-                All Cards
+                All Accounts
               </button>
-              {cards.map((card) => (
+              {accounts.map((account) => (
                 <button
-                  key={card}
+                  key={account.id}
                   className={cn(
                     'account-dropdown__item',
-                    selected === card && 'account-dropdown__item--selected',
+                    selectedId === account.id && 'account-dropdown__item--selected',
                   )}
-                  onClick={() => { onSelect(card); setIsOpen(false) }}
+                  onClick={() => { onSelect(account.id); setIsOpen(false) }}
                   role="option"
-                  aria-selected={selected === card}
+                  aria-selected={selectedId === account.id}
                 >
                   <span className="account-dropdown__check">
-                    {selected === card && <Check />}
+                    {selectedId === account.id && <Check />}
                   </span>
-                  {card}
+                  {account.name}
                 </button>
               ))}
             </div>

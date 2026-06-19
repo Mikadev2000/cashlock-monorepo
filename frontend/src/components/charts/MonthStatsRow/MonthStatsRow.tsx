@@ -12,12 +12,12 @@ function fmt(symbol: string, amount: number): string {
 }
 
 interface MonthStatsRowProps {
-  cardId?: string | null
+  accountId?: string | null
   year?: number
   month?: number // 1-indexed
 }
 
-export function MonthStatsRow({ cardId, year, month }: MonthStatsRowProps = {}) {
+export function MonthStatsRow({ accountId, year, month }: MonthStatsRowProps = {}) {
   const { currencySymbol } = useCurrency()
 
   const today = useMemo(() => new Date(), [])
@@ -32,7 +32,7 @@ export function MonthStatsRow({ cardId, year, month }: MonthStatsRowProps = {}) 
   const daysInMonth    = getDaysInMonth(selectedDate)
   const daysElapsed    = isCurrentMonth ? getDate(today) : daysInMonth
 
-  const { data, isLoading } = useMonthStats(currentYear, currentMonth, { cardId })
+  const { data, isLoading } = useMonthStats(currentYear, currentMonth, { accountId })
 
   if (isLoading || !data) {
     return (

@@ -13,6 +13,8 @@ data class CardDto(
     val isDefault: Boolean,
     val value: BigDecimal,
     val isArchived: Boolean,
+    val accountId: UUID?,
+    val accountName: String?,
 )
 
 data class CreateCardDto(
@@ -22,6 +24,7 @@ data class CreateCardDto(
     val color: String?,
     val isDefault: Boolean = false,
     val value: BigDecimal = BigDecimal.ZERO,
+    val accountId: UUID? = null,
 )
 
 data class UpdateCardDto(
@@ -31,26 +34,30 @@ data class UpdateCardDto(
     val color: String?,
     val isDefault: Boolean,
     val value: BigDecimal,
+    val accountId: UUID? = null,
 )
 
-fun Card.toDto() = CardDto(
-    id = id,
-    userId = userId,
-    name = name,
-    type = type,
-    lastFour = lastFour,
-    color = color,
-    isDefault = isDefault,
-    value = value,
-    isArchived = isArchived,
+fun Card.toDto(accountName: String? = null) = CardDto(
+    id          = id,
+    userId      = userId,
+    name        = name,
+    type        = type,
+    lastFour    = lastFour,
+    color       = color,
+    isDefault   = isDefault,
+    value       = value,
+    isArchived  = isArchived,
+    accountId   = accountId,
+    accountName = accountName,
 )
 
 fun CreateCardDto.toEntity(userId: UUID) = Card(
-    userId = userId,
-    name = name,
-    type = type,
-    lastFour = lastFour,
-    color = color,
+    userId    = userId,
+    name      = name,
+    type      = type,
+    lastFour  = lastFour,
+    color     = color,
     isDefault = isDefault,
-    value = value,
+    value     = value,
+    accountId = accountId,
 )

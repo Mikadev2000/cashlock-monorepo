@@ -7,26 +7,21 @@ import { TopCategoriesTable } from '@/components/charts/TopCategoriesTable/TopCa
 import { BudgetAnalyticsPanel } from '@/components/budgets/BudgetAnalyticsPanel/BudgetAnalyticsPanel'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { PeriodDropdown } from '@/components/ui/PeriodDropdown/PeriodDropdown'
-import { useCards } from '@/api/reference'
+import { useAccounts } from '@/api/reference'
 import './AnalyticsPage.scss'
 
 export function AnalyticsPage() {
-  const [selectedCard, setSelectedCard] = useState<string | null>(null)
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const today = useMemo(() => new Date(), [])
   const [selectedPeriod, setSelectedPeriod] = useState({
     year: getYear(today),
     month: getMonth(today) + 1,
   })
-  const { data: cardsData = [] } = useCards()
+  const { data: accountsData = [] } = useAccounts()
 
-  const cards = useMemo(
-    () => [...cardsData].map(c => c.name).sort((a, b) => a.localeCompare(b)),
-    [cardsData],
-  )
-
-  const selectedCardId = useMemo(
-    () => cardsData.find(c => c.name === selectedCard)?.id ?? null,
-    [cardsData, selectedCard],
+  const accountOptions = useMemo(
+    () => [...accountsData].sort((a, b) => a.name.localeCompare(b.name)),
+    [accountsData],
   )
 
   return (
@@ -38,9 +33,9 @@ export function AnalyticsPage() {
             <div className="analytics-page__controls">
               <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
               <AccountDropdown
-                cards={cards}
-                selected={selectedCard}
-                onSelect={setSelectedCard}
+                accounts={accountOptions}
+                selectedId={selectedAccountId}
+                onSelect={setSelectedAccountId}
               />
             </div>
           </div>
@@ -57,20 +52,20 @@ export function AnalyticsPage() {
             <div className="analytics-page__grid">
               <div className="analytics-page__full-width">
                 <MonthStatsRow
-                  cardId={selectedCardId}
+                  accountId={selectedAccountId}
                   year={selectedPeriod.year}
                   month={selectedPeriod.month}
                 />
               </div>
               <div className="analytics-page__full-width">
-                <MonthOverviewChart cardId={selectedCardId} />
+                <MonthOverviewChart accountId={selectedAccountId} />
               </div>
               <TopCategoriesTable
                 title="Top 10 Categories"
                 groupByField="categoryName"
                 columnLabel="Category"
                 barColor="--cl-colour-chart-categorical-default-01"
-                cardId={selectedCardId}
+                accountId={selectedAccountId}
                 year={selectedPeriod.year}
                 month={selectedPeriod.month}
               />
@@ -79,7 +74,7 @@ export function AnalyticsPage() {
                 groupByField="subcategoryName"
                 columnLabel="Subcategory"
                 barColor="--cl-colour-base-green-10"
-                cardId={selectedCardId}
+                accountId={selectedAccountId}
                 year={selectedPeriod.year}
                 month={selectedPeriod.month}
               />
@@ -88,7 +83,7 @@ export function AnalyticsPage() {
                 groupByField="brandName"
                 columnLabel="Brand"
                 barColor="--cl-colour-base-red-10"
-                cardId={selectedCardId}
+                accountId={selectedAccountId}
                 year={selectedPeriod.year}
                 month={selectedPeriod.month}
               />

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { ChevronDown, CircleX, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
@@ -18,8 +18,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
 import { useAddTransaction, useUpdateTransaction } from '@/api/transactions'
-import { useCategories, useCards, useBrands, useLocations, withIcon } from '@/api/reference'
+import { useCategories, useCards, useAccounts, useBrands, useLocations, withIcon } from '@/api/reference'
 import { useBudgetStatus } from '@/api/budgets'
+import { useAccountBudgets } from '@/api/accounts'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useServerStatus } from '@/context/ServerStatusContext'
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
@@ -122,6 +123,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const { serverStatus, enqueue } = useServerStatus()
   const { data: categoriesData = [] } = useCategories()
   const { data: cardsData = [] } = useCards()
+  const { data: accountsData = [] } = useAccounts()
   const { data: brandsData = [] } = useBrands()
   const { data: locationsData = [] } = useLocations()
   const categories = categoriesData
@@ -148,8 +150,12 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const [brandName, setBrandName] = useState<string | null>(initialData?.brandName ?? null)
   const [cardName, setCardName] = useState<string | null>(initialData?.cardName ?? null)
   const [toCardName, setToCardName] = useState<string | null>(initialData?.toCardName ?? null)
+  const [accountId, setAccountId] = useState<string | null>(initialData?.accountId ?? null)
   const [locationName, setLocationName] = useState<string | null>(initialData?.locationName ?? null)
   const [description, setDescription] = useState(initialData?.description ?? '')
+
+  const [logAnother, setLogAnother] = useState(false)
+  const amountInputRef = useRef<HTMLInputElement | null>(null)
 
   const [categoryModalOpen, setCategoryModalOpen] = useState(false)
   const [subcategoryModalOpen, setSubcategoryModalOpen] = useState(false)
@@ -159,6 +165,8 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const isTransfer = type === 'TRANSFER'
   const cardLabel = type === 'EXPENSE' ? 'Payment Method' : type === 'INCOME' ? 'Income To' : 'From Card'
   const selectedCategory = categories.find((c) => c.name === categoryName)
+  const selectedCard = cards.find((c) => c.name === cardName)
+  const derivedAccountName = selectedCard?.accountName ?? null
 
   const today = useMemo(() => new Date(), [])
   const currentYear  = today.getFullYear()
@@ -180,6 +188,27 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
     }
     return null
   }, [budgetStatus, amount, isEditing, initialData, currencySymbol])
+
+  const { data: accountBudgets = [] } = useAccountBudgets(currentYear, currentMonth)
+  const accountBudgetWarning = useMemo(() => {
+    if (type !== 'EXPENSE' || !amount) return null
+    const parsed = parseFloat(amount)
+    if (isNaN(parsed) || parsed <= 0) return null
+    const effectiveAccountId = selectedCard?.accountId ?? accountId
+    if (!effectiveAccountId) return null
+    const ab = accountBudgets.find(
+      (b) => b.accountId === effectiveAccountId && b.budgetType === 'SPENDING_LIMIT',
+    )
+    if (!ab) return null
+    const baseProgress = isEditing ? ab.progress - (initialData?.amount ?? 0) : ab.progress
+    const projected = baseProgress + parsed
+    if (projected > ab.amount) {
+      const overage = (projected - ab.amount).toFixed(2)
+      const periodLabel = ab.period === 'WEEKLY' ? 'weekly' : 'monthly'
+      return `This will put "${ab.accountName}" ${currencySymbol}${overage} over the ${periodLabel} spending limit`
+    }
+    return null
+  }, [accountBudgets, type, amount, selectedCard, accountId, isEditing, initialData, currencySymbol])
   const availableSubcategories = selectedCategory?.subcategories.map((s) => s.name) ?? []
   const availableBrands = selectedCategory
     ? brands.filter((b) => b.categoryId === null || b.categoryId === selectedCategory.id)
@@ -194,6 +223,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
     setBrandName(null)
     setCardName(null)
     setToCardName(null)
+    setAccountId(null)
     setLocationName(null)
     setDescription('')
   }
@@ -250,7 +280,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
       return
     }
 
-    if (!cardName) return
+    if (!cardName && !accountId) return
     if (isTransfer && !toCardName) return
 
     const payload = {
@@ -263,6 +293,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
       locationName,
       cardName,
       toCardName: isTransfer ? toCardName : null,
+      accountId: accountId,
       description: description.trim() || null,
       currency: 'GBP',
     }
@@ -288,13 +319,24 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
         onOpenChange(false)
         return
       }
-      mutateCreate(fullPayload, { onSuccess: () => { resetForm(); onOpenChange(false) } })
+      mutateCreate(fullPayload, {
+        onSuccess: () => {
+          resetForm()
+          if (logAnother) {
+            const defaultCard = cardsData.find((c) => c.isDefault)
+            if (defaultCard) setCardName(defaultCard.name)
+            requestAnimationFrame(() => amountInputRef.current?.focus())
+          } else {
+            onOpenChange(false)
+          }
+        },
+      })
     }
   }
 
   const isSubmitDisabled = onSave
     ? !amount || parseFloat(amount) <= 0
-    : !amount || parseFloat(amount) <= 0 || !cardName || (isTransfer && !toCardName) || isPending
+    : !amount || parseFloat(amount) <= 0 || (!cardName && !accountId) || (isTransfer && !toCardName) || isPending
 
   return (
   <>
@@ -304,6 +346,11 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
         <div className="add-transaction-modal__overlay">
         <DialogPopup className="add-transaction-modal__popup">
           <div className="add-transaction-modal">
+            {logAnother && isPending && (
+              <div className="add-transaction-modal__saving-overlay">
+                <span className="add-transaction-modal__saving-spinner" />
+              </div>
+            )}
             <div className="add-transaction-modal__header">
               <DialogTitle>{isEditing ? 'Edit Transaction' : 'Add Transaction'}</DialogTitle>
               <DialogClose render={
@@ -333,6 +380,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
                 <div className="add-transaction-modal__amount-input">
                   <span className="add-transaction-modal__currency-prefix">{currencySymbol}</span>
                   <Input
+                    ref={amountInputRef}
                     type="number"
                     step="0.01"
                     min="0"
@@ -346,6 +394,9 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
 
               {budgetWarning && (
                 <p className="add-transaction-modal__budget-warning">{budgetWarning}</p>
+              )}
+              {accountBudgetWarning && (
+                <p className="add-transaction-modal__budget-warning">{accountBudgetWarning}</p>
               )}
 
               <div className="add-transaction-modal__field">
@@ -424,10 +475,29 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
                       value={cardName}
                       placeholder="Select card"
                       options={cards.map((c) => c.name)}
-                      onChange={setCardName}
+                      onChange={(val) => { setCardName(val); if (val) setAccountId(null) }}
                     />
                 }
+                {derivedAccountName && (
+                  <p className="add-transaction-modal__account-hint">Account: {derivedAccountName}</p>
+                )}
               </div>
+
+              {!cardName && accountsData.length > 0 && (
+                <div className="add-transaction-modal__field">
+                  <label className="add-transaction-modal__label">
+                    Account
+                    <span className="add-transaction-modal__label-hint">(if no card)</span>
+                  </label>
+                  <SelectField
+                    value={accountId}
+                    placeholder="Select account"
+                    options={accountsData.map((a) => a.id)}
+                    labels={accountsData.map((a) => a.name)}
+                    onChange={setAccountId}
+                  />
+                </div>
+              )}
 
               {isTransfer && (
                 <div className="add-transaction-modal__field">
@@ -457,10 +527,23 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
             </div>
 
             <div className="add-transaction-modal__footer">
-              <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
-              <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Save & Close'}
-              </Button>
+              {!isEditing && !onSave && (
+                <label className="add-transaction-modal__log-another">
+                  <input
+                    type="checkbox"
+                    className="add-transaction-modal__log-another-checkbox"
+                    checked={logAnother}
+                    onChange={(e) => setLogAnother(e.target.checked)}
+                  />
+                  <span>Log another</span>
+                </label>
+              )}
+              <div className="add-transaction-modal__footer-actions">
+                <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
+                <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
+                  {isPending ? 'Saving...' : isEditing ? 'Save Changes' : logAnother ? 'Save & Log Another' : 'Save & Close'}
+                </Button>
+              </div>
             </div>
           </div>
         </DialogPopup>
@@ -474,12 +557,14 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
       onCreated={(name) => { setCategoryName(name); setSubcategoryName(null) }}
     />
     <SubcategoryModal
+      key={selectedCategory?.id ?? 'no-category'}
       open={subcategoryModalOpen}
       onOpenChange={setSubcategoryModalOpen}
       defaultCategoryId={selectedCategory?.id}
       onCreated={(name) => setSubcategoryName(name)}
     />
     <BrandModal
+      key={selectedCategory?.id ?? 'no-category'}
       open={brandModalOpen}
       onOpenChange={setBrandModalOpen}
       defaultCategoryId={selectedCategory?.id}

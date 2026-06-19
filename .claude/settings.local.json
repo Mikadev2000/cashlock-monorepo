@@ -60,7 +60,16 @@
       "Bash(export JAVA_HOME=\"/home/mika/.android/cli/bundles/4a1309e91b838662363f3e53cdd5198bba9eff3b/jre\")",
       "Bash(./node_modules/.bin/tsc --noEmit --skipLibCheck)",
       "Bash(./node_modules/.bin/tsc --noEmit)",
-      "Bash(echo \"Exit: $?\")"
+      "Bash(echo \"Exit: $?\")",
+      "Bash(git push *)",
+      "Bash(gh auth *)",
+      "Bash(git remote *)",
+      "Bash(ssh-keygen *)",
+      "Bash(cp /mnt/c/Users/Charm/.ssh/id_ed25519 ~/.ssh/id_ed25519)",
+      "Bash(cp /mnt/c/Users/Charm/.ssh/id_ed25519.pub ~/.ssh/id_ed25519.pub)",
+      "Bash(chmod 600 ~/.ssh/id_ed25519)",
+      "Bash(chmod 644 ~/.ssh/id_ed25519.pub)",
+      "Bash(ssh -T git@github.com)"
     ]
   }
 }

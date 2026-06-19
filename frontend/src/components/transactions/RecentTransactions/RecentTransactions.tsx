@@ -57,7 +57,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
       {
         field: 'categoryName',
         headerName: 'Category',
-        width: 110,
+        width: 130,
         valueFormatter: ({ value }) => {
           const name = value as string | null
           return name ? withIcon(catIconMap.get(name), name) : '—'
@@ -66,7 +66,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
       {
         field: 'subcategoryName',
         headerName: 'Subcategory',
-        width: 120,
+        width: 130,
         valueFormatter: ({ value }) => {
           const name = value as string | null
           return name ? withIcon(subIconMap.get(name), name) : '—'

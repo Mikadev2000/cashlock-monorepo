@@ -47,7 +47,7 @@ export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId,
   const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name ?? null
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) { setName(''); setCategoryId(null) }
+    if (!nextOpen) { setName(''); setCategoryId(defaultCategoryId ?? null) }
     onOpenChange(nextOpen)
   }
 
