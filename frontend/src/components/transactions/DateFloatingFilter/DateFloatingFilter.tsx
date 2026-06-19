@@ -56,12 +56,10 @@ export function DateFloatingFilter(props: CustomFloatingFilterProps) {
   const triggerRef  = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const isActive = props.model !== null
-  const label    = getLabel(props.model, activePreset)
+  const effectivePreset = props.model ? activePreset : null
 
-  useEffect(() => {
-    if (!props.model) setActivePreset(null)
-  }, [props.model])
+  const isActive = props.model !== null
+  const label    = getLabel(props.model, effectivePreset)
 
   function open() {
     if (triggerRef.current) {
@@ -101,7 +99,7 @@ export function DateFloatingFilter(props: CustomFloatingFilterProps) {
   }
 
   function openCustomModal() {
-    if (props.model && !activePreset) {
+    if (props.model && !effectivePreset) {
       const m = props.model as Record<string, unknown>
       setCustomFrom((m.dateFrom as string | null)?.slice(0, 10) ?? '')
       setCustomTo((m.dateTo   as string | null)?.slice(0, 10) ?? '')
@@ -158,7 +156,7 @@ export function DateFloatingFilter(props: CustomFloatingFilterProps) {
                 key={preset.value}
                 className={cn(
                   'date-floating-filter__option',
-                  activePreset === preset.value && 'date-floating-filter__option--active',
+                  effectivePreset === preset.value && 'date-floating-filter__option--active',
                 )}
                 onClick={() => applyPreset(preset)}
               >
@@ -171,7 +169,7 @@ export function DateFloatingFilter(props: CustomFloatingFilterProps) {
             <button
               className={cn(
                 'date-floating-filter__option',
-                isActive && !activePreset && 'date-floating-filter__option--active',
+                isActive && !effectivePreset && 'date-floating-filter__option--active',
               )}
               onClick={openCustomModal}
             >
