@@ -205,4 +205,40 @@
       }
     }
   }
+
+  &__totals-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding-inline: var(--cl-size-space-3);
+    border-top: 1px solid var(--cl-colour-border-light);
+    background-color: var(--cl-colour-surface-subtle, oklch(0.98 0 0));
+    font-size: var(--cl-size-font-12);
+  }
+
+  &__totals-label {
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__totals-amounts {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-3);
+  }
+
+  &__totals-item {
+    font-weight: var(--cl-font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--cl-colour-text);
+
+    &--credit { color: var(--cl-colour-success-text); }
+    &--debit  { color: var(--cl-colour-error-text); }
+
+    &--net {
+      padding-left: var(--cl-size-space-3);
+      border-left: 1px solid var(--cl-colour-border-light);
+    }
+  }
 }

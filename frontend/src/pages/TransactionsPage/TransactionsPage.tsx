@@ -121,6 +121,7 @@ export function TransactionsPage() {
   const gridApiRef = useRef<GridApi | null>(null)
   const [displayedCount, setDisplayedCount] = useState<number>(0)
   const [dateRange, setDateRange] = useState<{ min: string; max: string } | null>(null)
+  const [filteredTotals, setFilteredTotals] = useState<{ expenses: number; income: number; transfers: number } | null>(null)
 
   const rowData = useMemo(() => transactions ?? [], [transactions])
 
@@ -140,6 +141,21 @@ export function TransactionsPage() {
     api.forEachNodeAfterFilter((node) => { if (node.data) visible.push(node.data) })
     setDisplayedCount(visible.length)
     setDateRange(computeRange(visible))
+
+    if (api.isAnyFilterPresent() && visible.length > 0) {
+      const totals = visible.reduce(
+        (acc, tx) => {
+          if (tx.type === 'EXPENSE') acc.expenses += tx.amount
+          else if (tx.type === 'INCOME') acc.income += tx.amount
+          else if (tx.type === 'TRANSFER') acc.transfers += tx.amount
+          return acc
+        },
+        { expenses: 0, income: 0, transfers: 0 },
+      )
+      setFilteredTotals(totals)
+    } else {
+      setFilteredTotals(null)
+    }
   }, [])
 
   useEffect(() => {
@@ -161,6 +177,11 @@ export function TransactionsPage() {
     const latest = rowData.reduce((a, b) => (a.date > b.date ? a : b))
     return format(parseISO(latest.date), 'dd MMM yyyy')
   }, [rowData])
+
+  const fmt = useCallback(
+    (n: number) => new Intl.NumberFormat('en', { style: 'currency', currency }).format(Math.abs(n)),
+    [currency],
+  )
 
   const periodLabel = `Last ${windowDays} days`
 
@@ -430,6 +451,36 @@ export function TransactionsPage() {
                   updateGridStats(params.api)
                 }}
               />
+            )}
+            {filteredTotals && (
+              <div className="transactions-page__totals-row">
+                <span className="transactions-page__totals-label">Totals ({displayedCount})</span>
+                <div className="transactions-page__totals-amounts">
+                  {filteredTotals.expenses > 0 && (
+                    <span className="transactions-page__totals-item transactions-page__totals-item--debit">
+                      −{fmt(filteredTotals.expenses)}
+                    </span>
+                  )}
+                  {filteredTotals.income > 0 && (
+                    <span className="transactions-page__totals-item transactions-page__totals-item--credit">
+                      +{fmt(filteredTotals.income)}
+                    </span>
+                  )}
+                  {filteredTotals.transfers > 0 && (
+                    <span className="transactions-page__totals-item">
+                      {fmt(filteredTotals.transfers)} transferred
+                    </span>
+                  )}
+                  <span className={cn(
+                    'transactions-page__totals-item transactions-page__totals-item--net',
+                    filteredTotals.income - filteredTotals.expenses >= 0
+                      ? 'transactions-page__totals-item--credit'
+                      : 'transactions-page__totals-item--debit',
+                  )}>
+                    Net {fmt(filteredTotals.income - filteredTotals.expenses)}
+                  </span>
+                </div>
+              </div>
             )}
           </Card>
         </TabsPanel>

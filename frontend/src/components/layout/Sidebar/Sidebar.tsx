@@ -9,6 +9,7 @@ import {
   LineChart,
   PiggyBank,
   Tag,
+  TrendingUp,
   Wallet,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -22,6 +23,7 @@ const navItems = [
   { to: '/cards', label: 'Cards', icon: CreditCard },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },
   { to: '/analytics', label: 'Analytics', icon: LineChart },
+  { to: '/forecast', label: 'Forecast', icon: TrendingUp },
 ]
 
 interface SidebarProps {
