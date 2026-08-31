@@ -5,7 +5,7 @@
   50%       { opacity: 1; }
 }
 
-.month-overview-chart {
+.monthly-spending-chart {
 
   &__title-row {
     @include flex-row;
@@ -26,6 +26,10 @@
     font-weight: var(--cl-font-weight-bold);
     color: var(--cl-colour-error-text);
     white-space: nowrap;
+  }
+
+  &__nav {
+    @include flex-row(var(--cl-size-space-1));
   }
 
   &__skeleton {

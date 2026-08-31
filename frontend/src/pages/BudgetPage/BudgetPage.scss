@@ -7,16 +7,17 @@
     display: flex;
     flex-direction: column;
     gap: var(--cl-size-space-3);
-    padding-top: var(--cl-size-space-3);
-    padding-bottom: var(--cl-size-space-4);
-    padding-inline: var(--cl-size-space-5);
+    padding-top: var(--cl-size-space-6);
+    padding-bottom: var(--cl-size-space-5);
     background-color: var(--cl-colour-background);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    max-width: 1200px;
+    margin-inline: auto;
+    width: 100%;
   }
 
   &__header-top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--cl-size-space-3);
   }
@@ -34,9 +35,7 @@
   }
 
   &__content {
-    padding: var(--cl-size-space-5);
-    padding-top: var(--cl-size-space-4);
-    max-width: 1600px;
+    max-width: 1200px;
     margin-inline: auto;
   }
 
@@ -79,13 +78,6 @@
     font-size: var(--cl-size-font-14);
     margin: 0;
     text-align: center;
-  }
-
-  &__tab-actions {
-    display: flex;
-    justify-content: flex-end;
-    padding: var(--cl-size-space-3) var(--cl-size-space-5);
-    border-bottom: 1px solid var(--cl-colour-border-light);
   }
 
   &__account-budgets {

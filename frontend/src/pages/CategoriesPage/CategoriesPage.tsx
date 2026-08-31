@@ -495,7 +495,7 @@ export function CategoriesPage() {
               </Button>
             </div>
           </div>
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="categories">Categories</TabsTrigger>
             <TabsTrigger value="subcategories">Subcategories</TabsTrigger>
             <TabsTrigger value="brands">Brands</TabsTrigger>

@@ -21,9 +21,8 @@ import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/S
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
-import { useCategoryIconMap, useAccounts, withIcon } from '@/api/reference'
+import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
-import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
 
@@ -106,13 +105,7 @@ export function TransactionsPage() {
 
   const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
   const { catIconMap, subIconMap } = useCategoryIconMap()
-  const { data: accountsData = [] } = useAccounts()
-  const accountOptions = useMemo(
-    () => [...accountsData].sort((a, b) => a.name.localeCompare(b.name)),
-    [accountsData],
-  )
 
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [repeatTx, setRepeatTx] = useState<Transaction | null>(null)
@@ -172,18 +165,10 @@ export function TransactionsPage() {
     [mutateDelete],
   )
 
-  const lastSynced = useMemo(() => {
-    if (!rowData.length) return '—'
-    const latest = rowData.reduce((a, b) => (a.date > b.date ? a : b))
-    return format(parseISO(latest.date), 'dd MMM yyyy')
-  }, [rowData])
-
   const fmt = useCallback(
     (n: number) => new Intl.NumberFormat('en', { style: 'currency', currency }).format(Math.abs(n)),
     [currency],
   )
-
-  const periodLabel = `Last ${windowDays} days`
 
   const columnDefs = useMemo<ColDef<Transaction>[]>(
     () => [
@@ -198,6 +183,7 @@ export function TransactionsPage() {
         valueFormatter: ({ value }) =>
           value ? format(parseISO(value as string), 'dd MMM yyyy') : '—',
         filterParams: {
+          inRangeInclusive: true,
           comparator: (filterDate: Date, cellValue: string) => {
             if (!cellValue) return -1
             const d = parseISO(cellValue)
@@ -363,25 +349,7 @@ export function TransactionsPage() {
               </Button>
             </div>
           </div>
-          <div className="transactions-page__meta">
-            <div className="transactions-page__meta-item">
-              <span className="transactions-page__meta-label">Account</span>
-              <AccountDropdown
-                accounts={accountOptions}
-                selectedId={selectedAccountId}
-                onSelect={setSelectedAccountId}
-              />
-            </div>
-            <div className="transactions-page__meta-item">
-              <span className="transactions-page__meta-label">Period</span>
-              <span className="transactions-page__meta-value">{periodLabel}</span>
-            </div>
-            <div className="transactions-page__meta-item">
-              <span className="transactions-page__meta-label">Last Synced</span>
-              <span className="transactions-page__meta-value">{lastSynced}</span>
-            </div>
-          </div>
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
