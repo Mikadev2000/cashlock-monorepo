@@ -14,6 +14,10 @@
     display: flex;
     align-items: center;
     gap: var(--cl-size-space-2);
+
+    .breadcrumb {
+      margin-left: var(--cl-size-space-3);
+    }
   }
 
   &__logo {
@@ -35,46 +39,10 @@
     gap: var(--cl-size-space-2);
   }
 
-  &__theme-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--cl-size-space-1) 6px;
-  }
-
-  &__theme-label {
-    font-size: var(--cl-size-font-14);
-    color: var(--cl-colour-text);
-  }
-
-  &__theme-switcher {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    background-color: var(--cl-colour-surface-secondary);
-    border-radius: var(--cl-size-radius-3);
-    padding: 2px;
-  }
-
-  &__theme-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: var(--cl-size-radius-2);
-    color: var(--cl-colour-text-muted);
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-
-    &:hover {
-      color: var(--cl-colour-text);
-    }
-
-    &--active {
-      background-color: var(--cl-colour-background);
-      color: var(--cl-colour-text);
-      box-shadow: 0 0 0 1px var(--cl-colour-border-light);
+  &__ask-ai-btn {
+    svg {
+      width: 0.875rem;
+      height: 0.875rem;
     }
   }
 
