@@ -103,7 +103,7 @@ export function MonthlySpendingChart({ accountId, year, selectedMonth, onSelectP
         xKey: 'label',
         yKey: 'total',
         cornerRadius: 4,
-        widthRatio: 0.6,
+        widthRatio: 0.46,
         strokeWidth: 0,
         cursor: 'pointer',
         itemStyler: ({ datum }: { datum: MonthDatum }) => ({

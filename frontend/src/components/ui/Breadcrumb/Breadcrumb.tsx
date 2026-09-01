@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import './Breadcrumb.scss'
 
 const PAGE_LABELS: Record<string, string> = {
@@ -23,9 +23,6 @@ export function Breadcrumb() {
   return (
     <nav className="breadcrumb" aria-label="Breadcrumb">
       <ol className="breadcrumb__list">
-        <li className="breadcrumb__item">
-          <Link to="/" className="breadcrumb__link">Home</Link>
-        </li>
         <li className="breadcrumb__separator" aria-hidden="true">/</li>
         <li className="breadcrumb__item breadcrumb__item--current" aria-current="page">
           {currentLabel}

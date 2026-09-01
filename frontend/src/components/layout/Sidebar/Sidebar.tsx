@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { NavLink } from 'react-router'
 import {
   ArrowLeftRight,
-  ChevronLeft,
-  ChevronRight,
   CreditCard,
   LayoutDashboard,
   LineChart,
@@ -27,21 +25,15 @@ const navItems = [
 ]
 
 interface SidebarProps {
+  isLocked?: boolean
   isMobileOpen?: boolean
   onMobileClose?: () => void
 }
 
-export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
-  const [isLocked, setIsLocked] = useState(
-    () => localStorage.getItem('sidebar-locked') === 'true',
-  )
+export function Sidebar({ isLocked, isMobileOpen, onMobileClose }: SidebarProps) {
   const [isHovered, setIsHovered] = useState(false)
 
   const isOpen = isLocked || isHovered
-
-  useEffect(() => {
-    localStorage.setItem('sidebar-locked', String(isLocked))
-  }, [isLocked])
 
   return (
     <aside
@@ -70,16 +62,6 @@ export function Sidebar({ isMobileOpen, onMobileClose }: SidebarProps) {
           </NavLink>
         ))}
       </nav>
-
-      <div className="sidebar__footer">
-        <button
-          className="sidebar__toggle"
-          onClick={() => setIsLocked((l) => !l)}
-          aria-label={isLocked ? 'Unlock sidebar' : 'Lock sidebar open'}
-        >
-          {isLocked ? <ChevronLeft /> : <ChevronRight />}
-        </button>
-      </div>
     </aside>
   )
 }

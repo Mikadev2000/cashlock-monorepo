@@ -1,13 +1,13 @@
 
 import { useRef } from 'react'
 import { useNavigate } from 'react-router'
-// import { MetalFx } from 'metal-fx'
 import logo from '@/assets/ic_cashlock_logo.png'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Avatar, AvatarFallback } from '@/components/ui/Avatar/Avatar'
 import { Button } from '@/components/ui/Button/Button'
 import { Breadcrumb } from '@/components/ui/Breadcrumb/Breadcrumb'
+import { BorderGlow } from '@/components/ui/BorderGlow/BorderGlow'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,14 +15,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { Moon, Sun, Settings, LogOut, Menu, Sparkles } from 'lucide-react'
+import { Moon, Sun, Settings, LogOut, PanelLeft, Sparkles } from 'lucide-react'
 import './Header.scss'
 
 interface HeaderProps {
-  onMobileMenuToggle?: () => void
+  onSidebarToggle: () => void
 }
 
-export function Header({ onMobileMenuToggle }: HeaderProps) {
+export function Header({ onSidebarToggle }: HeaderProps) {
   const { user, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
@@ -34,11 +34,11 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
     <header className="header">
       <div className="header__brand">
         <button
-          className="header__menu-btn"
-          onClick={onMobileMenuToggle}
-          aria-label="Open navigation menu"
+          className="header__toggle-btn"
+          onClick={onSidebarToggle}
+          aria-label="Toggle navigation menu"
         >
-          <Menu size={20} />
+          <PanelLeft size={16} />
         </button>
         <img src={logo} alt="" className="header__logo" />
         <span className="header__title">Cashlock</span>
@@ -46,12 +46,12 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
       </div>
 
       <div className="header__actions">
-        {/* <MetalFx preset="chromatic" theme={theme} strength={1} reflectionTargets={[avatarTriggerRef]}> */}
-          <Button variant="outline">
-            <Sparkles size={14} />
+        <BorderGlow speed={8} ring={1} glow={false}>
+          <Button variant="outline" className="header__ask-ai-btn">
+            <Sparkles size={14} fill="currentColor" />
             Ask AI
           </Button>
-        {/* </MetalFx> */}
+        </BorderGlow>
         <DropdownMenu>
           <DropdownMenuTrigger render={
             <button ref={avatarTriggerRef} className="header__avatar-trigger">

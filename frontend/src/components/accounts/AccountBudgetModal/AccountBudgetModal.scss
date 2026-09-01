@@ -170,11 +170,34 @@
   }
 
   &__delete-btn {
-    color: var(--cl-colour-error-text);
-    border-color: var(--cl-colour-error-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-semi);
+    font-family: inherit;
+    border-radius: var(--cl-size-radius-3);
+    background-color: var(--cl-colour-base-red-9);
+    border: 1px solid var(--cl-colour-base-red-9);
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 
-    &:hover {
-      background-color: var(--cl-colour-error-background);
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--cl-colour-base-red-9) 85%, black);
+      border-color: color-mix(in srgb, var(--cl-colour-base-red-9) 85%, black);
+    }
+
+    &:disabled {
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cl-colour-base-red-9);
+      outline-offset: 2px;
     }
   }
 }

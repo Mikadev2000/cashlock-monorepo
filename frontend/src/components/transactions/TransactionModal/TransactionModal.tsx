@@ -558,14 +558,14 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
       onCreated={(name) => { setCategoryName(name); setSubcategoryName(null) }}
     />
     <SubcategoryModal
-      key={selectedCategory?.id ?? 'no-category'}
+      key={`subcategory-${selectedCategory?.id ?? 'no-category'}`}
       open={subcategoryModalOpen}
       onOpenChange={setSubcategoryModalOpen}
       defaultCategoryId={selectedCategory?.id}
       onCreated={(name) => setSubcategoryName(name)}
     />
     <BrandModal
-      key={selectedCategory?.id ?? 'no-category'}
+      key={`brand-${selectedCategory?.id ?? 'no-category'}`}
       open={brandModalOpen}
       onOpenChange={setBrandModalOpen}
       defaultCategoryId={selectedCategory?.id}
