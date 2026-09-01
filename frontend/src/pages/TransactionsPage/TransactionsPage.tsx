@@ -82,12 +82,12 @@ const agTheme = themeQuartz.withParams({
   headerTextColor: '#4e4e4e',
   borderColor: 'rgba(0, 0, 0, 0.3)',
   headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.91 0.04 140)',
+  rowHoverColor: 'oklch(0.97 0 0)',
   accentColor: 'oklch(0.43 0.12 142)',
   chromeBackgroundColor: 'oklch(1 0 0)',
   fontFamily: 'Inter Variable, Inter, sans-serif',
   fontSize: 12,
-  rowHeight: 44,
+  rowHeight: 34,
   headerHeight: 42,
 })
 
@@ -203,7 +203,7 @@ export function TransactionsPage() {
           const name = value as string | null
           return name ? withIcon(catIconMap.get(name), name) : '—'
         },
-        width: 110,
+        width: 140,
       },
       {
         field: 'subcategoryName',
@@ -251,7 +251,7 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilter: true,
         floatingFilterComponent: SetFloatingFilter,
-        width: 140,
+        width: 120,
         cellRenderer: ({ data }: { data: Transaction | undefined }) => {
           if (!data) return null
           if (data.type === 'TRANSFER' && data.toCardName) {
@@ -269,7 +269,7 @@ export function TransactionsPage() {
         type: 'numericColumn',
         cellStyle: { textAlign: 'left' },
         headerClass: 'ag-left-aligned-header',
-        width: 130,
+        width: 110,
         cellRenderer: ({ data }: { data: Transaction | undefined }) => {
           if (!data) return null
           const formatted = new Intl.NumberFormat('en', {

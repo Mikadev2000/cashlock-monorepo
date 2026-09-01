@@ -1,0 +1,40 @@
+<svg width="1384" height="965" viewBox="0 0 1384 965" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="cl-aurora-blur-soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="70" />
+    </filter>
+    <filter id="cl-aurora-blur-heavy" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="110" />
+    </filter>
+    <filter id="cl-aurora-blur-fine" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="45" />
+    </filter>
+  </defs>
+
+  <g opacity="0.05">
+    <!-- broad base wash, lower two-thirds -->
+    <ellipse cx="120" cy="880" rx="520" ry="360" fill="#7419EB" filter="url(#cl-aurora-blur-heavy)" />
+    <ellipse cx="1300" cy="820" rx="560" ry="380" fill="#EB19B7" filter="url(#cl-aurora-blur-heavy)" fill-opacity="0.85" />
+    <ellipse cx="700" cy="1000" rx="620" ry="340" fill="#C819EB" filter="url(#cl-aurora-blur-heavy)" fill-opacity="0.8" />
+
+    <!-- mid-layer organic clouds -->
+    <ellipse cx="260" cy="700" rx="380" ry="240" fill="#A68DAB" filter="url(#cl-aurora-blur-soft)" transform="rotate(-18 260 700)" fill-opacity="0.7" />
+    <ellipse cx="560" cy="780" rx="420" ry="260" fill="#D755FF" filter="url(#cl-aurora-blur-soft)" transform="rotate(12 560 780)" fill-opacity="0.75" />
+    <ellipse cx="950" cy="720" rx="380" ry="250" fill="#EFAEFC" filter="url(#cl-aurora-blur-soft)" transform="rotate(-10 950 720)" fill-opacity="0.7" />
+    <ellipse cx="1180" cy="900" rx="340" ry="230" fill="#EB1939" filter="url(#cl-aurora-blur-soft)" transform="rotate(20 1180 900)" fill-opacity="0.6" />
+    <ellipse cx="40" cy="600" rx="300" ry="220" fill="#EB1997" filter="url(#cl-aurora-blur-soft)" transform="rotate(-24 40 600)" fill-opacity="0.55" />
+
+    <!-- warm accent pockets, lower corners -->
+    <ellipse cx="1020" cy="860" rx="220" ry="150" fill="#EB6319" filter="url(#cl-aurora-blur-fine)" fill-opacity="0.5" />
+    <ellipse cx="200" cy="920" rx="240" ry="160" fill="#FFF1DE" filter="url(#cl-aurora-blur-fine)" fill-opacity="0.8" />
+    <ellipse cx="720" cy="900" rx="260" ry="150" fill="#FFF1DE" filter="url(#cl-aurora-blur-fine)" fill-opacity="0.65" />
+
+    <!-- soft rising wisps bridging toward mid-page, kept below the vertical midline -->
+    <ellipse cx="450" cy="560" rx="260" ry="150" fill="#D755FF" filter="url(#cl-aurora-blur-fine)" transform="rotate(-8 450 560)" fill-opacity="0.4" />
+    <ellipse cx="1050" cy="540" rx="240" ry="140" fill="#7419EB" filter="url(#cl-aurora-blur-fine)" transform="rotate(14 1050 540)" fill-opacity="0.35" />
+    <ellipse cx="820" cy="500" rx="200" ry="120" fill="#EB19B7" filter="url(#cl-aurora-blur-fine)" transform="rotate(-6 820 500)" fill-opacity="0.3" />
+
+    <!-- faintest single wisp reaching into the upper half, kept minimal -->
+    <ellipse cx="900" cy="380" rx="180" ry="100" fill="#C819EB" filter="url(#cl-aurora-blur-fine)" transform="rotate(10 900 380)" fill-opacity="0.18" />
+  </g>
+</svg>

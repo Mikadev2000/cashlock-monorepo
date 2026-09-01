@@ -1,0 +1,112 @@
+/*
+ * A CSS-only animated metallic ring — the same visual idea as MetalFx, with no
+ * WebGL context, no canvas, no requestAnimationFrame and no observers.
+ *
+ * Two tricks do all the work:
+ *  1. @property registers --bglow-angle as a real <angle>, which makes it
+ *     interpolatable. Un-registered custom properties animate as discrete
+ *     strings, so the gradient would jump rather than sweep.
+ *  2. The mask pair hollows out the centre. The ::before box is inset:0 with a
+ *     `padding` equal to the ring width; masking "everything" minus
+ *     "the content box" leaves exactly the padding band — a rounded ring that
+ *     follows border-radius for free. This is the CSS equivalent of the
+ *     destination-out hole punch MetalFx does on its 2D canvas.
+ */
+
+@property --bglow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.border-glow {
+  position: relative;
+  display: inline-flex;
+  border-radius: var(--bglow-radius, 8px);
+  /* Keeps the ring's stacking local so it can't interleave with page content. */
+  isolation: isolate;
+}
+
+.border-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--bglow-ring, 2px);
+  background: conic-gradient(from var(--bglow-angle), var(--bglow-colors));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: bglow-spin var(--bglow-speed, 4s) linear infinite;
+  animation-play-state: var(--bglow-play, running);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Soft halo, echoing MetalFx's SVG glow. Same gradient, blurred and scaled out,
+   behind the ring rather than in front of it. */
+.border-glow[data-glow='true']::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--bglow-angle), var(--bglow-colors));
+  filter: blur(6px);
+  opacity: 0.45;
+  animation: bglow-spin var(--bglow-speed, 4s) linear infinite;
+  animation-play-state: var(--bglow-play, running);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.border-glow > * {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes bglow-spin {
+  to {
+    --bglow-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .border-glow::before,
+  .border-glow[data-glow='true']::after {
+    animation: none;
+  }
+}
+
+/*
+ * Support floor: @property needs Chrome 85+ / Safari 16.4+ / Firefox 128+.
+ * Below that the ring still renders correctly, it just sits frozen at 0deg,
+ * because an unregistered custom property animates as a discrete string.
+ *
+ * There is no reliable @supports probe for this — a declaration containing
+ * var() counts as valid at parse time, so `@supports (background:
+ * conic-gradient(from var(--bglow-angle), red, blue))` is true in every engine,
+ * including ones that cannot animate it. `@supports at-rule(@property)` is the
+ * standards-track test but is itself newer than the thing it tests.
+ *
+ * If you need to animate below that floor, use the .border-glow--sweep
+ * modifier: it travels a linear gradient via background-position, which every
+ * engine animates. It sweeps rather than rotates, which at 1-3px reads much
+ * the same.
+ */
+.border-glow--sweep::before,
+.border-glow--sweep[data-glow='true']::after {
+  background: linear-gradient(90deg, var(--bglow-colors));
+  background-size: 300% 100%;
+  animation-name: bglow-sweep;
+}
+
+@keyframes bglow-sweep {
+  to {
+    background-position: -300% 0;
+  }
+}

@@ -55,6 +55,7 @@
   }
 
   &__list[data-variant="line"] {
+    align-self: stretch;
     gap: var(--cl-size-space-1-0);
     border-bottom: 1px solid var(--cl-colour-border);
 
@@ -87,7 +88,7 @@
         border-color: transparent;
 
         &::after {
-          background: var(--cl-colour-success-fill);
+          background: var(--cl-colour-text);
         }
       }
     }

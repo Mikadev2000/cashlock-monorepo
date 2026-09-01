@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--cl-size-space-5);
+  padding: 0 var(--cl-size-space-3);
   background-color: var(--cl-colour-background);
   border-bottom: 1px solid var(--cl-colour-border-muted);
 
@@ -14,10 +14,6 @@
     display: flex;
     align-items: center;
     gap: var(--cl-size-space-2);
-
-    .breadcrumb {
-      margin-left: var(--cl-size-space-3);
-    }
   }
 
   &__logo {
@@ -39,7 +35,21 @@
     gap: var(--cl-size-space-2);
   }
 
-  &__ask-ai-btn {
+  &__ask-ai-btn.button {
+    color: var(--cl-colour-text-light);
+    font-weight: var(--cl-font-weight-semi);
+    /* BorderGlow's ring sits behind this button and shows through the
+       border band. border-color alone isn't enough to reveal it — by
+       default background-clip is border-box, so the button's own fill
+       still paints under a "transparent" border. Clipping the background
+       to padding-box leaves that band truly empty. */
+    border-color: transparent;
+    background-clip: padding-box;
+
+    &:hover {
+      color: var(--cl-colour-text-light);
+    }
+
     svg {
       width: 0.875rem;
       height: 0.875rem;
@@ -47,7 +57,6 @@
   }
 
   &__avatar-trigger {
-    border-radius: 50%;
     outline: none;
     cursor: pointer;
 
@@ -56,8 +65,8 @@
     }
   }
 
-  &__menu-btn {
-    display: none;
+  &__toggle-btn {
+    display: flex;
     align-items: center;
     justify-content: center;
     width: 2rem;
@@ -70,10 +79,6 @@
     &:hover {
       background-color: var(--cl-colour-surface-secondary);
       color: var(--cl-colour-text);
-    }
-
-    @include breakpoint-down(xs) {
-      display: flex;
     }
   }
 }

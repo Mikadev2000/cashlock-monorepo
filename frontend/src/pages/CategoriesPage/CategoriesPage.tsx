@@ -43,12 +43,12 @@ const agTheme = themeQuartz.withParams({
   headerTextColor: '#4e4e4e',
   borderColor: 'rgba(0, 0, 0, 0.3)',
   headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.91 0.04 140)',
+  rowHoverColor: 'oklch(0.97 0 0)',
   accentColor: 'oklch(0.43 0.12 142)',
   chromeBackgroundColor: 'oklch(1 0 0)',
   fontFamily: 'Inter Variable, Inter, sans-serif',
   fontSize: 12,
-  rowHeight: 44,
+  rowHeight: 34,
   headerHeight: 42,
 })
 
@@ -477,19 +477,19 @@ export function CategoriesPage() {
           <div className="categories-page__header-top">
             <h1 className="categories-page__title">Categories & Brands</h1>
             <div className="categories-page__actions">
-              <Button size="sm" onClick={() => setAddCategoryOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddCategoryOpen(true)}>
                 <Plus size={14} />
                 Add Category
               </Button>
-              <Button size="sm" onClick={() => setAddSubcategoryOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddSubcategoryOpen(true)}>
                 <Plus size={14} />
                 Add Subcategory
               </Button>
-              <Button size="sm" onClick={() => setAddBrandOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddBrandOpen(true)}>
                 <Plus size={14} />
                 Add Brand
               </Button>
-              <Button size="sm" onClick={() => setAddLocationOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddLocationOpen(true)}>
                 <Plus size={14} />
                 Add Location
               </Button>
