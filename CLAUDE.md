@@ -31,10 +31,10 @@ Not using a monorepo tool — plain Git repo with separate directories.
 
 ### Frontend (`cd frontend`)
 ```
-npm run dev          # Vite dev server (port 5173)
-npm run build        # Production build → dist/
-npm test             # Vitest
-npm run lint         # ESLint
+yarn dev          # Vite dev server (port 5173)
+yarn build        # Production build → dist/
+yarn test             # Vitest
+yarn lint         # ESLint
 ```
 
 ### Backend (`cd backend`)
@@ -109,4 +109,4 @@ All application tables live in the `app` schema (not `public`). This keeps them 
 ## Testing
 
 - Backend: JUnit 5 + MockK (unit), Testcontainers (integration)
-- Frontend: Vitest + React Testing Library (components), MSW (API mocking), Playwright (E2E)
+- Frontend: Vitest + React Testing Library (components)
