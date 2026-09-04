@@ -8,7 +8,7 @@ import {
   type ColDef,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
-import { Card } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { CardModal } from '@/components/cards/CardModal/CardModal'
 import { useCards, useArchiveCard, type CardDto } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -154,26 +154,31 @@ export function CardsPage() {
 
       <div className="cards-page__content">
         <Card className="cards-page__grid">
-          {!isLoading && cards.length === 0 ? (
-            <div className="cards-page__empty">
-              <CreditCard size={40} className="cards-page__empty-icon" />
-              <h3 className="cards-page__empty-title">No cards yet</h3>
-              <p className="cards-page__empty-text">Add your first card to get started.</p>
-              <Button size="sm" onClick={() => setAddOpen(true)}>
-                <Plus size={14} />
-                Add Card
-              </Button>
-            </div>
-          ) : (
-            <AgGridReact<CardDto>
-              rowData={cards}
-              columnDefs={colDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={isLoading}
-            />
-          )}
+          <CardHeader>
+            <CardTitle>Cards</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!isLoading && cards.length === 0 ? (
+              <div className="cards-page__empty">
+                <CreditCard size={40} className="cards-page__empty-icon" />
+                <h3 className="cards-page__empty-title">No cards yet</h3>
+                <p className="cards-page__empty-text">Add your first card to get started.</p>
+                <Button size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus size={14} />
+                  Add Card
+                </Button>
+              </div>
+            ) : (
+              <AgGridReact<CardDto>
+                rowData={cards}
+                columnDefs={colDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={isLoading}
+              />
+            )}
+          </CardContent>
         </Card>
       </div>
 

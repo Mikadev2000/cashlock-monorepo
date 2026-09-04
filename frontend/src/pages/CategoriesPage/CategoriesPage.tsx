@@ -13,7 +13,7 @@ import {
   type RowHeightParams,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
-import { Card } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
 import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
@@ -505,60 +505,80 @@ export function CategoriesPage() {
 
         <TabsPanel value="categories">
           <Card className="categories-page__grid">
-            <AgGridReact<CategoryGridRow>
-              rowData={categoryRows}
-              columnDefs={categoryColDefs}
-              animateRows={false}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={categoriesLoading}
-              getRowId={getCategoryRowId}
-              getRowClass={getCategoryRowClass}
-              getRowHeight={getRowHeight}
-              isFullWidthRow={isFullWidthRow}
-              fullWidthCellRenderer={SubcategoryDetailRenderer}
-              context={gridContext}
-            />
+            <CardHeader>
+              <CardTitle>Categories</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<CategoryGridRow>
+                rowData={categoryRows}
+                columnDefs={categoryColDefs}
+                animateRows={false}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={categoriesLoading}
+                getRowId={getCategoryRowId}
+                getRowClass={getCategoryRowClass}
+                getRowHeight={getRowHeight}
+                isFullWidthRow={isFullWidthRow}
+                fullWidthCellRenderer={SubcategoryDetailRenderer}
+                context={gridContext}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
 
         <TabsPanel value="subcategories">
           <Card className="categories-page__grid">
-            <AgGridReact<SubcategoryRow>
-              rowData={subcategoryRows}
-              columnDefs={subcategoryColDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={categoriesLoading}
-            />
+            <CardHeader>
+              <CardTitle>Subcategories</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<SubcategoryRow>
+                rowData={subcategoryRows}
+                columnDefs={subcategoryColDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={categoriesLoading}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
 
         <TabsPanel value="brands">
           <Card className="categories-page__grid">
-            <AgGridReact<BrandDto>
-              rowData={brands ?? []}
-              columnDefs={brandColDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={brandsLoading}
-            />
+            <CardHeader>
+              <CardTitle>Brands</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<BrandDto>
+                rowData={brands ?? []}
+                columnDefs={brandColDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={brandsLoading}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
 
         <TabsPanel value="locations">
           <Card className="categories-page__grid">
-            <AgGridReact<LocationDto>
-              rowData={locations ?? []}
-              columnDefs={locationColDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={locationsLoading}
-            />
+            <CardHeader>
+              <CardTitle>Locations</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<LocationDto>
+                rowData={locations ?? []}
+                columnDefs={locationColDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={locationsLoading}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
       </Tabs>

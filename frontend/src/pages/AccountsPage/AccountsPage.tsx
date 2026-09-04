@@ -8,7 +8,7 @@ import {
   type ColDef,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
-import { Card } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { AccountModal } from '@/components/accounts/AccountModal/AccountModal'
 import { AccountBudgetModal } from '@/components/accounts/AccountBudgetModal/AccountBudgetModal'
 import { useAccounts, useArchiveAccount, ACCOUNT_TYPE_LABELS, type AccountDto } from '@/api/reference'
@@ -183,26 +183,31 @@ export function AccountsPage() {
 
       <div className="accounts-page__content">
         <Card className="accounts-page__grid">
-          {!isLoading && accounts.length === 0 ? (
-            <div className="accounts-page__empty">
-              <Wallet size={40} className="accounts-page__empty-icon" />
-              <h3 className="accounts-page__empty-title">No accounts yet</h3>
-              <p className="accounts-page__empty-text">Add your first account to get started.</p>
-              <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
-                <Plus size={14} />
-                Add Account
-              </Button>
-            </div>
-          ) : (
-            <AgGridReact<AccountDto>
-              rowData={accounts}
-              columnDefs={colDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={isLoading}
-            />
-          )}
+          <CardHeader>
+            <CardTitle>Accounts</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!isLoading && accounts.length === 0 ? (
+              <div className="accounts-page__empty">
+                <Wallet size={40} className="accounts-page__empty-icon" />
+                <h3 className="accounts-page__empty-title">No accounts yet</h3>
+                <p className="accounts-page__empty-text">Add your first account to get started.</p>
+                <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus size={14} />
+                  Add Account
+                </Button>
+              </div>
+            ) : (
+              <AgGridReact<AccountDto>
+                rowData={accounts}
+                columnDefs={colDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={isLoading}
+              />
+            )}
+          </CardContent>
         </Card>
       </div>
 
