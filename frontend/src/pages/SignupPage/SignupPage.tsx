@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import logo from '@/assets/ic_cashlock_logo.png'
+import logo from '@/assets/logo.svg'
 import { Link, Navigate } from 'react-router'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'

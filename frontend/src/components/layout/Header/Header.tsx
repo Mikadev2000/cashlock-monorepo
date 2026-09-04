@@ -1,7 +1,7 @@
 
 import { useRef } from 'react'
 import { useNavigate } from 'react-router'
-import logo from '@/assets/ic_cashlock_logo.png'
+import logo from '@/assets/logo.svg'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Avatar, AvatarFallback } from '@/components/ui/Avatar/Avatar'

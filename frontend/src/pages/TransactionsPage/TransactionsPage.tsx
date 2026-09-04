@@ -11,7 +11,7 @@ import {
 } from 'ag-grid-community'
 import { addDays, format, parseISO, subDays } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilter/InputFloatingFilter'
@@ -369,57 +369,59 @@ export function TransactionsPage() {
                 )}
               </CardTitle>
             </CardHeader>
-            {isLoading ? (
-              <TransactionTableSkeleton />
-            ) : (
-              <AgGridReact
-                rowData={rowData}
-                columnDefs={columnDefs}
-                theme={agTheme}
-                domLayout="autoHeight"
-                defaultColDef={{
-                  sortable: true,
-                  resizable: true,
-                  filter: true,
-                  suppressFloatingFilterButton: true,
-                  suppressHeaderFilterButton: true,
-                }}
-                onGridReady={(params) => {
-                  gridApiRef.current = params.api
-                  const categoryParam = searchParams.get('category')
-                  const subcategoryParam = searchParams.get('subcategory')
-                  const dateParam = searchParams.get('date')
-                  const dateFromParam = searchParams.get('dateFrom')
-                  const dateToParam = searchParams.get('dateTo')
-                  if (categoryParam || subcategoryParam || dateParam || dateFromParam) {
-                    const filterModel: Record<string, unknown> = {}
-                    if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
-                    if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
-                    if (dateFromParam && dateToParam) {
-                      filterModel.date = {
-                        filterType: 'date',
-                        type: 'inRange',
-                        dateFrom: `${dateFromParam} 00:00:00`,
-                        dateTo: `${dateToParam} 23:59:59`,
+            <CardContent>
+              {isLoading ? (
+                <TransactionTableSkeleton />
+              ) : (
+                <AgGridReact
+                  rowData={rowData}
+                  columnDefs={columnDefs}
+                  theme={agTheme}
+                  domLayout="autoHeight"
+                  defaultColDef={{
+                    sortable: true,
+                    resizable: true,
+                    filter: true,
+                    suppressFloatingFilterButton: true,
+                    suppressHeaderFilterButton: true,
+                  }}
+                  onGridReady={(params) => {
+                    gridApiRef.current = params.api
+                    const categoryParam = searchParams.get('category')
+                    const subcategoryParam = searchParams.get('subcategory')
+                    const dateParam = searchParams.get('date')
+                    const dateFromParam = searchParams.get('dateFrom')
+                    const dateToParam = searchParams.get('dateTo')
+                    if (categoryParam || subcategoryParam || dateParam || dateFromParam) {
+                      const filterModel: Record<string, unknown> = {}
+                      if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
+                      if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
+                      if (dateFromParam && dateToParam) {
+                        filterModel.date = {
+                          filterType: 'date',
+                          type: 'inRange',
+                          dateFrom: `${dateFromParam} 00:00:00`,
+                          dateTo: `${dateToParam} 23:59:59`,
+                        }
+                      } else if (dateParam) {
+                        filterModel.date = {
+                          filterType: 'date',
+                          type: 'equals',
+                          dateFrom: `${dateParam} 00:00:00`,
+                          dateTo: null,
+                        }
                       }
-                    } else if (dateParam) {
-                      filterModel.date = {
-                        filterType: 'date',
-                        type: 'equals',
-                        dateFrom: `${dateParam} 00:00:00`,
-                        dateTo: null,
-                      }
+                      params.api.setFilterModel(filterModel)
+                      setSearchParams({}, { replace: true })
                     }
-                    params.api.setFilterModel(filterModel)
-                    setSearchParams({}, { replace: true })
-                  }
-                  updateGridStats(params.api)
-                }}
-                onFilterChanged={(params) => {
-                  updateGridStats(params.api)
-                }}
-              />
-            )}
+                    updateGridStats(params.api)
+                  }}
+                  onFilterChanged={(params) => {
+                    updateGridStats(params.api)
+                  }}
+                />
+              )}
+            </CardContent>
             {filteredTotals && (
               <div className="transactions-page__totals-row">
                 <span className="transactions-page__totals-label">Totals ({displayedCount})</span>
