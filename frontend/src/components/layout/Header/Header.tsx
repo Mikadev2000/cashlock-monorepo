@@ -55,7 +55,7 @@ export function Header({ onSidebarToggle }: HeaderProps) {
         <DropdownMenu>
           <DropdownMenuTrigger render={
             <button ref={avatarTriggerRef} className="header__avatar-trigger">
-              <Avatar>
+              <Avatar className="header__avatar">
                 <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
             </button>

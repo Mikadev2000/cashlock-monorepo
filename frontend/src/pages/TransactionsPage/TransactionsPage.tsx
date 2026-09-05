@@ -330,6 +330,8 @@ export function TransactionsPage() {
 
   return (
     <div className="transactions-page">
+      <div className="transactions-page__background" aria-hidden="true" />
+
       <Tabs defaultValue="overview">
         <div className="transactions-page__header">
           <div className="transactions-page__header-top">

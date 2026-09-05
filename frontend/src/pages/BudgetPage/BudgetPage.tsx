@@ -67,6 +67,8 @@ export function BudgetPage() {
 
   return (
     <div className="budget-page">
+      <div className="budget-page__background" aria-hidden="true" />
+
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'categories' | 'accounts')}>
         <div className="budget-page__header">
           <div className="budget-page__header-top">

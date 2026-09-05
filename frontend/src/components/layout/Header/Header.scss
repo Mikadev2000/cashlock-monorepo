@@ -65,6 +65,10 @@
     }
   }
 
+  &__avatar::after {
+    border: none;
+  }
+
   &__toggle-btn {
     display: flex;
     align-items: center;

@@ -140,6 +140,8 @@ export function CardsPage() {
 
   return (
     <div className="cards-page">
+      <div className="cards-page__background" aria-hidden="true" />
+
       <div className="cards-page__header">
         <div className="cards-page__header-top">
           <h1 className="cards-page__title">Cards</h1>
