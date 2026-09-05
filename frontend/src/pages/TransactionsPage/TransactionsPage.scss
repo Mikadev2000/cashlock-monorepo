@@ -1,8 +1,22 @@
 .transactions-page {
+  position: relative;
   width: 100%;
+  min-height: 100%;
 
   .tabs__list {
     padding-inline: 0;
+  }
+
+  &__background {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: url('../../assets/aurora-background.svg');
+    background-repeat: no-repeat;
+    background-position: bottom center;
+    background-size: cover;
+    opacity: 0.08;
+    pointer-events: none;
   }
 
   &__grid-count {
@@ -17,6 +31,8 @@
   }
 
   &__header {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: var(--cl-size-space-6);
@@ -47,6 +63,8 @@
   }
 
 &__placeholder {
+    position: relative;
+    z-index: 1;
     padding: var(--cl-size-space-5);
     color: var(--cl-colour-text-muted);
     font-size: var(--cl-size-font-14);
@@ -54,6 +72,8 @@
   }
 
   &__grid {
+    position: relative;
+    z-index: 1;
     max-width: 1200px;
     margin-inline: auto;
     height: calc(100vh - 17rem);

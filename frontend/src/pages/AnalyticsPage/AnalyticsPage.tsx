@@ -25,6 +25,8 @@ export function AnalyticsPage() {
 
   return (
     <div className="analytics-page">
+      <div className="analytics-page__background" aria-hidden="true" />
+
       <Tabs defaultValue="overview">
         <div className="analytics-page__header">
           <div className="analytics-page__header-top">

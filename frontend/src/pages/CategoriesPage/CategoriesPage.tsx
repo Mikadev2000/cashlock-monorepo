@@ -472,6 +472,8 @@ export function CategoriesPage() {
 
   return (
     <div className="categories-page">
+      <div className="categories-page__background" aria-hidden="true" />
+
       <Tabs defaultValue="categories">
         <div className="categories-page__header">
           <div className="categories-page__header-top">

@@ -1,7 +1,23 @@
 .cards-page {
+  position: relative;
   width: 100%;
+  min-height: 100%;
+
+  &__background {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: url('../../assets/aurora-background.svg');
+    background-repeat: no-repeat;
+    background-position: bottom center;
+    background-size: cover;
+    opacity: 0.08;
+    pointer-events: none;
+  }
 
   &__header {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: var(--cl-size-space-3);
@@ -32,6 +48,8 @@
   }
 
   &__content {
+    position: relative;
+    z-index: 1;
     padding: var(--cl-size-space-5);
     padding-top: var(--cl-size-space-4);
   }

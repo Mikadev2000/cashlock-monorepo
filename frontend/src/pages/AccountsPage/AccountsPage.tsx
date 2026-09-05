@@ -169,6 +169,8 @@ export function AccountsPage() {
 
   return (
     <div className="accounts-page">
+      <div className="accounts-page__background" aria-hidden="true" />
+
       <div className="accounts-page__header">
         <div className="accounts-page__header-top">
           <h1 className="accounts-page__title">Accounts</h1>

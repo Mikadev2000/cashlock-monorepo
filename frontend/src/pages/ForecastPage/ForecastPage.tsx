@@ -100,6 +100,8 @@ export function ForecastPage() {
 
   return (
     <div className="forecast-page">
+      <div className="forecast-page__background" aria-hidden="true" />
+
       <div className="forecast-page__header">
         <h1 className="forecast-page__title">Forecast</h1>
         <p className="forecast-page__subtitle">
