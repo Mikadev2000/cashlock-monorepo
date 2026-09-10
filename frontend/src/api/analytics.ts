@@ -26,7 +26,7 @@ export interface Totals {
   total: number
 }
 
-export type GroupBy = 'category' | 'subcategory' | 'brand'
+export type GroupBy = 'category' | 'subcategory' | 'brand' | 'card'
 
 interface ScopeOpts {
   type?: TransactionType

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Plus, Pencil, Trash2, Wallet } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -6,6 +7,7 @@ import {
   ModuleRegistry,
   themeQuartz,
   type ColDef,
+  type RowClickedEvent,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
@@ -35,6 +37,7 @@ const agTheme = themeQuartz.withParams({
 })
 
 export function AccountsPage() {
+  const navigate = useNavigate()
   const today = useMemo(() => new Date(), [])
   const { data: accounts = [], isLoading } = useAccounts()
   const { mutate: archiveAccount } = useArchiveAccount()
@@ -53,6 +56,12 @@ export function AccountsPage() {
 
   const handleEdit = useCallback((account: AccountDto) => setEditAccount(account), [])
   const handleArchive = useCallback((id: string) => archiveAccount(id), [archiveAccount])
+  const handleRowClicked = useCallback(
+    (event: RowClickedEvent<AccountDto>) => {
+      if (event.data) navigate(`/accounts/${event.data.id}`)
+    },
+    [navigate],
+  )
 
   const fmt = useCallback(
     (amount: number) =>
@@ -107,7 +116,7 @@ export function AccountsPage() {
           return (
             <button
               className="accounts-page__budget-link"
-              onClick={() => setBudgetAccount(data)}
+              onClick={(e) => { e.stopPropagation(); setBudgetAccount(data) }}
             >
               + Set budget
             </button>
@@ -116,7 +125,10 @@ export function AccountsPage() {
         const pct = Math.min(budget.percentUsed, 100)
         const over = budget.percentUsed > 100
         return (
-          <div className="accounts-page__budget-cell" onClick={() => setBudgetAccount(data)}>
+          <div
+            className="accounts-page__budget-cell"
+            onClick={(e) => { e.stopPropagation(); setBudgetAccount(data) }}
+          >
             <div className="accounts-page__budget-bar-track">
               <div
                 className={`accounts-page__budget-bar-fill${over ? ' accounts-page__budget-bar-fill--over' : ''}`}
@@ -142,14 +154,14 @@ export function AccountsPage() {
           <div className="accounts-page__actions-cell">
             <button
               className="accounts-page__action-btn"
-              onClick={() => handleEdit(data)}
+              onClick={(e) => { e.stopPropagation(); handleEdit(data) }}
               aria-label="Edit"
             >
               <Pencil size={13} />
             </button>
             <button
               className="accounts-page__action-btn accounts-page__action-btn--destructive"
-              onClick={() => handleArchive(data.id)}
+              onClick={(e) => { e.stopPropagation(); handleArchive(data.id) }}
               aria-label="Archive"
             >
               <Trash2 size={13} />
@@ -207,6 +219,8 @@ export function AccountsPage() {
                 theme={agTheme}
                 domLayout="autoHeight"
                 loading={isLoading}
+                onRowClicked={handleRowClicked}
+                rowClass="accounts-page__row"
               />
             )}
           </CardContent>

@@ -9,6 +9,7 @@ import com.cashlock.api.model.analytics.SavingsRateDto
 import com.cashlock.api.model.analytics.TotalsDto
 import com.cashlock.api.repository.AccountRepository
 import com.cashlock.api.repository.BrandRepository
+import com.cashlock.api.repository.CardRepository
 import com.cashlock.api.repository.CategoryRepository
 import com.cashlock.api.repository.SubcategoryRepository
 import com.cashlock.api.repository.TransactionRepository
@@ -20,7 +21,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
 
-enum class GroupBy { CATEGORY, SUBCATEGORY, BRAND }
+enum class GroupBy { CATEGORY, SUBCATEGORY, BRAND, CARD }
 
 @Service
 class AnalyticsService(
@@ -29,6 +30,7 @@ class AnalyticsService(
     private val subcategoryRepo: SubcategoryRepository,
     private val brandRepo: BrandRepository,
     private val accountRepo: AccountRepository,
+    private val cardRepo: CardRepository,
 ) {
 
     companion object {
@@ -63,6 +65,7 @@ class AnalyticsService(
             GroupBy.CATEGORY    -> txRepo.sumByCategoryForPeriod(userId, from, to, type, cardId, accountId)
             GroupBy.SUBCATEGORY -> txRepo.sumBySubcategoryForPeriod(userId, from, to, type, cardId, accountId)
             GroupBy.BRAND       -> txRepo.sumByBrandForPeriod(userId, from, to, type, cardId, accountId)
+            GroupBy.CARD        -> txRepo.sumByCardForPeriod(userId, from, to, type, cardId, accountId)
         }
 
         val ids = rows.mapNotNull { it.id }.toSet()
@@ -70,6 +73,7 @@ class AnalyticsService(
             GroupBy.CATEGORY    -> categoryRepo.findAllById(ids).associate { it.id to it.name }
             GroupBy.SUBCATEGORY -> subcategoryRepo.findAllById(ids).associate { it.id to it.name }
             GroupBy.BRAND       -> brandRepo.findAllById(ids).associate { it.id to it.name }
+            GroupBy.CARD        -> cardRepo.findAllById(ids).associate { it.id to it.name }
         }
 
         val mapped = rows
