@@ -1,9 +1,13 @@
 
+import { useRef } from 'react'
 import { useNavigate } from 'react-router'
-import logo from '@/assets/ic_cashlock_logo.png'
+import logo from '@/assets/logo.svg'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Avatar, AvatarFallback } from '@/components/ui/Avatar/Avatar'
+import { Button } from '@/components/ui/Button/Button'
+import { Breadcrumb } from '@/components/ui/Breadcrumb/Breadcrumb'
+import { BorderGlow } from '@/components/ui/BorderGlow/BorderGlow'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,18 +15,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { Moon, Sun, Settings, LogOut, Menu } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { Moon, Sun, Settings, LogOut, PanelLeft, Sparkles } from 'lucide-react'
 import './Header.scss'
 
 interface HeaderProps {
-  onMobileMenuToggle?: () => void
+  onSidebarToggle: () => void
 }
 
-export function Header({ onMobileMenuToggle }: HeaderProps) {
+export function Header({ onSidebarToggle }: HeaderProps) {
   const { user, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
+  const avatarTriggerRef = useRef<HTMLButtonElement>(null)
 
   const initials = user?.email?.slice(0, 2).toUpperCase() ?? '??'
 
@@ -30,21 +34,28 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
     <header className="header">
       <div className="header__brand">
         <button
-          className="header__menu-btn"
-          onClick={onMobileMenuToggle}
-          aria-label="Open navigation menu"
+          className="header__toggle-btn"
+          onClick={onSidebarToggle}
+          aria-label="Toggle navigation menu"
         >
-          <Menu size={20} />
+          <PanelLeft size={16} />
         </button>
         <img src={logo} alt="" className="header__logo" />
         <span className="header__title">Cashlock</span>
+        <Breadcrumb />
       </div>
 
       <div className="header__actions">
+        <BorderGlow speed={8} ring={1} glow={false}>
+          <Button variant="outline" className="header__ask-ai-btn">
+            <Sparkles size={14} fill="currentColor" />
+            Ask AI
+          </Button>
+        </BorderGlow>
         <DropdownMenu>
           <DropdownMenuTrigger render={
-            <button className="header__avatar-trigger">
-              <Avatar>
+            <button ref={avatarTriggerRef} className="header__avatar-trigger">
+              <Avatar className="header__avatar">
                 <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
             </button>
@@ -65,25 +76,10 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
               <Settings />
               Settings
             </DropdownMenuItem>
-            <div className="header__theme-row">
-              <span className="header__theme-label">Theme</span>
-              <div className="header__theme-switcher">
-                <button
-                  className={cn('header__theme-btn', theme === 'light' && 'header__theme-btn--active')}
-                  onClick={() => theme === 'dark' && toggleTheme()}
-                  aria-label="Light mode"
-                >
-                  <Sun size={14} />
-                </button>
-                <button
-                  className={cn('header__theme-btn', theme === 'dark' && 'header__theme-btn--active')}
-                  onClick={() => theme === 'light' && toggleTheme()}
-                  aria-label="Dark mode"
-                >
-                  <Moon size={14} />
-                </button>
-              </div>
-            </div>
+            <DropdownMenuItem onClick={toggleTheme}>
+              {theme === 'light' ? <Moon /> : <Sun />}
+              {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
               <LogOut />

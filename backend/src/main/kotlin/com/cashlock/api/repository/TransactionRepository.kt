@@ -155,6 +155,31 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
     ): List<GroupSumProjection>
 
     @Query("""
+        SELECT t.cardId as id, SUM(t.amount) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
+        GROUP BY t.cardId
+    """)
+    fun sumByCardForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?,
+        @Param("accountId") accountId: UUID? = null,
+    ): List<GroupSumProjection>
+
+    @Query("""
         SELECT YEAR(t.date) as year, MONTH(t.date) as month, COALESCE(SUM(t.amount), 0) as total
         FROM Transaction t
         WHERE t.userId = :userId

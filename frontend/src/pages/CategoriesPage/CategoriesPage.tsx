@@ -13,7 +13,7 @@ import {
   type RowHeightParams,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
-import { Card } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
 import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
@@ -43,12 +43,12 @@ const agTheme = themeQuartz.withParams({
   headerTextColor: '#4e4e4e',
   borderColor: 'rgba(0, 0, 0, 0.3)',
   headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.91 0.04 140)',
+  rowHoverColor: 'oklch(0.97 0 0)',
   accentColor: 'oklch(0.43 0.12 142)',
   chromeBackgroundColor: 'oklch(1 0 0)',
   fontFamily: 'Inter Variable, Inter, sans-serif',
   fontSize: 12,
-  rowHeight: 44,
+  rowHeight: 34,
   headerHeight: 42,
 })
 
@@ -472,30 +472,32 @@ export function CategoriesPage() {
 
   return (
     <div className="categories-page">
+      <div className="categories-page__background" aria-hidden="true" />
+
       <Tabs defaultValue="categories">
         <div className="categories-page__header">
           <div className="categories-page__header-top">
             <h1 className="categories-page__title">Categories & Brands</h1>
             <div className="categories-page__actions">
-              <Button size="sm" onClick={() => setAddCategoryOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddCategoryOpen(true)}>
                 <Plus size={14} />
                 Add Category
               </Button>
-              <Button size="sm" onClick={() => setAddSubcategoryOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddSubcategoryOpen(true)}>
                 <Plus size={14} />
                 Add Subcategory
               </Button>
-              <Button size="sm" onClick={() => setAddBrandOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddBrandOpen(true)}>
                 <Plus size={14} />
                 Add Brand
               </Button>
-              <Button size="sm" onClick={() => setAddLocationOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAddLocationOpen(true)}>
                 <Plus size={14} />
                 Add Location
               </Button>
             </div>
           </div>
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="categories">Categories</TabsTrigger>
             <TabsTrigger value="subcategories">Subcategories</TabsTrigger>
             <TabsTrigger value="brands">Brands</TabsTrigger>
@@ -505,60 +507,80 @@ export function CategoriesPage() {
 
         <TabsPanel value="categories">
           <Card className="categories-page__grid">
-            <AgGridReact<CategoryGridRow>
-              rowData={categoryRows}
-              columnDefs={categoryColDefs}
-              animateRows={false}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={categoriesLoading}
-              getRowId={getCategoryRowId}
-              getRowClass={getCategoryRowClass}
-              getRowHeight={getRowHeight}
-              isFullWidthRow={isFullWidthRow}
-              fullWidthCellRenderer={SubcategoryDetailRenderer}
-              context={gridContext}
-            />
+            <CardHeader>
+              <CardTitle>Categories</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<CategoryGridRow>
+                rowData={categoryRows}
+                columnDefs={categoryColDefs}
+                animateRows={false}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={categoriesLoading}
+                getRowId={getCategoryRowId}
+                getRowClass={getCategoryRowClass}
+                getRowHeight={getRowHeight}
+                isFullWidthRow={isFullWidthRow}
+                fullWidthCellRenderer={SubcategoryDetailRenderer}
+                context={gridContext}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
 
         <TabsPanel value="subcategories">
           <Card className="categories-page__grid">
-            <AgGridReact<SubcategoryRow>
-              rowData={subcategoryRows}
-              columnDefs={subcategoryColDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={categoriesLoading}
-            />
+            <CardHeader>
+              <CardTitle>Subcategories</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<SubcategoryRow>
+                rowData={subcategoryRows}
+                columnDefs={subcategoryColDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={categoriesLoading}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
 
         <TabsPanel value="brands">
           <Card className="categories-page__grid">
-            <AgGridReact<BrandDto>
-              rowData={brands ?? []}
-              columnDefs={brandColDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={brandsLoading}
-            />
+            <CardHeader>
+              <CardTitle>Brands</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<BrandDto>
+                rowData={brands ?? []}
+                columnDefs={brandColDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={brandsLoading}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
 
         <TabsPanel value="locations">
           <Card className="categories-page__grid">
-            <AgGridReact<LocationDto>
-              rowData={locations ?? []}
-              columnDefs={locationColDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={locationsLoading}
-            />
+            <CardHeader>
+              <CardTitle>Locations</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AgGridReact<LocationDto>
+                rowData={locations ?? []}
+                columnDefs={locationColDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={locationsLoading}
+              />
+            </CardContent>
           </Card>
         </TabsPanel>
       </Tabs>

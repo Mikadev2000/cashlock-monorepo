@@ -174,15 +174,13 @@ export function AccountBudgetModal({ open, onOpenChange, account, existingBudget
 
               <div className="account-budget-modal__footer">
                 {isEditing && (
-                  <Button
-                    variant="outline"
-                    size="sm"
+                  <button
+                    className="account-budget-modal__delete-btn"
                     onClick={handleDelete}
                     disabled={isPending}
-                    className="account-budget-modal__delete-btn"
                   >
-                    Remove Budget
-                  </Button>
+                    {isDeleting ? 'Removing...' : 'Remove Budget'}
+                  </button>
                 )}
                 <div className="account-budget-modal__footer-right">
                   <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />

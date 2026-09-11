@@ -1,0 +1,34 @@
+@use '@/styles/mixins' as *;
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 1; }
+}
+
+.account-balance-chart {
+
+  &__latest {
+    font-size: var(--cl-size-font-20);
+    font-weight: var(--cl-font-weight-bold);
+    color: var(--cl-colour-text);
+  }
+
+  &__range {
+    @include flex-row(var(--cl-size-space-1));
+  }
+
+  &__skeleton {
+    height: 320px;
+    border-radius: var(--cl-size-radius-3);
+    background: var(--cl-colour-surface-secondary);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  &__empty {
+    @include flex-center;
+    height: 320px;
+    color: var(--cl-colour-text-muted);
+    font-size: var(--cl-size-font-14);
+  }
+
+}

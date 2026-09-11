@@ -8,7 +8,7 @@ import {
   type ColDef,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
-import { Card } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { CardModal } from '@/components/cards/CardModal/CardModal'
 import { useCards, useArchiveCard, type CardDto } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -22,12 +22,12 @@ const agTheme = themeQuartz.withParams({
   headerTextColor: '#4e4e4e',
   borderColor: 'rgba(0, 0, 0, 0.3)',
   headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.91 0.04 140)',
+  rowHoverColor: 'oklch(0.97 0 0)',
   accentColor: 'oklch(0.43 0.12 142)',
   chromeBackgroundColor: 'oklch(1 0 0)',
   fontFamily: 'Inter Variable, Inter, sans-serif',
   fontSize: 12,
-  rowHeight: 44,
+  rowHeight: 34,
   headerHeight: 42,
 })
 
@@ -140,6 +140,8 @@ export function CardsPage() {
 
   return (
     <div className="cards-page">
+      <div className="cards-page__background" aria-hidden="true" />
+
       <div className="cards-page__header">
         <div className="cards-page__header-top">
           <h1 className="cards-page__title">Cards</h1>
@@ -154,26 +156,31 @@ export function CardsPage() {
 
       <div className="cards-page__content">
         <Card className="cards-page__grid">
-          {!isLoading && cards.length === 0 ? (
-            <div className="cards-page__empty">
-              <CreditCard size={40} className="cards-page__empty-icon" />
-              <h3 className="cards-page__empty-title">No cards yet</h3>
-              <p className="cards-page__empty-text">Add your first card to get started.</p>
-              <Button size="sm" onClick={() => setAddOpen(true)}>
-                <Plus size={14} />
-                Add Card
-              </Button>
-            </div>
-          ) : (
-            <AgGridReact<CardDto>
-              rowData={cards}
-              columnDefs={colDefs}
-              defaultColDef={defaultColDef}
-              theme={agTheme}
-              domLayout="autoHeight"
-              loading={isLoading}
-            />
-          )}
+          <CardHeader>
+            <CardTitle>Cards</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!isLoading && cards.length === 0 ? (
+              <div className="cards-page__empty">
+                <CreditCard size={40} className="cards-page__empty-icon" />
+                <h3 className="cards-page__empty-title">No cards yet</h3>
+                <p className="cards-page__empty-text">Add your first card to get started.</p>
+                <Button size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus size={14} />
+                  Add Card
+                </Button>
+              </div>
+            ) : (
+              <AgGridReact<CardDto>
+                rowData={cards}
+                columnDefs={colDefs}
+                defaultColDef={defaultColDef}
+                theme={agTheme}
+                domLayout="autoHeight"
+                loading={isLoading}
+              />
+            )}
+          </CardContent>
         </Card>
       </div>
 

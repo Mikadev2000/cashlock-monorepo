@@ -1,14 +1,22 @@
 .transactions-page {
+  position: relative;
   width: 100%;
+  min-height: 100%;
 
   .tabs__list {
     padding-inline: 0;
-    margin-top: var(--cl-size-space-2);
   }
 
-  .tabs__panel {
-    padding: var(--cl-size-space-5);
-    padding-top: var(--cl-size-space-4);
+  &__background {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: url('../../assets/aurora-background.svg');
+    background-repeat: no-repeat;
+    background-position: bottom center;
+    background-size: cover;
+    opacity: 0.08;
+    pointer-events: none;
   }
 
   &__grid-count {
@@ -23,14 +31,17 @@
   }
 
   &__header {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: var(--cl-size-space-3);
-    padding-top: var(--cl-size-space-3);
-    padding-bottom: var(--cl-size-space-4);
-    padding-inline: var(--cl-size-space-5);
+    gap: var(--cl-size-space-6);
+    padding-top: var(--cl-size-space-6);
+    padding-bottom: var(--cl-size-space-5);
     background-color: var(--cl-colour-background);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    max-width: 1200px;
+    margin-inline: auto;
+    width: 100%;
   }
 
   &__header-top {
@@ -51,35 +62,9 @@
     gap: var(--cl-size-space-2);
   }
 
-  &__meta {
-    display: flex;
-    align-items: center;
-    gap: var(--cl-size-space-4);
-  }
-
-  &__meta-item {
-    display: flex;
-    align-items: center;
-    gap: var(--cl-size-space-1);
-  }
-
-  &__meta-label {
-    font-size: var(--cl-size-font-12);
-    font-weight: var(--cl-font-weight-semi);
-    color: var(--cl-colour-text-muted);
-
-    &::after {
-      content: ':';
-    }
-  }
-
-  &__meta-value {
-    font-size: var(--cl-size-font-12);
-    font-weight: var(--cl-font-weight-semi);
-    color: var(--cl-colour-text);
-  }
-
 &__placeholder {
+    position: relative;
+    z-index: 1;
     padding: var(--cl-size-space-5);
     color: var(--cl-colour-text-muted);
     font-size: var(--cl-size-font-14);
@@ -87,14 +72,15 @@
   }
 
   &__grid {
-    max-width: 1600px;
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
     margin-inline: auto;
     height: calc(100vh - 17rem);
 
     &.card {
       height: 100%;
       border-radius: var(--cl-size-radius-4);
-      padding: var(--cl-size-space-3);
       box-shadow: none;
       border: 1px solid var(--cl-colour-border-light);
     }
@@ -163,6 +149,31 @@
     }
   }
 
+  &__category-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-1);
+    height: 100%;
+  }
+
+  &__category-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+    color: var(--cl-colour-base-blue-11);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
   &__amount {
     font-family: var(--cl-font-family);
     font-variant-numeric: tabular-nums;
@@ -203,6 +214,42 @@
         background-color: var(--cl-colour-surface-secondary);
         color: var(--cl-colour-error-fill-strong);
       }
+    }
+  }
+
+  &__totals-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding-inline: var(--cl-size-space-3);
+    border-top: 1px solid var(--cl-colour-border-light);
+    background-color: var(--cl-colour-surface-subtle, oklch(0.98 0 0));
+    font-size: var(--cl-size-font-12);
+  }
+
+  &__totals-label {
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__totals-amounts {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-3);
+  }
+
+  &__totals-item {
+    font-weight: var(--cl-font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--cl-colour-text);
+
+    &--credit { color: var(--cl-colour-success-text); }
+    &--debit  { color: var(--cl-colour-error-text); }
+
+    &--net {
+      padding-left: var(--cl-size-space-3);
+      border-left: 1px solid var(--cl-colour-border-light);
     }
   }
 }

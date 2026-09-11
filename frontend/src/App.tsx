@@ -11,6 +11,9 @@ import { SettingsPage } from '@/pages/SettingsPage/SettingsPage'
 import { AnalyticsPage } from '@/pages/AnalyticsPage/AnalyticsPage'
 import { BudgetPage } from '@/pages/BudgetPage/BudgetPage'
 import { AccountsPage } from '@/pages/AccountsPage/AccountsPage'
+import { AccountDetailPage } from '@/pages/AccountDetailPage/AccountDetailPage'
+import { CategoryDetailPage } from '@/pages/CategoryDetailPage/CategoryDetailPage'
+import { ForecastPage } from '@/pages/ForecastPage/ForecastPage'
 
 export default function App() {
   return (
@@ -22,10 +25,13 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="categories" element={<CategoriesPage />} />
+          <Route path="categories/:id" element={<CategoryDetailPage />} />
           <Route path="accounts" element={<AccountsPage />} />
+          <Route path="accounts/:id" element={<AccountDetailPage />} />
           <Route path="cards" element={<CardsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="budgets" element={<BudgetPage />} />
+          <Route path="forecast" element={<ForecastPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>

@@ -39,6 +39,8 @@ export function SettingsPage() {
 
   return (
     <div className="settings-page">
+      <div className="settings-page__background" aria-hidden="true" />
+
       <div className="settings-page__header">
         <h1 className="settings-page__title">User Settings</h1>
       </div>

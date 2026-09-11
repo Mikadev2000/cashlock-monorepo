@@ -2,38 +2,38 @@
 
 .app-layout {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   height: 100vh;
-  position: relative;
 
-  // Reserve space for the icon bar when sidebar is in overlay (not locked) mode
-  .sidebar:not(.sidebar--locked) + &__right {
-    margin-left: 3.5rem;
-  }
-
-  // On mobile the sidebar is fully off-screen — no icon bar to reserve space for
-  @include breakpoint-down(xs) {
-    .sidebar:not(.sidebar--locked) + &__right {
-      margin-left: 0;
-    }
-  }
-
-  &__right {
+  &__body {
+    position: relative;
     flex: 1;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     overflow: hidden;
-    min-width: 0;
+    min-height: 0;
+
+    // Reserve space for the icon bar when sidebar is in overlay (not locked) mode
+    .sidebar:not(.sidebar--locked) + .app-layout__main {
+      margin-left: 3.5rem;
+    }
+
+    // On mobile the sidebar is fully off-screen — no icon bar to reserve space for
+    @include breakpoint-down(xs) {
+      .sidebar:not(.sidebar--locked) + .app-layout__main {
+        margin-left: 0;
+      }
+    }
   }
 
   &__main {
     flex: 1;
     overflow-y: auto;
-    background-color: var(--cl-colour-background-secondary);
+    background-color: var(--cl-colour-background);
   }
 
   &__backdrop {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 9;
     background-color: rgba(0, 0, 0, 0.4);
