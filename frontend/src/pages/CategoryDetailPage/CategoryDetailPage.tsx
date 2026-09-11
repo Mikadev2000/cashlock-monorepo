@@ -8,7 +8,7 @@ import {
   themeQuartz,
   type ColDef,
 } from 'ag-grid-community'
-import { addDays, format, parseISO, subDays, getMonth, getYear } from 'date-fns'
+import { addDays, format, parseISO, subDays } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
@@ -54,23 +54,6 @@ export function CategoryDetailPage() {
   const categoryTransactions = useMemo(
     () => (category ? (allTransactions ?? []).filter(tx => tx.categoryName === category.name) : []),
     [allTransactions, category],
-  )
-
-  const spentThisMonth = useMemo(() => {
-    const month = getMonth(today)
-    const year = getYear(today)
-    return categoryTransactions.reduce((sum, tx) => {
-      if (tx.type !== 'EXPENSE') return sum
-      const d = parseISO(tx.date)
-      if (getMonth(d) !== month || getYear(d) !== year) return sum
-      return sum + tx.amount
-    }, 0)
-  }, [categoryTransactions, today])
-
-  const fmt = useCallback(
-    (amount: number) =>
-      new Intl.NumberFormat('en', { style: 'currency', currency }).format(amount),
-    [currency],
   )
 
   const handleBack = useCallback(() => navigate('/categories'), [navigate])
@@ -197,10 +180,6 @@ export function CategoryDetailPage() {
                   </span>
                 </div>
               )}
-            </div>
-            <div className="category-detail-page__stat-group">
-              <span className="category-detail-page__stat-label">Spent this month</span>
-              <span className="category-detail-page__stat-value">{fmt(spentThisMonth)}</span>
             </div>
           </div>
         )}
