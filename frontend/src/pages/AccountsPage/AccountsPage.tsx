@@ -7,7 +7,6 @@ import {
   ModuleRegistry,
   themeQuartz,
   type ColDef,
-  type RowClickedEvent,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
@@ -56,12 +55,6 @@ export function AccountsPage() {
 
   const handleEdit = useCallback((account: AccountDto) => setEditAccount(account), [])
   const handleArchive = useCallback((id: string) => archiveAccount(id), [archiveAccount])
-  const handleRowClicked = useCallback(
-    (event: RowClickedEvent<AccountDto>) => {
-      if (event.data) navigate(`/accounts/${event.data.id}`)
-    },
-    [navigate],
-  )
 
   const fmt = useCallback(
     (amount: number) =>
@@ -79,7 +72,13 @@ export function AccountsPage() {
         if (!data) return null
         return (
           <div className="accounts-page__name-cell">
-            <span className="accounts-page__name">{data.name}</span>
+            <button
+              type="button"
+              className="accounts-page__name"
+              onClick={(e) => { e.stopPropagation(); navigate(`/accounts/${data.id}`) }}
+            >
+              {data.name}
+            </button>
             {data.isDefault && <span className="accounts-page__default-badge">Default</span>}
           </div>
         )
@@ -170,7 +169,7 @@ export function AccountsPage() {
         )
       },
     },
-  ], [handleEdit, handleArchive, fmt, budgetMap])
+  ], [handleEdit, handleArchive, fmt, budgetMap, navigate])
 
   const defaultColDef = useMemo(() => ({
     sortable: true,
@@ -219,8 +218,6 @@ export function AccountsPage() {
                 theme={agTheme}
                 domLayout="autoHeight"
                 loading={isLoading}
-                onRowClicked={handleRowClicked}
-                rowClass="accounts-page__row"
               />
             )}
           </CardContent>
