@@ -16,7 +16,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @EnableWebSecurity
 class SecurityConfig(
     private val jwtFilter: SupabaseJwtFilter,
-    @Value("\${cors.allowed-origins:http://localhost:5173}") private val allowedOrigins: String,
+    @Value("\${cors.allowed-origins:http://localhost:5173,http://localhost:5174}") private val allowedOrigins: String,
 ) {
 
     @Bean

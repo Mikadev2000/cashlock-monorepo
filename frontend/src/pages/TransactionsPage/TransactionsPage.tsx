@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -11,7 +11,7 @@ import {
 } from 'ag-grid-community'
 import { addDays, format, parseISO, subDays } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card/Card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { InputFloatingFilter } from '@/components/transactions/InputFloatingFilter/InputFloatingFilter'
@@ -21,9 +21,8 @@ import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/S
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
-import { useCategoryIconMap, useAccounts, withIcon } from '@/api/reference'
+import { useCategories, useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
-import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
 
@@ -83,17 +82,18 @@ const agTheme = themeQuartz.withParams({
   headerTextColor: '#4e4e4e',
   borderColor: 'rgba(0, 0, 0, 0.3)',
   headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.91 0.04 140)',
+  rowHoverColor: 'oklch(0.97 0 0)',
   accentColor: 'oklch(0.43 0.12 142)',
   chromeBackgroundColor: 'oklch(1 0 0)',
   fontFamily: 'Inter Variable, Inter, sans-serif',
   fontSize: 12,
-  rowHeight: 44,
+  rowHeight: 34,
   headerHeight: 42,
 })
 
 export function TransactionsPage() {
   const { currency } = useCurrency()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const today = useMemo(() => new Date(), [])
   const toKey = useMemo(() => format(addDays(today, 30), 'yyyy-MM-dd'), [today])
@@ -106,13 +106,9 @@ export function TransactionsPage() {
 
   const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
   const { catIconMap, subIconMap } = useCategoryIconMap()
-  const { data: accountsData = [] } = useAccounts()
-  const accountOptions = useMemo(
-    () => [...accountsData].sort((a, b) => a.name.localeCompare(b.name)),
-    [accountsData],
-  )
+  const { data: categories = [] } = useCategories()
+  const categoryNameToId = useMemo(() => new Map(categories.map(c => [c.name, c.id])), [categories])
 
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [repeatTx, setRepeatTx] = useState<Transaction | null>(null)
@@ -121,6 +117,7 @@ export function TransactionsPage() {
   const gridApiRef = useRef<GridApi | null>(null)
   const [displayedCount, setDisplayedCount] = useState<number>(0)
   const [dateRange, setDateRange] = useState<{ min: string; max: string } | null>(null)
+  const [filteredTotals, setFilteredTotals] = useState<{ expenses: number; income: number; transfers: number } | null>(null)
 
   const rowData = useMemo(() => transactions ?? [], [transactions])
 
@@ -140,6 +137,21 @@ export function TransactionsPage() {
     api.forEachNodeAfterFilter((node) => { if (node.data) visible.push(node.data) })
     setDisplayedCount(visible.length)
     setDateRange(computeRange(visible))
+
+    if (api.isAnyFilterPresent() && visible.length > 0) {
+      const totals = visible.reduce(
+        (acc, tx) => {
+          if (tx.type === 'EXPENSE') acc.expenses += tx.amount
+          else if (tx.type === 'INCOME') acc.income += tx.amount
+          else if (tx.type === 'TRANSFER') acc.transfers += tx.amount
+          return acc
+        },
+        { expenses: 0, income: 0, transfers: 0 },
+      )
+      setFilteredTotals(totals)
+    } else {
+      setFilteredTotals(null)
+    }
   }, [])
 
   useEffect(() => {
@@ -156,13 +168,10 @@ export function TransactionsPage() {
     [mutateDelete],
   )
 
-  const lastSynced = useMemo(() => {
-    if (!rowData.length) return '—'
-    const latest = rowData.reduce((a, b) => (a.date > b.date ? a : b))
-    return format(parseISO(latest.date), 'dd MMM yyyy')
-  }, [rowData])
-
-  const periodLabel = `Last ${windowDays} days`
+  const fmt = useCallback(
+    (n: number) => new Intl.NumberFormat('en', { style: 'currency', currency }).format(Math.abs(n)),
+    [currency],
+  )
 
   const columnDefs = useMemo<ColDef<Transaction>[]>(
     () => [
@@ -177,6 +186,7 @@ export function TransactionsPage() {
         valueFormatter: ({ value }) =>
           value ? format(parseISO(value as string), 'dd MMM yyyy') : '—',
         filterParams: {
+          inRangeInclusive: true,
           comparator: (filterDate: Date, cellValue: string) => {
             if (!cellValue) return -1
             const d = parseISO(cellValue)
@@ -196,7 +206,27 @@ export function TransactionsPage() {
           const name = value as string | null
           return name ? withIcon(catIconMap.get(name), name) : '—'
         },
-        width: 110,
+        cellRenderer: ({ value }: { value: string | null }) => {
+          if (!value) return '—'
+          const icon = catIconMap.get(value)
+          const categoryId = categoryNameToId.get(value)
+          return (
+            <div className="transactions-page__category-cell">
+              {icon && <span>{icon}</span>}
+              <button
+                type="button"
+                className="transactions-page__category-name"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (categoryId) navigate(`/categories/${categoryId}`)
+                }}
+              >
+                {value}
+              </button>
+            </div>
+          )
+        },
+        width: 140,
       },
       {
         field: 'subcategoryName',
@@ -244,7 +274,7 @@ export function TransactionsPage() {
         filter: SetFilter,
         floatingFilter: true,
         floatingFilterComponent: SetFloatingFilter,
-        width: 140,
+        width: 120,
         cellRenderer: ({ data }: { data: Transaction | undefined }) => {
           if (!data) return null
           if (data.type === 'TRANSFER' && data.toCardName) {
@@ -262,7 +292,7 @@ export function TransactionsPage() {
         type: 'numericColumn',
         cellStyle: { textAlign: 'left' },
         headerClass: 'ag-left-aligned-header',
-        width: 130,
+        width: 110,
         cellRenderer: ({ data }: { data: Transaction | undefined }) => {
           if (!data) return null
           const formatted = new Intl.NumberFormat('en', {
@@ -318,11 +348,13 @@ export function TransactionsPage() {
         },
       },
     ],
-    [currency, catIconMap, subIconMap],
+    [currency, catIconMap, subIconMap, categoryNameToId, navigate],
   )
 
   return (
     <div className="transactions-page">
+      <div className="transactions-page__background" aria-hidden="true" />
+
       <Tabs defaultValue="overview">
         <div className="transactions-page__header">
           <div className="transactions-page__header-top">
@@ -342,25 +374,7 @@ export function TransactionsPage() {
               </Button>
             </div>
           </div>
-          <div className="transactions-page__meta">
-            <div className="transactions-page__meta-item">
-              <span className="transactions-page__meta-label">Account</span>
-              <AccountDropdown
-                accounts={accountOptions}
-                selectedId={selectedAccountId}
-                onSelect={setSelectedAccountId}
-              />
-            </div>
-            <div className="transactions-page__meta-item">
-              <span className="transactions-page__meta-label">Period</span>
-              <span className="transactions-page__meta-value">{periodLabel}</span>
-            </div>
-            <div className="transactions-page__meta-item">
-              <span className="transactions-page__meta-label">Last Synced</span>
-              <span className="transactions-page__meta-value">{lastSynced}</span>
-            </div>
-          </div>
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
@@ -380,56 +394,88 @@ export function TransactionsPage() {
                 )}
               </CardTitle>
             </CardHeader>
-            {isLoading ? (
-              <TransactionTableSkeleton />
-            ) : (
-              <AgGridReact
-                rowData={rowData}
-                columnDefs={columnDefs}
-                theme={agTheme}
-                domLayout="autoHeight"
-                defaultColDef={{
-                  sortable: true,
-                  resizable: true,
-                  filter: true,
-                  suppressFloatingFilterButton: true,
-                  suppressHeaderFilterButton: true,
-                }}
-                onGridReady={(params) => {
-                  gridApiRef.current = params.api
-                  const categoryParam = searchParams.get('category')
-                  const subcategoryParam = searchParams.get('subcategory')
-                  const dateParam = searchParams.get('date')
-                  const dateFromParam = searchParams.get('dateFrom')
-                  const dateToParam = searchParams.get('dateTo')
-                  if (categoryParam || subcategoryParam || dateParam || dateFromParam) {
-                    const filterModel: Record<string, unknown> = {}
-                    if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
-                    if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
-                    if (dateFromParam && dateToParam) {
-                      filterModel.date = {
-                        filterType: 'date',
-                        type: 'inRange',
-                        dateFrom: `${dateFromParam} 00:00:00`,
-                        dateTo: `${dateToParam} 23:59:59`,
+            <CardContent>
+              {isLoading ? (
+                <TransactionTableSkeleton />
+              ) : (
+                <AgGridReact
+                  rowData={rowData}
+                  columnDefs={columnDefs}
+                  theme={agTheme}
+                  domLayout="autoHeight"
+                  defaultColDef={{
+                    sortable: true,
+                    resizable: true,
+                    filter: true,
+                    suppressFloatingFilterButton: true,
+                    suppressHeaderFilterButton: true,
+                  }}
+                  onGridReady={(params) => {
+                    gridApiRef.current = params.api
+                    const categoryParam = searchParams.get('category')
+                    const subcategoryParam = searchParams.get('subcategory')
+                    const dateParam = searchParams.get('date')
+                    const dateFromParam = searchParams.get('dateFrom')
+                    const dateToParam = searchParams.get('dateTo')
+                    if (categoryParam || subcategoryParam || dateParam || dateFromParam) {
+                      const filterModel: Record<string, unknown> = {}
+                      if (categoryParam) filterModel.categoryName = { values: [categoryParam] }
+                      if (subcategoryParam) filterModel.subcategoryName = { values: [subcategoryParam] }
+                      if (dateFromParam && dateToParam) {
+                        filterModel.date = {
+                          filterType: 'date',
+                          type: 'inRange',
+                          dateFrom: `${dateFromParam} 00:00:00`,
+                          dateTo: `${dateToParam} 23:59:59`,
+                        }
+                      } else if (dateParam) {
+                        filterModel.date = {
+                          filterType: 'date',
+                          type: 'equals',
+                          dateFrom: `${dateParam} 00:00:00`,
+                          dateTo: null,
+                        }
                       }
-                    } else if (dateParam) {
-                      filterModel.date = {
-                        filterType: 'date',
-                        type: 'equals',
-                        dateFrom: `${dateParam} 00:00:00`,
-                        dateTo: null,
-                      }
+                      params.api.setFilterModel(filterModel)
+                      setSearchParams({}, { replace: true })
                     }
-                    params.api.setFilterModel(filterModel)
-                    setSearchParams({}, { replace: true })
-                  }
-                  updateGridStats(params.api)
-                }}
-                onFilterChanged={(params) => {
-                  updateGridStats(params.api)
-                }}
-              />
+                    updateGridStats(params.api)
+                  }}
+                  onFilterChanged={(params) => {
+                    updateGridStats(params.api)
+                  }}
+                />
+              )}
+            </CardContent>
+            {filteredTotals && (
+              <div className="transactions-page__totals-row">
+                <span className="transactions-page__totals-label">Totals ({displayedCount})</span>
+                <div className="transactions-page__totals-amounts">
+                  {filteredTotals.expenses > 0 && (
+                    <span className="transactions-page__totals-item transactions-page__totals-item--debit">
+                      −{fmt(filteredTotals.expenses)}
+                    </span>
+                  )}
+                  {filteredTotals.income > 0 && (
+                    <span className="transactions-page__totals-item transactions-page__totals-item--credit">
+                      +{fmt(filteredTotals.income)}
+                    </span>
+                  )}
+                  {filteredTotals.transfers > 0 && (
+                    <span className="transactions-page__totals-item">
+                      {fmt(filteredTotals.transfers)} transferred
+                    </span>
+                  )}
+                  <span className={cn(
+                    'transactions-page__totals-item transactions-page__totals-item--net',
+                    filteredTotals.income - filteredTotals.expenses >= 0
+                      ? 'transactions-page__totals-item--credit'
+                      : 'transactions-page__totals-item--debit',
+                  )}>
+                    Net {fmt(filteredTotals.income - filteredTotals.expenses)}
+                  </span>
+                </div>
+              </div>
             )}
           </Card>
         </TabsPanel>

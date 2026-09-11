@@ -54,7 +54,49 @@
     }
   }
 
+  &__list[data-variant="line"] {
+    align-self: stretch;
+    gap: var(--cl-size-space-1-0);
+    border-bottom: 1px solid var(--cl-colour-border);
+
+    .tabs__trigger {
+      position: relative;
+      margin-left: 0;
+      padding: var(--cl-size-space-1-0) var(--cl-size-space-1-0);
+      background: transparent;
+      border: none;
+      border-radius: 0;
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        background: transparent;
+      }
+
+      &:hover:not([data-active]) {
+        color: var(--cl-colour-text);
+        background: transparent;
+      }
+
+      &[data-active] {
+        color: var(--cl-colour-text);
+        background: transparent;
+        border-color: transparent;
+
+        &::after {
+          background: var(--cl-colour-text);
+        }
+      }
+    }
+  }
+
   &__panel {
     outline: none;
+    padding: var(--cl-size-space-5);
+    padding-top: var(--cl-size-space-4);
   }
 }

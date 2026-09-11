@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button/Button'
@@ -58,6 +58,14 @@ export function CardModal({ open, onOpenChange, initialData }: CardModalProps) {
   const [isDefault, setIsDefault] = useState(initialData?.isDefault ?? false)
   const [value, setValue] = useState(initialData?.value?.toString() ?? '0')
   const [accountId, setAccountId] = useState<string | null>(initialData?.accountId ?? null)
+
+  useEffect(() => {
+    if (open && !isEditing) {
+      const defaultAccount = accounts.find((a) => a.isDefault)
+      if (defaultAccount) setAccountId(defaultAccount.id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {

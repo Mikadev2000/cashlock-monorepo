@@ -72,7 +72,7 @@ export function BudgetOverviewWidget() {
   if (!isLoading && budgets.length === 0) return null
 
   return (
-    <Card className="budget-overview-widget" size="sm">
+    <Card className="budget-overview-widget">
       <CardHeader>
         <div className="budget-overview-widget__header-row">
           <PiggyBank size={16} className="budget-overview-widget__icon" />

@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
 import { getYear, getMonth } from 'date-fns'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
-import { MonthOverviewChart } from '@/components/charts/MonthOverviewChart/MonthOverviewChart'
+import { MonthlySpendingChart } from '@/components/charts/MonthlySpendingChart/MonthlySpendingChart'
 import { MonthStatsRow } from '@/components/charts/MonthStatsRow/MonthStatsRow'
 import { TopCategoriesTable } from '@/components/charts/TopCategoriesTable/TopCategoriesTable'
 import { BudgetAnalyticsPanel } from '@/components/budgets/BudgetAnalyticsPanel/BudgetAnalyticsPanel'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
-import { PeriodDropdown } from '@/components/ui/PeriodDropdown/PeriodDropdown'
 import { useAccounts } from '@/api/reference'
 import './AnalyticsPage.scss'
 
@@ -26,12 +25,13 @@ export function AnalyticsPage() {
 
   return (
     <div className="analytics-page">
+      <div className="analytics-page__background" aria-hidden="true" />
+
       <Tabs defaultValue="overview">
         <div className="analytics-page__header">
           <div className="analytics-page__header-top">
             <h1 className="analytics-page__title">Analytics</h1>
             <div className="analytics-page__controls">
-              <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
               <AccountDropdown
                 accounts={accountOptions}
                 selectedId={selectedAccountId}
@@ -39,74 +39,68 @@ export function AnalyticsPage() {
               />
             </div>
           </div>
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="year">Year</TabsTrigger>
             <TabsTrigger value="insights">Insights</TabsTrigger>
             <TabsTrigger value="budgets">Budgets</TabsTrigger>
           </TabsList>
         </div>
 
         <TabsPanel value="overview">
-          <div className="analytics-page__content">
-            <div className="analytics-page__grid">
-              <div className="analytics-page__full-width">
-                <MonthStatsRow
-                  accountId={selectedAccountId}
-                  year={selectedPeriod.year}
-                  month={selectedPeriod.month}
-                />
-              </div>
-              <div className="analytics-page__full-width">
-                <MonthOverviewChart accountId={selectedAccountId} />
-              </div>
-              <TopCategoriesTable
-                title="Top 10 Categories"
-                groupByField="categoryName"
-                columnLabel="Category"
-                barColor="--cl-colour-chart-categorical-default-01"
-                accountId={selectedAccountId}
-                year={selectedPeriod.year}
-                month={selectedPeriod.month}
-              />
-              <TopCategoriesTable
-                title="Top 10 Subcategories"
-                groupByField="subcategoryName"
-                columnLabel="Subcategory"
-                barColor="--cl-colour-base-green-10"
-                accountId={selectedAccountId}
-                year={selectedPeriod.year}
-                month={selectedPeriod.month}
-              />
-              <TopCategoriesTable
-                title="Top 10 Brands"
-                groupByField="brandName"
-                columnLabel="Brand"
-                barColor="--cl-colour-base-red-10"
+          <div className="analytics-page__grid">
+            <div className="analytics-page__full-width">
+              <MonthStatsRow
                 accountId={selectedAccountId}
                 year={selectedPeriod.year}
                 month={selectedPeriod.month}
               />
             </div>
+            <div className="analytics-page__full-width">
+              <MonthlySpendingChart
+                accountId={selectedAccountId}
+                year={selectedPeriod.year}
+                selectedMonth={selectedPeriod.month}
+                onSelectPeriod={setSelectedPeriod}
+              />
+            </div>
+            <TopCategoriesTable
+              title="Top 10 Categories"
+              groupByField="categoryName"
+              columnLabel="Category"
+              barColor="--cl-colour-chart-categorical-default-01"
+              accountId={selectedAccountId}
+              year={selectedPeriod.year}
+              month={selectedPeriod.month}
+            />
+            <TopCategoriesTable
+              title="Top 10 Subcategories"
+              groupByField="subcategoryName"
+              columnLabel="Subcategory"
+              barColor="--cl-colour-base-green-10"
+              accountId={selectedAccountId}
+              year={selectedPeriod.year}
+              month={selectedPeriod.month}
+            />
+            <TopCategoriesTable
+              title="Top 10 Brands"
+              groupByField="brandName"
+              columnLabel="Brand"
+              barColor="--cl-colour-base-red-10"
+              accountId={selectedAccountId}
+              year={selectedPeriod.year}
+              month={selectedPeriod.month}
+            />
           </div>
         </TabsPanel>
 
-        <TabsPanel value="year">
-          <div className="analytics-page__content">
-          </div>
-        </TabsPanel>
+        <TabsPanel value="year" />
 
-        <TabsPanel value="insights">
-          <div className="analytics-page__content">
-          </div>
-        </TabsPanel>
+        <TabsPanel value="insights" />
 
         <TabsPanel value="budgets">
-          <div className="analytics-page__content">
-            <div className="analytics-page__grid">
-              <div className="analytics-page__full-width">
-                <BudgetAnalyticsPanel year={selectedPeriod.year} month={selectedPeriod.month} />
-              </div>
+          <div className="analytics-page__grid">
+            <div className="analytics-page__full-width">
+              <BudgetAnalyticsPanel year={selectedPeriod.year} month={selectedPeriod.month} />
             </div>
           </div>
         </TabsPanel>

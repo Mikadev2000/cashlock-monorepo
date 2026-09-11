@@ -31,6 +31,7 @@ export function BudgetPage() {
     selectedPeriod.month,
   )
 
+  const [activeTab, setActiveTab] = useState<'categories' | 'accounts'>('categories')
   const [addOpen, setAddOpen] = useState(false)
   const [editBudget, setEditBudget] = useState<BudgetDto | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BudgetDto | null>(null)
@@ -66,27 +67,37 @@ export function BudgetPage() {
 
   return (
     <div className="budget-page">
-      <Tabs defaultValue="categories">
+      <div className="budget-page__background" aria-hidden="true" />
+
+      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'categories' | 'accounts')}>
         <div className="budget-page__header">
           <div className="budget-page__header-top">
             <h1 className="budget-page__title">Budgets</h1>
             <div className="budget-page__actions">
               <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
+              {activeTab === 'categories' ? (
+                <Button size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus size={14} />
+                  Add Budget
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => {
+                  const unbudgeted = accounts.find(a => !accountBudgetMap.has(a.id))
+                  setBudgetAccount(unbudgeted ?? accounts[0] ?? null)
+                }}>
+                  <Plus size={14} />
+                  Add Account Budget
+                </Button>
+              )}
             </div>
           </div>
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="categories">Category Budgets</TabsTrigger>
             <TabsTrigger value="accounts">Account Budgets</TabsTrigger>
           </TabsList>
         </div>
 
         <TabsPanel value="categories">
-          <div className="budget-page__tab-actions">
-            <Button size="sm" onClick={() => setAddOpen(true)}>
-              <Plus size={14} />
-              Add Budget
-            </Button>
-          </div>
           <div className="budget-page__content">
             {!isLoading && budgets.length === 0 ? (
               <div className="budget-page__empty">
@@ -121,15 +132,6 @@ export function BudgetPage() {
         </TabsPanel>
 
         <TabsPanel value="accounts">
-          <div className="budget-page__tab-actions">
-            <Button size="sm" onClick={() => {
-              const unbudgeted = accounts.find(a => !accountBudgetMap.has(a.id))
-              setBudgetAccount(unbudgeted ?? accounts[0] ?? null)
-            }}>
-              <Plus size={14} />
-              Add Account Budget
-            </Button>
-          </div>
           <div className="budget-page__content">
             {!isLoadingAccountBudgets && accountBudgets.length === 0 ? (
               <div className="budget-page__empty">

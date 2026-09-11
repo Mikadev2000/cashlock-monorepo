@@ -1,0 +1,46 @@
+@use '@/styles/mixins' as *;
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 1; }
+}
+
+.card-breakdown-chart {
+
+  &__title-row {
+    @include flex-row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--cl-size-space-3);
+    width: 100%;
+  }
+
+  &__month-label {
+    font-size: var(--cl-size-font-14);
+    font-weight: var(--cl-font-weight-regular);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__total {
+    font-size: var(--cl-size-font-20);
+    font-weight: var(--cl-font-weight-bold);
+    color: var(--cl-colour-error-text);
+    white-space: nowrap;
+  }
+
+  &__skeleton {
+    height: 280px;
+    border-radius: var(--cl-size-radius-3);
+    background: var(--cl-colour-surface-secondary);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  &__empty {
+    @include flex-center;
+    height: 280px;
+    color: var(--cl-colour-text-muted);
+    font-size: var(--cl-size-font-14);
+    text-align: center;
+  }
+
+}

@@ -261,7 +261,7 @@ Six small summary cards above the charts. No library needed — pure layout.
 #### `MonthlyTotalsChart`
 **Type:** `ComposedChart` — bars + trend line (Recharts)
 **What it shows:** 12 bars (Jan–Dec) with a trend line overlay showing direction of spend over the year.
-**Why:** Companion to the existing `MonthOverviewChart` (which shows day-by-day lines). This shows monthly totals — seasonal patterns, big months, trajectory.
+**Why:** Companion to `MonthlySpendingChart` (Overview tab, ag-charts bar chart — clicking a bar selects that month for the Top 10 tables/stats below). This tab's version would add the trend-line overlay for a longer-range, seasonal view.
 
 #### `CategoryEvolutionChart`
 **Type:** `AreaChart` stacked (Recharts)
