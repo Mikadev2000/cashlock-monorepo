@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useNavigate } from 'react-router'
 import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from 'ag-grid-community'
 import { format, parseISO } from 'date-fns'
@@ -7,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { useCurrency } from '@/context/CurrencyContext'
-import { useCategoryIconMap, withIcon } from '@/api/reference'
+import { useCategories, useCategoryIconMap, withIcon } from '@/api/reference'
 import type { Transaction } from '@/types/transaction'
 import './RecentTransactions.scss'
 
@@ -34,8 +35,11 @@ interface RecentTransactionsProps {
 }
 
 export function RecentTransactions({ transactions, onAddTransaction }: RecentTransactionsProps) {
+  const navigate = useNavigate()
   const { currency } = useCurrency()
   const { catIconMap, subIconMap } = useCategoryIconMap()
+  const { data: categories = [] } = useCategories()
+  const categoryNameToId = useMemo(() => new Map(categories.map(c => [c.name, c.id])), [categories])
 
   const recentRows = useMemo(
     () =>
@@ -61,6 +65,26 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
         valueFormatter: ({ value }) => {
           const name = value as string | null
           return name ? withIcon(catIconMap.get(name), name) : '—'
+        },
+        cellRenderer: ({ value }: { value: string | null }) => {
+          if (!value) return '—'
+          const icon = catIconMap.get(value)
+          const categoryId = categoryNameToId.get(value)
+          return (
+            <div className="recent-transactions__category-cell">
+              {icon && <span>{icon}</span>}
+              <button
+                type="button"
+                className="recent-transactions__category-name"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (categoryId) navigate(`/categories/${categoryId}`)
+                }}
+              >
+                {value}
+              </button>
+            </div>
+          )
         },
       },
       {
@@ -131,7 +155,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
         },
       },
     ],
-    [currency, catIconMap, subIconMap],
+    [currency, catIconMap, subIconMap, categoryNameToId, navigate],
   )
 
   return (
