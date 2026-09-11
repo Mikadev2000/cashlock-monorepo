@@ -149,6 +149,31 @@
     }
   }
 
+  &__category-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-1);
+    height: 100%;
+  }
+
+  &__category-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+    color: var(--cl-colour-base-blue-11);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
   &__amount {
     font-family: var(--cl-font-family);
     font-variant-numeric: tabular-nums;

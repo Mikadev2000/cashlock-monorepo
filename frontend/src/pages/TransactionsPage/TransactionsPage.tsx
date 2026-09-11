@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -21,7 +21,7 @@ import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/S
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import { useDeleteTransaction, useTransactions } from '@/api/transactions'
-import { useCategoryIconMap, withIcon } from '@/api/reference'
+import { useCategories, useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
 import './TransactionsPage.scss'
@@ -93,6 +93,7 @@ const agTheme = themeQuartz.withParams({
 
 export function TransactionsPage() {
   const { currency } = useCurrency()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const today = useMemo(() => new Date(), [])
   const toKey = useMemo(() => format(addDays(today, 30), 'yyyy-MM-dd'), [today])
@@ -105,6 +106,8 @@ export function TransactionsPage() {
 
   const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
   const { catIconMap, subIconMap } = useCategoryIconMap()
+  const { data: categories = [] } = useCategories()
+  const categoryNameToId = useMemo(() => new Map(categories.map(c => [c.name, c.id])), [categories])
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
@@ -202,6 +205,26 @@ export function TransactionsPage() {
         valueFormatter: ({ value }) => {
           const name = value as string | null
           return name ? withIcon(catIconMap.get(name), name) : '—'
+        },
+        cellRenderer: ({ value }: { value: string | null }) => {
+          if (!value) return '—'
+          const icon = catIconMap.get(value)
+          const categoryId = categoryNameToId.get(value)
+          return (
+            <div className="transactions-page__category-cell">
+              {icon && <span>{icon}</span>}
+              <button
+                type="button"
+                className="transactions-page__category-name"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (categoryId) navigate(`/categories/${categoryId}`)
+                }}
+              >
+                {value}
+              </button>
+            </div>
+          )
         },
         width: 140,
       },
@@ -325,7 +348,7 @@ export function TransactionsPage() {
         },
       },
     ],
-    [currency, catIconMap, subIconMap],
+    [currency, catIconMap, subIconMap, categoryNameToId, navigate],
   )
 
   return (

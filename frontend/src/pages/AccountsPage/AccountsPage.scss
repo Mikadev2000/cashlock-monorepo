@@ -79,10 +79,6 @@
     }
   }
 
-  &__row {
-    cursor: pointer;
-  }
-
   &__name-cell {
     display: flex;
     align-items: center;
@@ -96,6 +92,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+    color: var(--cl-colour-base-blue-11);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   &__default-badge {
