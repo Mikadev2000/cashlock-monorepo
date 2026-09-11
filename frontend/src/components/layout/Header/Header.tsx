@@ -20,9 +20,10 @@ import './Header.scss'
 
 interface HeaderProps {
   onSidebarToggle: () => void
+  onAskAiToggle: () => void
 }
 
-export function Header({ onSidebarToggle }: HeaderProps) {
+export function Header({ onSidebarToggle, onAskAiToggle }: HeaderProps) {
   const { user, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
@@ -47,7 +48,7 @@ export function Header({ onSidebarToggle }: HeaderProps) {
 
       <div className="header__actions">
         <BorderGlow speed={8} ring={1} glow={false}>
-          <Button variant="outline" className="header__ask-ai-btn">
+          <Button variant="outline" className="header__ask-ai-btn" onClick={onAskAiToggle}>
             <Sparkles size={14} fill="currentColor" />
             Ask AI
           </Button>
