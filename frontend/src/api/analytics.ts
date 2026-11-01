@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import client from '@/api/client'
 import type { TransactionType } from '@/types/transaction'
 
@@ -26,6 +26,20 @@ export interface Totals {
   total: number
 }
 
+export interface YearSum {
+  year: number
+  total: number
+}
+
+export interface Insights {
+  totalIncome: number
+  totalExpense: number
+  net: number
+  topCategories: GroupSum[]
+  topBrands: GroupSum[]
+  yearlyTrend: YearSum[]
+}
+
 export type GroupBy = 'category' | 'subcategory' | 'brand' | 'card'
 
 interface ScopeOpts {
@@ -42,8 +56,8 @@ function buildParams(extra: Record<string, unknown>, opts?: ScopeOpts) {
   return params
 }
 
-export function useSpendingByDay(from: string, to: string, opts?: ScopeOpts) {
-  return useQuery({
+export function spendingByDayOptions(from: string, to: string, opts?: ScopeOpts) {
+  return queryOptions({
     queryKey: ['analytics', 'spending-by-day', from, to, opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.accountId ?? null],
     queryFn: async () => {
       const { data } = await client.get<DaySum[]>('/api/v1/analytics/spending-by-day', {
@@ -54,8 +68,18 @@ export function useSpendingByDay(from: string, to: string, opts?: ScopeOpts) {
   })
 }
 
-export function useSpendingByCategory(from: string, to: string, opts?: ScopeOpts) {
+export function useSpendingByDay(
+  from: string, to: string, opts?: ScopeOpts,
+  queryOpts?: { enabled?: boolean },
+) {
   return useQuery({
+    ...spendingByDayOptions(from, to, opts),
+    enabled: queryOpts?.enabled,
+  })
+}
+
+export function spendingByCategoryOptions(from: string, to: string, opts?: ScopeOpts) {
+  return queryOptions({
     queryKey: ['analytics', 'spending-by-category', from, to, opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.accountId ?? null],
     queryFn: async () => {
       const { data } = await client.get<GroupSum[]>('/api/v1/analytics/spending-by-category', {
@@ -66,8 +90,15 @@ export function useSpendingByCategory(from: string, to: string, opts?: ScopeOpts
   })
 }
 
-export function useTopGroups(from: string, to: string, groupBy: GroupBy, opts?: ScopeOpts & { limit?: number }) {
-  return useQuery({
+export function useSpendingByCategory(from: string, to: string, opts?: ScopeOpts) {
+  return useQuery(spendingByCategoryOptions(from, to, opts))
+}
+
+export function topGroupsOptions(
+  from: string, to: string, groupBy: GroupBy,
+  opts?: ScopeOpts & { limit?: number },
+) {
+  return queryOptions({
     queryKey: [
       'analytics', 'top-groups', from, to, groupBy,
       opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.limit ?? 10, opts?.accountId ?? null,
@@ -81,8 +112,19 @@ export function useTopGroups(from: string, to: string, groupBy: GroupBy, opts?: 
   })
 }
 
-export function useMonthStats(year: number, month: number, opts?: ScopeOpts) {
+export function useTopGroups(
+  from: string, to: string, groupBy: GroupBy,
+  opts?: ScopeOpts & { limit?: number },
+  queryOpts?: { enabled?: boolean },
+) {
   return useQuery({
+    ...topGroupsOptions(from, to, groupBy, opts),
+    enabled: queryOpts?.enabled,
+  })
+}
+
+export function monthStatsOptions(year: number, month: number, opts?: ScopeOpts) {
+  return queryOptions({
     queryKey: ['analytics', 'month-stats', year, month, opts?.type ?? 'EXPENSE', opts?.cardId ?? null, opts?.accountId ?? null],
     queryFn: async () => {
       const { data } = await client.get<MonthStats>('/api/v1/analytics/month-stats', {
@@ -91,6 +133,10 @@ export function useMonthStats(year: number, month: number, opts?: ScopeOpts) {
       return data
     },
   })
+}
+
+export function useMonthStats(year: number, month: number, opts?: ScopeOpts) {
+  return useQuery(monthStatsOptions(year, month, opts))
 }
 
 export function useTotals(from: string, to: string, type: TransactionType, opts?: { cardId?: string | null; accountId?: string | null }) {
@@ -102,5 +148,21 @@ export function useTotals(from: string, to: string, type: TransactionType, opts?
       })
       return data
     },
+  })
+}
+
+export function useInsights(
+  opts?: { cardId?: string | null; accountId?: string | null },
+  queryOpts?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: ['analytics', 'insights', opts?.cardId ?? null, opts?.accountId ?? null],
+    queryFn: async () => {
+      const { data } = await client.get<Insights>('/api/v1/analytics/insights', {
+        params: buildParams({}, opts),
+      })
+      return data
+    },
+    enabled: queryOpts?.enabled,
   })
 }

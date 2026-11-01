@@ -9,7 +9,7 @@ import {
   type ColDef,
   type GridApi,
 } from 'ag-grid-community'
-import { addDays, format, parseISO, subDays } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
@@ -20,7 +20,7 @@ import { SetFilter } from '@/components/transactions/SetFloatingFilter/SetFilter
 import { SetFloatingFilter } from '@/components/transactions/SetFloatingFilter/SetFloatingFilter'
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
-import { useDeleteTransaction, useTransactions } from '@/api/transactions'
+import { useDeleteTransaction, useInfiniteTransactions } from '@/api/transactions'
 import { useCategories, useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
@@ -28,7 +28,19 @@ import './TransactionsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-const WINDOW_DAYS = 90
+interface QueryRange {
+  from?: string
+  to?: string
+}
+
+function readDateRangeFromParams(params: URLSearchParams): QueryRange {
+  const dateFrom = params.get('dateFrom')
+  const dateTo = params.get('dateTo')
+  const date = params.get('date')
+  if (dateFrom && dateTo) return { from: dateFrom, to: dateTo }
+  if (date) return { from: date, to: date }
+  return {}
+}
 
 const HEADER_WIDTHS = [30, 55, 78, 38, 55, 70, 30, 48, 45]
 const DATA_ROW_WIDTHS = [
@@ -95,16 +107,15 @@ export function TransactionsPage() {
   const { currency } = useCurrency()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const today = useMemo(() => new Date(), [])
-  const toKey = useMemo(() => format(addDays(today, 30), 'yyyy-MM-dd'), [today])
 
-  const [windowDays, setWindowDays] = useState(WINDOW_DAYS)
-  const fromKey = useMemo(
-    () => format(subDays(today, windowDays), 'yyyy-MM-dd'),
-    [today, windowDays],
-  )
-
-  const { data: transactions, isLoading, isFetching } = useTransactions({ from: fromKey, to: toKey })
+  const [queryRange, setQueryRange] = useState<QueryRange>(() => readDateRangeFromParams(searchParams))
+  const {
+    data: transactionPages,
+    isLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteTransactions(queryRange)
   const { catIconMap, subIconMap } = useCategoryIconMap()
   const { data: categories = [] } = useCategories()
   const categoryNameToId = useMemo(() => new Map(categories.map(c => [c.name, c.id])), [categories])
@@ -115,11 +126,27 @@ export function TransactionsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
   const { mutate: mutateDelete } = useDeleteTransaction()
   const gridApiRef = useRef<GridApi | null>(null)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
   const [displayedCount, setDisplayedCount] = useState<number>(0)
   const [dateRange, setDateRange] = useState<{ min: string; max: string } | null>(null)
   const [filteredTotals, setFilteredTotals] = useState<{ expenses: number; income: number; transfers: number } | null>(null)
 
-  const rowData = useMemo(() => transactions ?? [], [transactions])
+  const rowData = useMemo(
+    () => transactionPages?.pages.flatMap(p => p.content) ?? [],
+    [transactionPages],
+  )
+
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage()
+      }
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [isLoading, hasNextPage, isFetchingNextPage, fetchNextPage])
 
   const computeRange = (rows: Transaction[]): { min: string; max: string } | null => {
     if (!rows.length) return null
@@ -360,14 +387,6 @@ export function TransactionsPage() {
           <div className="transactions-page__header-top">
             <h1 className="transactions-page__title">Transactions</h1>
             <div className="transactions-page__actions">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setWindowDays(d => d + WINDOW_DAYS)}
-                disabled={isFetching}
-              >
-                Load older 90 days
-              </Button>
               <Button size="sm" onClick={() => setModalOpen(true)} className="transactions-page__add-btn">
                 <Plus size={14} />
                 Add Transaction
@@ -443,8 +462,25 @@ export function TransactionsPage() {
                   }}
                   onFilterChanged={(params) => {
                     updateGridStats(params.api)
+                    const model = params.api.getFilterModel() as Record<string, { dateFrom?: string; dateTo?: string } | undefined>
+                    const dateModel = model.date
+                    if (dateModel?.dateFrom || dateModel?.dateTo) {
+                      setQueryRange({
+                        from: dateModel.dateFrom?.slice(0, 10),
+                        to: dateModel.dateTo?.slice(0, 10),
+                      })
+                    } else {
+                      setQueryRange({})
+                    }
                   }}
                 />
+              )}
+              {!isLoading && (
+                <div ref={sentinelRef} className="transactions-page__sentinel">
+                  {isFetchingNextPage && (
+                    <span className="transactions-page__loading-more">Loading more transactions…</span>
+                  )}
+                </div>
               )}
             </CardContent>
             {filteredTotals && (

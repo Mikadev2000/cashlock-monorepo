@@ -13,23 +13,29 @@
     overflow: hidden;
     min-height: 0;
 
-    // Reserve space for the icon bar when sidebar is in overlay (not locked) mode
-    .sidebar:not(.sidebar--locked) + .app-layout__main {
-      margin-left: 3.5rem;
+  }
+
+  // The sidebar is always absolutely positioned; main reserves its space via margin.
+  // The margin is never transitioned — AppLayout.tsx slides main with `transform`
+  // and switches `--pushed` once, so charts/grids resize once per toggle.
+  &__main {
+    flex: 1;
+    min-width: 0;
+    margin-left: 3.5rem;
+    overflow-y: auto;
+    background-color: var(--cl-colour-background);
+
+    &--pushed {
+      margin-left: 14rem;
     }
 
-    // On mobile the sidebar is fully off-screen — no icon bar to reserve space for
+    // On mobile the sidebar is fully off-screen — no space to reserve
     @include breakpoint-down(xs) {
-      .sidebar:not(.sidebar--locked) + .app-layout__main {
+      &,
+      &--pushed {
         margin-left: 0;
       }
     }
-  }
-
-  &__main {
-    flex: 1;
-    overflow-y: auto;
-    background-color: var(--cl-colour-background);
   }
 
   &__backdrop {

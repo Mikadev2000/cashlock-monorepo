@@ -6,21 +6,20 @@
   background-color: var(--cl-sidebar-bg);
   border-right: 1px solid var(--cl-sidebar-border);
   width: 3.5rem;
-  transition: width 300ms ease-in-out, transform 300ms ease-in-out;
+  // Always out of flow: the width animation only re-lays-out the sidebar itself.
+  // When locked, `.app-layout__main` reserves the space with a single margin step
+  // (see AppLayout.scss) instead of reflowing the page on every frame.
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  z-index: 10;
+  transition:
+    width 250ms cubic-bezier(0.2, 0, 0, 1),
+    transform 250ms cubic-bezier(0.2, 0, 0, 1);
 
-  // Not locked: overlay content (doesn't push layout)
-  &:not(&--locked) {
-    position: absolute;
-    left: 0;
-    top: 0;
-    height: 100%;
-    z-index: 10;
-  }
-
-  // Locked: in-flow, pushes content
-  &--locked {
-    flex-shrink: 0;
-    position: relative;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   &--open {
@@ -72,16 +71,16 @@
     }
   }
 
+  // Labels keep their natural width (clipped by `__nav`'s overflow) and only fade,
+  // so no per-frame layout work happens inside each item.
   &__label {
-    overflow: hidden;
-    max-width: 0;
     opacity: 0;
     white-space: nowrap;
-    transition: max-width 300ms ease-in-out, opacity 200ms ease;
+    transition: opacity 120ms ease-out;
 
     .sidebar--open & {
-      max-width: 10rem;
       opacity: 1;
+      transition: opacity 180ms ease-out 60ms;
     }
   }
 

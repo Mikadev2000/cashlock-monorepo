@@ -15,7 +15,12 @@ import './main.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: {
+    // Serve cached data on navigation without refetching; mutations still invalidate immediately
+    queries: { staleTime: 60 * 1000 },
+  },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

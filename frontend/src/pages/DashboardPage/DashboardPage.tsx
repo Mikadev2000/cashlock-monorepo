@@ -6,10 +6,12 @@ import { RecentTransactions } from '@/components/transactions/RecentTransactions
 import { BudgetOverviewWidget } from '@/components/budgets/BudgetOverviewWidget/BudgetOverviewWidget'
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { useTransactions } from '@/api/transactions'
+import { usePrefetchAppData } from '@/api/prefetch'
 import './DashboardPage.scss'
 
 export function DashboardPage() {
   const [addModalOpen, setAddModalOpen] = useState(false)
+  usePrefetchAppData()
 
   const today = useMemo(() => new Date(), [])
   const recentFrom  = format(subDays(today, 30), 'yyyy-MM-dd')

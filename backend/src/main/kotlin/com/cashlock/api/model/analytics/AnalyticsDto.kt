@@ -38,3 +38,17 @@ data class BalancePointDto(
     val date: LocalDate,
     val balance: BigDecimal,
 )
+
+data class YearSumDto(
+    val year: Int,
+    val total: BigDecimal,
+)
+
+data class InsightsDto(
+    val totalIncome: BigDecimal,
+    val totalExpense: BigDecimal,
+    val net: BigDecimal,
+    val topCategories: List<GroupSumDto>,
+    val topBrands: List<GroupSumDto>,
+    val yearlyTrend: List<YearSumDto>,
+)

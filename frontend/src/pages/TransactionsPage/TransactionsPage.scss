@@ -26,6 +26,18 @@
     font-weight: var(--cl-font-weight-regular);
   }
 
+  &__sentinel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--cl-size-space-6);
+  }
+
+  &__loading-more {
+    color: var(--cl-colour-text-muted);
+    font-size: var(--cl-size-font-12);
+  }
+
   &__add-btn {
     border-radius: var(--cl-size-radius-2);
   }

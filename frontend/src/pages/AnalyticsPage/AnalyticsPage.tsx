@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tab
 import { MonthlySpendingChart } from '@/components/charts/MonthlySpendingChart/MonthlySpendingChart'
 import { MonthStatsRow } from '@/components/charts/MonthStatsRow/MonthStatsRow'
 import { TopCategoriesTable } from '@/components/charts/TopCategoriesTable/TopCategoriesTable'
+import { InsightsPanel } from '@/components/charts/InsightsPanel/InsightsPanel'
 import { BudgetAnalyticsPanel } from '@/components/budgets/BudgetAnalyticsPanel/BudgetAnalyticsPanel'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useAccounts } from '@/api/reference'
@@ -95,7 +96,9 @@ export function AnalyticsPage() {
 
         <TabsPanel value="year" />
 
-        <TabsPanel value="insights" />
+        <TabsPanel value="insights">
+          <InsightsPanel accountId={selectedAccountId} />
+        </TabsPanel>
 
         <TabsPanel value="budgets">
           <div className="analytics-page__grid">

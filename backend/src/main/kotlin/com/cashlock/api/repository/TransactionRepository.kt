@@ -5,6 +5,7 @@ import com.cashlock.api.model.TransactionType
 import com.cashlock.api.model.analytics.DaySumProjection
 import com.cashlock.api.model.analytics.GroupSumProjection
 import com.cashlock.api.model.analytics.MonthlySpendProjection
+import com.cashlock.api.model.analytics.YearSumProjection
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -78,6 +79,32 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("cardId") cardId: UUID?,
         @Param("accountId") accountId: UUID? = null,
     ): List<DaySumProjection>
+
+    @Query("""
+        SELECT YEAR(t.date) as year, SUM(t.amount) as total
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.date BETWEEN :from AND :to
+          AND t.type = :type
+          AND (:cardId IS NULL OR t.cardId = :cardId)
+          AND (:accountId IS NULL OR t.accountId = :accountId)
+          AND NOT EXISTS (
+              SELECT 1 FROM Category c WHERE c.id = t.categoryId AND c.excludeFromAnalytics = true
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM Subcategory s WHERE s.id = t.subcategoryId AND s.excludeFromAnalytics = true
+          )
+        GROUP BY YEAR(t.date)
+        ORDER BY YEAR(t.date)
+    """)
+    fun sumByYearForPeriod(
+        @Param("userId") userId: UUID,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+        @Param("type") type: TransactionType,
+        @Param("cardId") cardId: UUID?,
+        @Param("accountId") accountId: UUID? = null,
+    ): List<YearSumProjection>
 
     @Query("""
         SELECT t.categoryId as id, SUM(t.amount) as total

@@ -7,7 +7,8 @@ import {
   format, getMonth, getYear, getDaysInMonth, getDate,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useSpendingByDay, useMonthStats } from '@/api/analytics'
+import { useQueryClient } from '@tanstack/react-query'
+import { spendingByDayOptions, useSpendingByDay } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
@@ -37,6 +38,7 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [weekOffset, setWeekOffset] = useState(0)
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(220)
@@ -64,31 +66,58 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
   const fromKey = format(weekStart, 'yyyy-MM-dd')
   const toKey   = format(weekEnd,   'yyyy-MM-dd')
 
-  const { data: daySums, isLoading } = useSpendingByDay(fromKey, toKey, { accountId })
+  const weekMonth   = getMonth(weekStart) + 1 // 1-indexed
+  const weekYear    = getYear(weekStart)
+  const weekEndYear = getYear(weekEnd)
+  const spansYears  = weekEndYear !== weekYear
+
+  // Fetch a whole year of daily sums (shared cache with MonthlySpendingChart) and slice
+  // the week client-side, so week navigation within a year needs no extra requests.
+  const { data: yearSums, isLoading: isYearLoading } = useSpendingByDay(
+    `${weekYear}-01-01`, `${weekYear}-12-31`, { accountId },
+  )
+  const { data: nextYearSums, isLoading: isNextYearLoading } = useSpendingByDay(
+    `${weekEndYear}-01-01`, `${weekEndYear}-12-31`, { accountId }, { enabled: spansYears },
+  )
+  const isLoading = isYearLoading || (spansYears && isNextYearLoading)
+
+  // Approaching the start of the year — warm the previous year so crossing Jan 1 is instant.
+  useEffect(() => {
+    if (weekMonth !== 1) return
+    const prevYear = weekYear - 1
+    queryClient.prefetchQuery(spendingByDayOptions(`${prevYear}-01-01`, `${prevYear}-12-31`, { accountId }))
+  }, [queryClient, weekMonth, weekYear, accountId])
+
+  const allDayTotals = useMemo(() => {
+    const map: Record<string, number> = {}
+    yearSums?.forEach(d => { map[d.date] = d.total })
+    if (spansYears) nextYearSums?.forEach(d => { map[d.date] = d.total })
+    return map
+  }, [yearSums, nextYearSums, spansYears])
 
   const spendByDay = useMemo(() => {
     const map: Record<string, number> = {}
-    daySums?.forEach(d => { map[d.date] = d.total })
+    for (const [date, total] of Object.entries(allDayTotals)) {
+      if (date >= fromKey && date <= toKey) map[date] = total
+    }
     return map
-  }, [daySums])
+  }, [allDayTotals, fromKey, toKey])
 
   const weeklyTotal = useMemo(
     () => Object.values(spendByDay).reduce((s, v) => s + v, 0),
     [spendByDay],
   )
 
-  const weekMonth = getMonth(weekStart) + 1 // 1-indexed
-  const weekYear  = getYear(weekStart)
-
-  const { data: monthStats } = useMonthStats(weekYear, weekMonth, { accountId })
-
   const dailyAverage = useMemo(() => {
-    const total = monthStats?.total ?? 0
+    const monthPrefix = `${weekYear}-${String(weekMonth).padStart(2, '0')}-`
+    const total = (yearSums ?? [])
+      .filter(d => d.date.startsWith(monthPrefix))
+      .reduce((s, d) => s + d.total, 0)
     const isCurrentMonth = weekYear === getYear(today) && weekMonth === getMonth(today) + 1
     const daysInMonth  = getDaysInMonth(new Date(weekYear, weekMonth - 1, 1))
     const daysElapsed  = isCurrentMonth ? getDate(today) : daysInMonth
     return daysElapsed > 0 ? total / daysElapsed : 0
-  }, [monthStats, weekYear, weekMonth, today])
+  }, [yearSums, weekYear, weekMonth, today])
 
   const chartData = useMemo<DayDatum[]>(() =>
     eachDayOfInterval({ start: weekStart, end: weekEnd }).map(day => ({

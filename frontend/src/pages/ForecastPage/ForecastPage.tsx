@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { format, subMonths } from 'date-fns'
 import { Plus, Trash2 } from 'lucide-react'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTotals, useSpendingByCategory } from '@/api/analytics'
+import { useForecast, useSaveForecast, type ForecastData } from '@/api/forecast'
 import { cn } from '@/lib/utils'
 import {
   Card,
@@ -16,37 +17,70 @@ import { Input } from '@/components/ui/Input/Input'
 import { Button } from '@/components/ui/Button/Button'
 import './ForecastPage.scss'
 
-const STORAGE_KEY = 'cashlock_forecast'
+const LEGACY_STORAGE_KEY = 'cashlock_forecast'
+const SAVE_DEBOUNCE_MS = 800
+const EMPTY: ForecastData = { baseIncome: 0, additionalIncome: 0, bills: [] }
 
-interface Bill {
-  id: string
-  name: string
-  amount: number
-}
-
-interface ForecastData {
-  baseIncome: number
-  additionalIncome: number
-  bills: Bill[]
-}
-
-function loadData(): ForecastData {
+function loadLegacyData(): ForecastData | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(LEGACY_STORAGE_KEY)
     if (raw) return JSON.parse(raw) as ForecastData
   } catch {
-    // Corrupted storage — fall through to defaults
+    // Corrupted storage — ignore
   }
-  return { baseIncome: 0, additionalIncome: 0, bills: [] }
+  return null
+}
+
+function isEmpty(d: ForecastData) {
+  return d.baseIncome === 0 && d.additionalIncome === 0 && d.bills.length === 0
 }
 
 export function ForecastPage() {
-  const { currencySymbol } = useCurrency()
-  const [data, setData] = useState<ForecastData>(loadData)
+  const { data: serverData, isLoading } = useForecast()
 
+  if (isLoading || !serverData) {
+    return (
+      <div className="forecast-page">
+        <div className="forecast-page__content">
+          <div className="forecast-page__skeleton" />
+        </div>
+      </div>
+    )
+  }
+
+  // Migrate legacy localStorage data once, if the server has nothing yet.
+  const legacy = isEmpty(serverData) ? loadLegacyData() : null
+  return <ForecastEditor initial={legacy ?? serverData} migrated={legacy !== null} />
+}
+
+function ForecastEditor({ initial, migrated }: { initial: ForecastData; migrated: boolean }) {
+  const { currencySymbol } = useCurrency()
+  const { mutate: saveForecast, isPending: saving, isError: saveFailed } = useSaveForecast()
+  const [data, setData] = useState<ForecastData>(initial)
+  const lastSaved = useRef<string>(JSON.stringify(migrated ? EMPTY : initial))
+  const [dirty, setDirty] = useState(migrated)
+
+  // Debounced autosave
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  }, [data])
+    if (!dirty) return
+    const snapshot = JSON.stringify(data)
+    if (snapshot === lastSaved.current) return
+    const t = setTimeout(() => {
+      saveForecast(data, {
+        onSuccess: () => {
+          lastSaved.current = snapshot
+          localStorage.removeItem(LEGACY_STORAGE_KEY)
+          if (JSON.stringify(data) === snapshot) setDirty(false)
+        },
+      })
+    }, SAVE_DEBOUNCE_MS)
+    return () => clearTimeout(t)
+  }, [data, dirty, saveForecast])
+
+  function update(fn: (d: ForecastData) => ForecastData) {
+    setData(fn)
+    setDirty(true)
+  }
 
   const totalIncome = data.baseIncome + data.additionalIncome
   const totalBills = data.bills.reduce((sum, b) => sum + (b.amount || 0), 0)
@@ -56,18 +90,18 @@ export function ForecastPage() {
   const perDay = freeMoney / 30
 
   function addBill() {
-    setData(d => ({
+    update(d => ({
       ...d,
       bills: [...d.bills, { id: crypto.randomUUID(), name: '', amount: 0 }],
     }))
   }
 
   function removeBill(id: string) {
-    setData(d => ({ ...d, bills: d.bills.filter(b => b.id !== id) }))
+    update(d => ({ ...d, bills: d.bills.filter(b => b.id !== id) }))
   }
 
   function updateBill(id: string, field: 'name' | 'amount', value: string | number) {
-    setData(d => ({
+    update(d => ({
       ...d,
       bills: d.bills.map(b => (b.id === id ? { ...b, [field]: value } : b)),
     }))
@@ -107,6 +141,15 @@ export function ForecastPage() {
         <p className="forecast-page__subtitle">
           Plan your monthly cash flow and compare it to your actual spending.
         </p>
+        <span
+          className={cn(
+            'forecast-page__save-status',
+            saveFailed && 'forecast-page__save-status--error',
+          )}
+          role="status"
+        >
+          {saveFailed ? 'Failed to save' : saving || dirty ? 'Saving…' : 'Saved'}
+        </span>
       </div>
 
       <div className="forecast-page__content">
@@ -128,7 +171,7 @@ export function ForecastPage() {
                     placeholder="0"
                     value={data.baseIncome || ''}
                     onChange={e =>
-                      setData(d => ({ ...d, baseIncome: parseFloat(e.target.value) || 0 }))
+                      update(d => ({ ...d, baseIncome: parseFloat(e.target.value) || 0 }))
                     }
                   />
                 </div>
@@ -143,7 +186,7 @@ export function ForecastPage() {
                     placeholder="0"
                     value={data.additionalIncome || ''}
                     onChange={e =>
-                      setData(d => ({ ...d, additionalIncome: parseFloat(e.target.value) || 0 }))
+                      update(d => ({ ...d, additionalIncome: parseFloat(e.target.value) || 0 }))
                     }
                   />
                 </div>

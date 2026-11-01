@@ -4,6 +4,7 @@ import com.cashlock.api.model.TransactionType
 import com.cashlock.api.model.analytics.BalancePointDto
 import com.cashlock.api.model.analytics.DaySumDto
 import com.cashlock.api.model.analytics.GroupSumDto
+import com.cashlock.api.model.analytics.InsightsDto
 import com.cashlock.api.model.analytics.MonthStatsDto
 import com.cashlock.api.model.analytics.SavingsRateDto
 import com.cashlock.api.model.analytics.TotalsDto
@@ -110,6 +111,16 @@ class AnalyticsController(
     ): ResponseEntity<SavingsRateDto> {
         if (!rateLimitService.checkLimit(userId)) return tooMany()
         return ResponseEntity.ok(service.savingsRate(userId, year, month))
+    }
+
+    @GetMapping("/insights")
+    fun insights(
+        @AuthenticationPrincipal userId: UUID,
+        @RequestParam(required = false) cardId: UUID?,
+        @RequestParam(required = false) accountId: UUID?,
+    ): ResponseEntity<InsightsDto> {
+        if (!rateLimitService.checkLimit(userId)) return tooMany()
+        return ResponseEntity.ok(service.insights(userId, cardId, accountId))
     }
 
     @GetMapping("/accounts/{accountId}/balance-history")

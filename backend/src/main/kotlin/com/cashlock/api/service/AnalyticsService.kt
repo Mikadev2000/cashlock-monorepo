@@ -4,9 +4,11 @@ import com.cashlock.api.model.TransactionType
 import com.cashlock.api.model.analytics.BalancePointDto
 import com.cashlock.api.model.analytics.DaySumDto
 import com.cashlock.api.model.analytics.GroupSumDto
+import com.cashlock.api.model.analytics.InsightsDto
 import com.cashlock.api.model.analytics.MonthStatsDto
 import com.cashlock.api.model.analytics.SavingsRateDto
 import com.cashlock.api.model.analytics.TotalsDto
+import com.cashlock.api.model.analytics.YearSumDto
 import com.cashlock.api.repository.AccountRepository
 import com.cashlock.api.repository.BrandRepository
 import com.cashlock.api.repository.CardRepository
@@ -61,6 +63,14 @@ class AnalyticsService(
         accountId: UUID? = null,
     ): List<GroupSumDto> {
         validateRange(from, to)
+        return buildGroupSums(userId, from, to, type, cardId, groupBy, limit, accountId)
+    }
+
+    private fun buildGroupSums(
+        userId: UUID, from: LocalDate, to: LocalDate,
+        type: TransactionType, cardId: UUID?, groupBy: GroupBy, limit: Int?,
+        accountId: UUID? = null,
+    ): List<GroupSumDto> {
         val rows = when (groupBy) {
             GroupBy.CATEGORY    -> txRepo.sumByCategoryForPeriod(userId, from, to, type, cardId, accountId)
             GroupBy.SUBCATEGORY -> txRepo.sumBySubcategoryForPeriod(userId, from, to, type, cardId, accountId)
@@ -81,6 +91,29 @@ class AnalyticsService(
             .sortedByDescending { it.total }
 
         return if (limit != null && limit > 0) mapped.take(limit) else mapped
+    }
+
+    fun insights(userId: UUID, cardId: UUID?, accountId: UUID? = null): InsightsDto {
+        val from = LocalDate.of(1970, 1, 1)
+        val to = LocalDate.now()
+
+        val totalIncome  = txRepo.sumForPeriod(userId, from, to, TransactionType.INCOME, cardId, accountId)
+        val totalExpense = txRepo.sumForPeriod(userId, from, to, TransactionType.EXPENSE, cardId, accountId)
+
+        val topCategories = buildGroupSums(userId, from, to, TransactionType.EXPENSE, cardId, GroupBy.CATEGORY, 5, accountId)
+        val topBrands      = buildGroupSums(userId, from, to, TransactionType.EXPENSE, cardId, GroupBy.BRAND, 5, accountId)
+
+        val yearlyTrend = txRepo.sumByYearForPeriod(userId, from, to, TransactionType.EXPENSE, cardId, accountId)
+            .map { YearSumDto(it.year, it.total) }
+
+        return InsightsDto(
+            totalIncome   = totalIncome,
+            totalExpense  = totalExpense,
+            net           = totalIncome - totalExpense,
+            topCategories = topCategories,
+            topBrands     = topBrands,
+            yearlyTrend   = yearlyTrend,
+        )
     }
 
     fun monthStats(

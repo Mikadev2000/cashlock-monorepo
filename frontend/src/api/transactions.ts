@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { infiniteQueryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import client from '@/api/client'
 import type { Transaction, TransactionType } from '@/types/transaction'
 
@@ -30,6 +30,36 @@ export function useTransactions(opts: FetchOptions) {
     queryKey: ['transactions', opts.from, opts.to, opts.size ?? DEFAULT_PAGE_SIZE],
     queryFn: () => fetchTransactions(opts),
   })
+}
+
+interface InfiniteFetchOptions {
+  from?: string
+  to?: string
+  size?: number
+}
+
+async function fetchTransactionsPage(
+  { from, to, size = DEFAULT_PAGE_SIZE }: InfiniteFetchOptions,
+  page: number,
+): Promise<SpringPage<Transaction>> {
+  const { data } = await client.get<SpringPage<Transaction>>('/api/v1/transactions', {
+    params: { page, size, from, to },
+  })
+  return data
+}
+
+export function infiniteTransactionsOptions(opts: InfiniteFetchOptions) {
+  return infiniteQueryOptions({
+    queryKey: ['transactions', 'infinite', opts.from ?? null, opts.to ?? null, opts.size ?? DEFAULT_PAGE_SIZE],
+    queryFn: ({ pageParam }) => fetchTransactionsPage(opts, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage: SpringPage<Transaction>) =>
+      lastPage.number + 1 < lastPage.totalPages ? lastPage.number + 1 : undefined,
+  })
+}
+
+export function useInfiniteTransactions(opts: InfiniteFetchOptions) {
+  return useInfiniteQuery(infiniteTransactionsOptions(opts))
 }
 
 interface CreateTransactionRequest {

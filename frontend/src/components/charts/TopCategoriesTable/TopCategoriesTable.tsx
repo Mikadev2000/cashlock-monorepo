@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type CellStyle } from 'ag-grid-community'
 import { format, startOfMonth, endOfMonth, getYear, getMonth } from 'date-fns'
-import { useTopGroups, type GroupBy } from '@/api/analytics'
+import { useInsights, useTopGroups, type GroupBy, type GroupSum } from '@/api/analytics'
 import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
@@ -65,9 +65,10 @@ interface TopCategoriesTableProps {
   accountId?: string | null
   year?: number
   month?: number // 1-indexed
+  allTime?: boolean
 }
 
-export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, accountId, year, month }: TopCategoriesTableProps) {
+export function TopCategoriesTable({ title, groupByField, columnLabel, barColor, accountId, year, month, allTime }: TopCategoriesTableProps) {
   const { currencySymbol } = useCurrency()
   const { catIconMap, subIconMap } = useCategoryIconMap()
 
@@ -78,11 +79,20 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor,
     () => new Date(resolvedYear, resolvedMonth - 1, 1),
     [resolvedYear, resolvedMonth],
   )
-  const monthLabel = format(selectedDate, 'MMMM yyyy')
+  const monthLabel = allTime ? 'All time' : format(selectedDate, 'MMMM yyyy')
   const monthStart = format(startOfMonth(selectedDate), 'yyyy-MM-dd')
   const monthEnd   = format(endOfMonth(selectedDate),   'yyyy-MM-dd')
 
-  const { data: groups, isLoading } = useTopGroups(monthStart, monthEnd, FIELD_TO_GROUPBY[groupByField], { accountId, limit: MAX_ROWS })
+  const { data: insightsData, isLoading: isInsightsLoading } = useInsights({ accountId }, { enabled: allTime })
+  const { data: monthGroups, isLoading: isMonthLoading } = useTopGroups(
+    monthStart, monthEnd, FIELD_TO_GROUPBY[groupByField], { accountId, limit: MAX_ROWS },
+    { enabled: !allTime },
+  )
+
+  const groups: GroupSum[] | undefined = allTime
+    ? (groupByField === 'brandName' ? insightsData?.topBrands : insightsData?.topCategories)
+    : monthGroups
+  const isLoading = allTime ? isInsightsLoading : isMonthLoading
 
   const rows = useMemo<CategoryRow[]>(() => {
     if (!groups || groups.length === 0) return []
@@ -146,7 +156,7 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor,
         {isLoading ? (
           <div className="top-categories-table__skeleton" />
         ) : rows.length === 0 ? (
-          <div className="top-categories-table__empty">No spending this month</div>
+          <div className="top-categories-table__empty">{allTime ? 'No spending recorded' : 'No spending this month'}</div>
         ) : (
           <AgGridReact
             rowData={rows}

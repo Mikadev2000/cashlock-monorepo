@@ -242,6 +242,17 @@
   }
 
   // Skeleton loader
+  &__save-status {
+    display: block;
+    margin-top: var(--cl-size-space-2, 0.5rem);
+    font-size: var(--cl-size-font-12, 0.75rem);
+    color: var(--cl-colour-text-muted);
+
+    &--error {
+      color: var(--cl-colour-text-danger, #d33);
+    }
+  }
+
   &__skeleton {
     height: 96px;
     border-radius: var(--cl-size-radius-3);
