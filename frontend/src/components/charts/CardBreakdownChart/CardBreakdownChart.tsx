@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import { startOfMonth, format } from 'date-fns'
@@ -7,6 +7,8 @@ import { useCards } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
+import { css, baseChartOptions, moneyTooltip } from '../chartOptions'
+import { useContentHeight } from '../useContentHeight'
 import './CardBreakdownChart.scss'
 
 interface CardDatum {
@@ -17,14 +19,6 @@ interface CardDatum {
 
 const PALETTE_SIZE = 10
 
-const css = (token: string): string => {
-  const style = getComputedStyle(document.documentElement)
-  let value = style.getPropertyValue(token).trim()
-  const match = value.match(/^var\((--[\w-]+)\)$/)
-  if (match) value = style.getPropertyValue(match[1]).trim()
-  return value
-}
-
 interface CardBreakdownChartProps {
   accountId: string
 }
@@ -32,18 +26,7 @@ interface CardBreakdownChartProps {
 export function CardBreakdownChart({ accountId }: CardBreakdownChartProps) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
-  const contentRef = useRef<HTMLDivElement>(null)
-  const [contentHeight, setContentHeight] = useState(280)
-
-  useEffect(() => {
-    const el = contentRef.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => {
-      setContentHeight(entry.contentRect.height)
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  const { contentRef, contentHeight } = useContentHeight(280)
 
   const today = useMemo(() => new Date(), [])
   const from = useMemo(() => format(startOfMonth(today), 'yyyy-MM-dd'), [today])
@@ -71,11 +54,7 @@ export function CardBreakdownChart({ accountId }: CardBreakdownChartProps) {
   const monthTotal = useMemo(() => chartData.reduce((s, d) => s + d.total, 0), [chartData])
 
   const chartOptions = useMemo<AgChartOptions>(() => ({
-    data: chartData,
-    height: contentHeight,
-    padding: { top: 8, right: 0, bottom: 0, left: 0 },
-    background: { visible: false },
-    tooltip: { mode: 'single' },
+    ...baseChartOptions(chartData, contentHeight),
     series: [
       {
         type: 'bar',
@@ -86,10 +65,8 @@ export function CardBreakdownChart({ accountId }: CardBreakdownChartProps) {
         strokeWidth: 0,
         itemStyler: ({ datum }: { datum: CardDatum }) => ({ fill: datum.fill }),
         tooltip: {
-          renderer: ({ datum }: { datum: CardDatum }) => ({
-            heading: datum.name,
-            data: [{ label: '', value: `${currencySymbol}${datum.total.toFixed(2)}` }],
-          }),
+          renderer: ({ datum }: { datum: CardDatum }) =>
+            moneyTooltip(datum.name, datum.total, currencySymbol),
         },
       },
     ],

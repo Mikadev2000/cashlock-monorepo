@@ -1,15 +1,6 @@
 import { useState, useMemo } from 'react'
-import { X, CircleX } from 'lucide-react'
-import { Button } from '@/components/ui/Button/Button'
+import { CircleX } from 'lucide-react'
 import { Input } from '@/components/ui/Input/Input'
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogPopup,
-  DialogPortal,
-  DialogTitle,
-} from '@/components/ui/Dialog/Dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +13,7 @@ import { useCategories } from '@/api/reference'
 import { useCreateBudget, useUpdateBudget } from '@/api/budgets'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { BudgetDto } from '@/api/budgets'
-import '../../categories/CategoryModal.scss'
+import { EntityModal } from '../../categories/EntityModal'
 import './BudgetModal.scss'
 
 interface BudgetModalProps {
@@ -137,165 +128,141 @@ export function BudgetModal({
     (!isEditing && categoryId !== null && subcategoryOptions.length === 0)
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogPortal>
-        <DialogBackdrop />
-        <div className="category-modal__overlay">
-          <DialogPopup className="category-modal__popup">
-            <div className="category-modal">
-              <div className="category-modal__header">
-                <DialogTitle className="category-modal__title">
-                  {isEditing ? 'Edit Budget' : 'Add Budget'}
-                </DialogTitle>
-                <DialogClose render={
-                  <button className="category-modal__close-btn" aria-label="Close">
-                    <X size={18} />
+    <EntityModal
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={isEditing ? 'Edit Budget' : 'Add Budget'}
+      onSubmit={handleSubmit}
+      isPending={isPending}
+      submitDisabled={isSubmitDisabled}
+    >
+      <div className="category-modal__field">
+        <label className="category-modal__label">Category</label>
+        {isEditing ? (
+          <span className="budget-modal__category-readonly">{initialData.categoryName}</span>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={cn(
+                'category-modal__select-trigger',
+                !displayName && 'category-modal__select-trigger--placeholder',
+              )}
+            >
+              <span>{displayName ?? 'Select category'}</span>
+              <ChevronDown size={16} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="category-modal__dropdown-content">
+              {categories.map((cat) => (
+                <DropdownMenuItem key={cat.id} onClick={() => handleCategoryChange(cat.id)}>
+                  {cat.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
+      {!isEditing && selectedCategory && (
+        <div className="category-modal__field">
+          <label className="category-modal__label">Sub-category</label>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="category-modal__select-trigger"
+              disabled={subcategoryOptions.length === 0}
+            >
+              <span>{subcategoryOptions.length === 0 ? 'All already budgeted' : subcategoryLabel}</span>
+              <span className="budget-modal__select-icons">
+                {subcategoryOption.type === 'subcategory' && (
+                  <button
+                    type="button"
+                    className="budget-modal__select-clear"
+                    onClick={(e) => { e.stopPropagation(); setSubcategoryOption({ type: 'entire' }) }}
+                    aria-label="Clear subcategory"
+                  >
+                    <CircleX size={13} />
                   </button>
-                } />
-              </div>
-
-              <div className="category-modal__content">
-                <div className="category-modal__body">
-                  <div className="category-modal__field">
-                    <label className="category-modal__label">Category</label>
-                    {isEditing ? (
-                      <span className="budget-modal__category-readonly">{initialData.categoryName}</span>
-                    ) : (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          className={cn(
-                            'category-modal__select-trigger',
-                            !displayName && 'category-modal__select-trigger--placeholder',
-                          )}
-                        >
-                          <span>{displayName ?? 'Select category'}</span>
-                          <ChevronDown size={16} />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="category-modal__dropdown-content">
-                          {categories.map((cat) => (
-                            <DropdownMenuItem key={cat.id} onClick={() => handleCategoryChange(cat.id)}>
-                              {cat.name}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-
-                  {!isEditing && selectedCategory && (
-                    <div className="category-modal__field">
-                      <label className="category-modal__label">Sub-category</label>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          className="category-modal__select-trigger"
-                          disabled={subcategoryOptions.length === 0}
-                        >
-                          <span>{subcategoryOptions.length === 0 ? 'All already budgeted' : subcategoryLabel}</span>
-                          <span className="budget-modal__select-icons">
-                            {subcategoryOption.type === 'subcategory' && (
-                              <button
-                                type="button"
-                                className="budget-modal__select-clear"
-                                onClick={(e) => { e.stopPropagation(); setSubcategoryOption({ type: 'entire' }) }}
-                                aria-label="Clear subcategory"
-                              >
-                                <CircleX size={13} />
-                              </button>
-                            )}
-                            <ChevronDown size={16} />
-                          </span>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="category-modal__dropdown-content">
-                          {subcategoryOptions.map((opt) =>
-                            opt.type === 'entire' ? (
-                              <DropdownMenuItem
-                                key="entire"
-                                onClick={() => setSubcategoryOption({ type: 'entire' })}
-                              >
-                                Entire category
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem
-                                key={opt.id}
-                                onClick={() => setSubcategoryOption(opt)}
-                              >
-                                {opt.name}
-                              </DropdownMenuItem>
-                            ),
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  )}
-
-                  {isEditing && initialData.subcategoryName && (
-                    <div className="category-modal__field">
-                      <label className="category-modal__label">Sub-category</label>
-                      <span className="budget-modal__category-readonly">{initialData.subcategoryName}</span>
-                    </div>
-                  )}
-
-                  <div className="category-modal__field">
-                    <label className="category-modal__label">Monthly Amount</label>
-                    <div className="budget-modal__amount-row">
-                      <span className="budget-modal__currency-prefix">{currencySymbol}</span>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="0.00"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        autoFocus={isEditing}
-                      />
-                    </div>
-                  </div>
-
-                  <label className="category-modal__checkbox-row">
-                    <input
-                      type="checkbox"
-                      className="category-modal__checkbox"
-                      checked={rollover}
-                      onChange={(e) => setRollover(e.target.checked)}
-                    />
-                    <span className="category-modal__checkbox-text">Roll over unused budget</span>
-                  </label>
-
-                  {rollover && (
-                    <div className="category-modal__field">
-                      <label className="category-modal__label">
-                        Rollover cap
-                        <span className="category-modal__label-hint">(optional)</span>
-                      </label>
-                      <div className="budget-modal__amount-row">
-                        <span className="budget-modal__currency-prefix">{currencySymbol}</span>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          placeholder="No limit"
-                          value={rolloverCap}
-                          onChange={(e) => setRolloverCap(e.target.value)}
-                        />
-                      </div>
-                      <p className="budget-modal__cap-hint">
-                        Limits how much unused budget can carry forward each month
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="category-modal__footer">
-                <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
-                <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                  {isPending ? 'Saving...' : 'Save & Close'}
-                </Button>
-              </div>
-            </div>
-          </DialogPopup>
+                )}
+                <ChevronDown size={16} />
+              </span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="category-modal__dropdown-content">
+              {subcategoryOptions.map((opt) =>
+                opt.type === 'entire' ? (
+                  <DropdownMenuItem
+                    key="entire"
+                    onClick={() => setSubcategoryOption({ type: 'entire' })}
+                  >
+                    Entire category
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    key={opt.id}
+                    onClick={() => setSubcategoryOption(opt)}
+                  >
+                    {opt.name}
+                  </DropdownMenuItem>
+                ),
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </DialogPortal>
-    </Dialog>
+      )}
+
+      {isEditing && initialData.subcategoryName && (
+        <div className="category-modal__field">
+          <label className="category-modal__label">Sub-category</label>
+          <span className="budget-modal__category-readonly">{initialData.subcategoryName}</span>
+        </div>
+      )}
+
+      <div className="category-modal__field">
+        <label className="category-modal__label">Monthly Amount</label>
+        <div className="budget-modal__amount-row">
+          <span className="budget-modal__currency-prefix">{currencySymbol}</span>
+          <Input
+            type="number"
+            step="0.01"
+            min="0.01"
+            placeholder="0.00"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            autoFocus={isEditing}
+          />
+        </div>
+      </div>
+
+      <label className="category-modal__checkbox-row">
+        <input
+          type="checkbox"
+          className="category-modal__checkbox"
+          checked={rollover}
+          onChange={(e) => setRollover(e.target.checked)}
+        />
+        <span className="category-modal__checkbox-text">Roll over unused budget</span>
+      </label>
+
+      {rollover && (
+        <div className="category-modal__field">
+          <label className="category-modal__label">
+            Rollover cap
+            <span className="category-modal__label-hint">(optional)</span>
+          </label>
+          <div className="budget-modal__amount-row">
+            <span className="budget-modal__currency-prefix">{currencySymbol}</span>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="No limit"
+              value={rolloverCap}
+              onChange={(e) => setRolloverCap(e.target.value)}
+            />
+          </div>
+          <p className="budget-modal__cap-hint">
+            Limits how much unused budget can carry forward each month
+          </p>
+        </div>
+      )}
+    </EntityModal>
   )
 }

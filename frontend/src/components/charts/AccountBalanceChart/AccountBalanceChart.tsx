@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import { subMonths, format, parseISO } from 'date-fns'
@@ -7,19 +7,13 @@ import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
+import { css, baseChartOptions, valueAxis, moneyTooltip } from '../chartOptions'
+import { useContentHeight } from '../useContentHeight'
 import './AccountBalanceChart.scss'
 
 interface BalanceDatum {
   date: Date
   balance: number
-}
-
-const css = (token: string): string => {
-  const style = getComputedStyle(document.documentElement)
-  let value = style.getPropertyValue(token).trim()
-  const match = value.match(/^var\((--[\w-]+)\)$/)
-  if (match) value = style.getPropertyValue(match[1]).trim()
-  return value
 }
 
 const RANGE_OPTIONS = [
@@ -36,18 +30,7 @@ export function AccountBalanceChart({ accountId }: AccountBalanceChartProps) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const [rangeMonths, setRangeMonths] = useState(6)
-  const contentRef = useRef<HTMLDivElement>(null)
-  const [contentHeight, setContentHeight] = useState(320)
-
-  useEffect(() => {
-    const el = contentRef.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => {
-      setContentHeight(entry.contentRect.height)
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  const { contentRef, contentHeight } = useContentHeight()
 
   const today = useMemo(() => new Date(), [])
   const from = useMemo(() => format(subMonths(today, rangeMonths), 'yyyy-MM-dd'), [today, rangeMonths])
@@ -63,11 +46,8 @@ export function AccountBalanceChart({ accountId }: AccountBalanceChartProps) {
   const latestBalance = chartData.length > 0 ? chartData[chartData.length - 1].balance : null
 
   const chartOptions = useMemo<AgChartOptions>(() => ({
-    data: chartData,
-    height: contentHeight,
+    ...baseChartOptions(chartData, contentHeight),
     padding: { top: 8, right: 8, bottom: 0, left: 0 },
-    background: { visible: false },
-    tooltip: { mode: 'single' },
     series: [
       {
         type: 'area',
@@ -79,10 +59,8 @@ export function AccountBalanceChart({ accountId }: AccountBalanceChartProps) {
         strokeWidth: 2,
         marker: { enabled: false },
         tooltip: {
-          renderer: ({ datum }: { datum: BalanceDatum }) => ({
-            heading: format(datum.date, 'd MMM yyyy'),
-            data: [{ label: '', value: `${currencySymbol}${datum.balance.toFixed(2)}` }],
-          }),
+          renderer: ({ datum }: { datum: BalanceDatum }) =>
+            moneyTooltip(format(datum.date, 'd MMM yyyy'), datum.balance, currencySymbol),
         },
       },
     ],
@@ -96,24 +74,9 @@ export function AccountBalanceChart({ accountId }: AccountBalanceChartProps) {
           fontSize: 11,
         },
       },
-      y: {
-        type: 'number',
-        nice: true,
-        label: { enabled: false },
-        title: {
-          enabled: true,
-          text: `Balance (${currencySymbol})`,
-          color: css('--cl-colour-text-light'),
-          fontSize: 11,
-        },
-        gridLine: {
-          style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
-        },
-        line: { enabled: false },
-      },
+      y: valueAxis(`Balance (${currencySymbol})`),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any,
-    legend: { enabled: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [chartData, currencySymbol, theme, contentHeight])
 

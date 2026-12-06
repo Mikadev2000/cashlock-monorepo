@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
+import { useDismissOnOutside } from '@/components/ui/useDismissOnOutside'
 import { subDays, format } from 'date-fns'
 import { createPortal } from 'react-dom'
 import type { CustomFloatingFilterProps } from 'ag-grid-react'
@@ -73,24 +74,7 @@ export function DateFloatingFilter(props: CustomFloatingFilterProps) {
     setIsOpen(true)
   }
 
-  useEffect(() => {
-    if (!isOpen) return
-    const onMouseDown = (e: MouseEvent) => {
-      if (
-        !dropdownRef.current?.contains(e.target as Node) &&
-        !triggerRef.current?.contains(e.target as Node)
-      ) setIsOpen(false)
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setIsOpen(false); triggerRef.current?.focus() }
-    }
-    document.addEventListener('mousedown', onMouseDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [isOpen])
+  useDismissOnOutside(isOpen, setIsOpen, triggerRef, dropdownRef)
 
   function applyPreset(preset: typeof PRESETS[number]) {
     setActivePreset(preset.value)

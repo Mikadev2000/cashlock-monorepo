@@ -1,21 +1,12 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
-import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogPopup,
-  DialogPortal,
-  DialogTitle,
-} from '@/components/ui/Dialog/Dialog'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCategories, useCreateCategory, useUpdateCategory } from '@/api/reference'
-import { useServerStatus } from '@/context/ServerStatusContext'
-import { suggestEmoji } from '@/lib/emojiSuggestions'
 import type { CategoryDto } from '@/api/reference'
-import '../CategoryModal.scss'
+import { EntityModal } from '../EntityModal'
+import { IconFields } from '../IconFields'
+import { useEmojiIcon } from '../useEmojiIcon'
+import { useSaveOrEnqueue } from '../useSaveOrEnqueue'
 
 interface CategoryModalProps {
   open: boolean
@@ -30,42 +21,20 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
   const { mutate: mutateCreate, isPending: isCreating } = useCreateCategory()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateCategory()
   const { data: categories = [] } = useCategories()
-  const { serverStatus, enqueue } = useServerStatus()
+  const saveOrEnqueue = useSaveOrEnqueue()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
-  const [icon, setIcon] = useState(initialData?.icon ?? '')
-  const [iconAutoSuggested, setIconAutoSuggested] = useState(false)
+  const { icon, handleNameChange, handleIconChange, resetIcon } = useEmojiIcon(initialData?.icon ?? '', setName)
   const [excludeFromAnalytics, setExcludeFromAnalytics] = useState(initialData?.excludeFromAnalytics ?? false)
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
       setName('')
-      setIcon('')
-      setIconAutoSuggested(false)
+      resetIcon()
       setExcludeFromAnalytics(false)
     }
     onOpenChange(nextOpen)
-  }
-
-  function handleNameChange(value: string) {
-    setName(value)
-    if (!icon.trim() || iconAutoSuggested) {
-      const suggested = suggestEmoji(value)
-      if (suggested) {
-        setIcon(suggested)
-        setIconAutoSuggested(true)
-      }
-    }
-  }
-
-  function handleIconChange(raw: string) {
-    const segments = [...new Intl.Segmenter().segment(raw)]
-    const first = segments[0]?.segment ?? ''
-    if (!first || /(\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(first)) {
-      setIcon(first)
-      setIconAutoSuggested(false)
-    }
   }
 
   function handleSubmit() {
@@ -73,14 +42,8 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
     const resolvedIcon = icon.trim() || null
     if (isEditing) {
       const payload = { id: initialData.id, name: name.trim(), icon: resolvedIcon, color: initialData.color, excludeFromAnalytics }
-      if (serverStatus !== 'up') {
-        enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
-          mutateUpdate(payload, { onSuccess: () => resolve(), onError: reject })
-        ))
-        handleOpenChange(false)
-        return
-      }
-      mutateUpdate(payload, { onSuccess: () => handleOpenChange(false) })
+      const close = () => handleOpenChange(false)
+      saveOrEnqueue('Category saved', mutateUpdate, payload, { onQueued: close, onSaved: close })
     } else {
       const trimmedName = name.trim()
       const existing = categories.find((c) => c.name.toLowerCase() === trimmedName.toLowerCase())
@@ -90,82 +53,47 @@ export function CategoryModal({ open, onOpenChange, initialData, onCreated }: Ca
         return
       }
       const payload = { name: trimmedName, icon: resolvedIcon, color: null as null, excludeFromAnalytics }
-      if (serverStatus !== 'up') {
-        enqueue('Category saved', () => new Promise<void>((resolve, reject) =>
-          mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
-        ))
+      const finish = () => {
         onCreated?.(trimmedName)
         handleOpenChange(false)
-        return
       }
-      mutateCreate(payload, { onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['categories'] }); onCreated?.(trimmedName); handleOpenChange(false) } })
+      saveOrEnqueue('Category saved', mutateCreate, payload, {
+        onQueued: finish,
+        onSaved: async () => {
+          await queryClient.invalidateQueries({ queryKey: ['categories'] })
+          finish()
+        },
+      })
     }
   }
 
   const isSubmitDisabled = !name.trim() || isPending
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogPortal>
-        <DialogBackdrop />
-        <div className="category-modal__overlay">
-          <DialogPopup className="category-modal__popup">
-            <div className="category-modal">
-              <div className="category-modal__header">
-                <DialogTitle className="category-modal__title">
-                  {isEditing ? 'Edit Category' : 'Add Category'}
-                </DialogTitle>
-                <DialogClose render={
-                  <button className="category-modal__close-btn" aria-label="Close">
-                    <X size={18} />
-                  </button>
-                } />
-              </div>
+    <EntityModal
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={isEditing ? 'Edit Category' : 'Add Category'}
+      onSubmit={handleSubmit}
+      isPending={isPending}
+      submitDisabled={isSubmitDisabled}
+    >
+      <div className="category-modal__field">
+        <label className="category-modal__label">Name</label>
+        <Input
+          placeholder="e.g. Food & Drink"
+          value={name}
+          onChange={(e) => handleNameChange(e.target.value)}
+          autoFocus
+        />
+      </div>
 
-              <div className="category-modal__content">
-                <div className="category-modal__body">
-                  <div className="category-modal__field">
-                    <label className="category-modal__label">Name</label>
-                    <Input
-                      placeholder="e.g. Food & Drink"
-                      value={name}
-                      onChange={(e) => handleNameChange(e.target.value)}
-                      autoFocus
-                    />
-                  </div>
-
-                  <div className="category-modal__field">
-                    <label className="category-modal__label">Icon</label>
-                    <input
-                      className="category-modal__emoji-solo-input"
-                      value={icon}
-                      onChange={(e) => handleIconChange(e.target.value)}
-                      placeholder="?"
-                    />
-                  </div>
-
-                  <label className="category-modal__checkbox-row">
-                    <input
-                      type="checkbox"
-                      className="category-modal__checkbox"
-                      checked={excludeFromAnalytics}
-                      onChange={(e) => setExcludeFromAnalytics(e.target.checked)}
-                    />
-                    <span className="category-modal__checkbox-text">Exclude from analytics</span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="category-modal__footer">
-                <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
-                <Button size="sm" onClick={handleSubmit} disabled={isSubmitDisabled}>
-                  {isPending ? 'Saving...' : 'Save & Close'}
-                </Button>
-              </div>
-            </div>
-          </DialogPopup>
-        </div>
-      </DialogPortal>
-    </Dialog>
+      <IconFields
+        icon={icon}
+        onIconChange={handleIconChange}
+        excludeFromAnalytics={excludeFromAnalytics}
+        onExcludeChange={setExcludeFromAnalytics}
+      />
+    </EntityModal>
   )
 }

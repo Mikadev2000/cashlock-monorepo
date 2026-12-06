@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { useDismissOnOutside } from '@/components/ui/useDismissOnOutside'
 import { createPortal } from 'react-dom'
 import type { CustomFloatingFilterProps } from 'ag-grid-react'
 import { Filter } from 'lucide-react'
@@ -207,29 +208,7 @@ export function InputFloatingFilter(props: CustomFloatingFilterProps) {
     setIsOpen(true)
   }
 
-  useEffect(() => {
-    if (!isOpen) return
-    const onMouseDown = (e: MouseEvent) => {
-      if (
-        !dropdownRef.current?.contains(e.target as Node) &&
-        !triggerRef.current?.contains(e.target as Node)
-      ) {
-        setIsOpen(false)
-      }
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false)
-        triggerRef.current?.focus()
-      }
-    }
-    document.addEventListener('mousedown', onMouseDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [isOpen])
+  useDismissOnOutside(isOpen, setIsOpen, triggerRef, dropdownRef)
 
   useEffect(() => {
     if (isOpen) {

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
@@ -13,6 +13,8 @@ import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
+import { css, baseChartOptions, barChartTheme, barAxes, moneyTooltip } from '../chartOptions'
+import { useContentHeight } from '../useContentHeight'
 import './WeeklySpendingChart.scss'
 
 interface DayDatum {
@@ -20,14 +22,6 @@ interface DayDatum {
   date: string
   total: number
   average: number
-}
-
-const css = (token: string): string => {
-  const style = getComputedStyle(document.documentElement)
-  let value = style.getPropertyValue(token).trim()
-  const match = value.match(/^var\((--[\w-]+)\)$/)
-  if (match) value = style.getPropertyValue(match[1]).trim()
-  return value
 }
 
 interface WeeklySpendingChartProps {
@@ -40,18 +34,7 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [weekOffset, setWeekOffset] = useState(0)
-  const contentRef = useRef<HTMLDivElement>(null)
-  const [contentHeight, setContentHeight] = useState(220)
-
-  useEffect(() => {
-    const el = contentRef.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => {
-      setContentHeight(entry.contentRect.height)
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  const { contentRef, contentHeight } = useContentHeight(220)
 
   const today = useMemo(() => new Date(), [])
 
@@ -133,34 +116,8 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
   const canGoForward = weekOffset < 0
 
   const chartOptions = useMemo<AgChartOptions>(() => ({
-    data: chartData,
-    height: contentHeight,
-    padding: { top: 8, right: 0, bottom: 0, left: 0 },
-    background: { visible: false },
-    tooltip: { mode: 'single' },
-    theme: {
-      overrides: {
-        bar: {
-          axes: {
-            category: {
-              label: {
-                color: css('--cl-colour-text-light'),
-                fontSize: 12,
-              },
-            },
-            number: {
-              label: {
-                color: css('--cl-colour-text-light'),
-              },
-              title: {
-                color: css('--cl-colour-text-light'),
-              },
-            },
-          },
-        },
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any,
+    ...baseChartOptions(chartData, contentHeight),
+    theme: barChartTheme(),
     series: [
       {
         type: 'bar',
@@ -172,10 +129,8 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
         strokeWidth: 0,
         cursor: 'pointer',
         tooltip: {
-          renderer: ({ datum }: { datum: DayDatum }) => ({
-            heading: datum.label,
-            data: [{ label: '', value: `${currencySymbol}${datum.total.toFixed(2)}` }],
-          }),
+          renderer: ({ datum }: { datum: DayDatum }) =>
+            moneyTooltip(datum.label, datum.total, currencySymbol),
         },
         listeners: {
           seriesNodeClick: () => {
@@ -192,38 +147,12 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
         lineDash: [4, 4],
         marker: { enabled: false },
         tooltip: {
-          renderer: ({ datum }: { datum: DayDatum }) => ({
-            heading: 'Daily Avg (Month)',
-            data: [{ label: '', value: `${currencySymbol}${datum.average.toFixed(2)}` }],
-          }),
+          renderer: ({ datum }: { datum: DayDatum }) =>
+            moneyTooltip('Daily Avg (Month)', datum.average, currencySymbol),
         },
       }] : []),
     ],
-    axes: {
-      x: {
-        type: 'category',
-        gridLine: { enabled: false },
-        line: { enabled: false },
-        tick: { enabled: false },
-      },
-      y: {
-        type: 'number',
-        nice: true,
-        label: { enabled: false },
-        title: {
-          enabled: true,
-          text: `Spending (${currencySymbol})`,
-          color: css('--cl-colour-text-light'),
-          fontSize: 11,
-        },
-        gridLine: {
-          style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
-        },
-        line: { enabled: false },
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any,
-    legend: { enabled: false },
+    axes: barAxes(`Spending (${currencySymbol})`),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [chartData, weeklyTotal, currencySymbol, theme, contentHeight, navigate, fromKey, toKey])
 

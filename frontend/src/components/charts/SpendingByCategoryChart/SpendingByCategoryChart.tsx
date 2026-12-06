@@ -11,6 +11,7 @@ import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
+import { css } from '../chartOptions'
 import './SpendingByCategoryChart.scss'
 
 const SLICE_COLOUR_TOKENS = [
@@ -30,14 +31,6 @@ interface Slice {
   rawName: string
   value: number
   percentage: number
-}
-
-const css = (token: string): string => {
-  const style = getComputedStyle(document.documentElement)
-  let value = style.getPropertyValue(token).trim()
-  const match = value.match(/^var\((--[\w-]+)\)$/)
-  if (match) value = style.getPropertyValue(match[1]).trim()
-  return value
 }
 
 interface SpendingByCategoryChartProps {
