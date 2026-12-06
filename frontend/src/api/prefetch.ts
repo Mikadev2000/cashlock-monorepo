@@ -43,8 +43,10 @@ export function usePrefetchAppData() {
 
     const run = () => {
       done.current = true
-      prefetchTransactionsPage(queryClient)
-      prefetchAnalyticsOverview(queryClient)
+      // prefetchQuery / prefetchInfiniteQuery swallow errors (they never reject), so the
+      // results can safely be ignored.
+      void prefetchTransactionsPage(queryClient)
+      void prefetchAnalyticsOverview(queryClient)
     }
 
     if ('requestIdleCallback' in window) {
