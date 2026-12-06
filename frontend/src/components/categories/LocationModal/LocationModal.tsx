@@ -1,20 +1,10 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
-import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogPopup,
-  DialogPortal,
-  DialogTitle,
-} from '@/components/ui/Dialog/Dialog'
-import { useQueryClient } from '@tanstack/react-query'
 import { useLocations, useCreateLocation, useUpdateLocation } from '@/api/reference'
-import { useServerStatus } from '@/context/ServerStatusContext'
 import type { LocationDto } from '@/api/reference'
-import '../CategoryModal.scss'
+import { EntityModal } from '../EntityModal'
+import { NameField } from '../NameField'
+import { useCreateOrReuse, useSaveOrEnqueue } from '../useSaveOrEnqueue'
 
 interface LocationModalProps {
   open: boolean
@@ -25,11 +15,11 @@ interface LocationModalProps {
 
 export function LocationModal({ open, onOpenChange, initialData, onCreated }: LocationModalProps) {
   const isEditing = initialData !== undefined
-  const queryClient = useQueryClient()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateLocation()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateLocation()
   const { data: locations = [] } = useLocations()
-  const { serverStatus, enqueue } = useServerStatus()
+  const saveOrEnqueue = useSaveOrEnqueue()
+  const createOrReuse = useCreateOrReuse()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -46,86 +36,42 @@ export function LocationModal({ open, onOpenChange, initialData, onCreated }: Lo
     const payload = { name: trimmedName, address: address.trim() || null }
     if (isEditing) {
       const full = { id: initialData.id, ...payload }
-      if (serverStatus !== 'up') {
-        enqueue('Location saved', () => new Promise<void>((resolve, reject) =>
-          mutateUpdate(full, { onSuccess: () => resolve(), onError: reject })
-        ))
-        handleOpenChange(false)
-        return
-      }
-      mutateUpdate(full, { onSuccess: () => handleOpenChange(false) })
+      const close = () => handleOpenChange(false)
+      saveOrEnqueue('Location saved', mutateUpdate, full, { onQueued: close, onSaved: close })
     } else {
-      const existing = locations.find((l) => l.name.toLowerCase() === trimmedName.toLowerCase())
-      if (existing) {
-        onCreated?.(existing.name)
-        handleOpenChange(false)
-        return
-      }
-      if (serverStatus !== 'up') {
-        enqueue('Location saved', () => new Promise<void>((resolve, reject) =>
-          mutateCreate(payload, { onSuccess: () => resolve(), onError: reject })
-        ))
-        onCreated?.(trimmedName)
-        handleOpenChange(false)
-        return
-      }
-      mutateCreate(payload, { onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['locations'] }); onCreated?.(trimmedName); handleOpenChange(false) } })
+      createOrReuse({
+        label: 'Location saved',
+        name: trimmedName,
+        existingName: locations.find((l) => l.name.toLowerCase() === trimmedName.toLowerCase())?.name,
+        mutate: mutateCreate,
+        payload,
+        queryKey: ['locations'],
+        onDone: (created) => { onCreated?.(created); handleOpenChange(false) },
+      })
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogPortal>
-        <DialogBackdrop />
-        <div className="category-modal__overlay">
-          <DialogPopup className="category-modal__popup">
-            <div className="category-modal">
-              <div className="category-modal__header">
-                <DialogTitle className="category-modal__title">
-                  {isEditing ? 'Edit Location' : 'Add Location'}
-                </DialogTitle>
-                <DialogClose render={
-                  <button className="category-modal__close-btn" aria-label="Close">
-                    <X size={18} />
-                  </button>
-                } />
-              </div>
-
-              <div className="category-modal__content">
-                <div className="category-modal__body">
-                  <div className="category-modal__field">
-                    <label className="category-modal__label">Name</label>
-                    <Input
-                      placeholder="e.g. Westfield Shopping Centre"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      autoFocus
-                    />
-                  </div>
-                  <div className="category-modal__field">
-                    <label className="category-modal__label">
-                      Address
-                      <span className="category-modal__label-hint">(optional)</span>
-                    </label>
-                    <Input
-                      placeholder="e.g. Ariel Way, London W12 7GF"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="category-modal__footer">
-                <DialogClose render={<Button variant="outline" size="sm">Cancel</Button>} />
-                <Button size="sm" onClick={handleSubmit} disabled={!name.trim() || isPending}>
-                  {isPending ? 'Saving...' : 'Save & Close'}
-                </Button>
-              </div>
-            </div>
-          </DialogPopup>
-        </div>
-      </DialogPortal>
-    </Dialog>
+    <EntityModal
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={isEditing ? 'Edit Location' : 'Add Location'}
+      onSubmit={handleSubmit}
+      isPending={isPending}
+      submitDisabled={!name.trim() || isPending}
+    >
+      <NameField placeholder="e.g. Westfield Shopping Centre" value={name} onChange={setName} />
+      <div className="category-modal__field">
+        <label className="category-modal__label">
+          Address
+          <span className="category-modal__label-hint">(optional)</span>
+        </label>
+        <Input
+          placeholder="e.g. Ariel Way, London W12 7GF"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+        />
+      </div>
+    </EntityModal>
   )
 }

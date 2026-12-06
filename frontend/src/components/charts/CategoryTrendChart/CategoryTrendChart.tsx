@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import { getYear, getMonth, parseISO } from 'date-fns'
@@ -6,6 +6,8 @@ import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
+import { css, baseChartOptions, barChartTheme, barAxes, moneyTooltip } from '../chartOptions'
+import { useContentHeight } from '../useContentHeight'
 import './CategoryTrendChart.scss'
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -16,14 +18,6 @@ interface MonthDatum {
   total: number
 }
 
-const css = (token: string): string => {
-  const style = getComputedStyle(document.documentElement)
-  let value = style.getPropertyValue(token).trim()
-  const match = value.match(/^var\((--[\w-]+)\)$/)
-  if (match) value = style.getPropertyValue(match[1]).trim()
-  return value
-}
-
 interface CategoryTrendChartProps {
   categoryName: string
 }
@@ -31,18 +25,7 @@ interface CategoryTrendChartProps {
 export function CategoryTrendChart({ categoryName }: CategoryTrendChartProps) {
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
-  const contentRef = useRef<HTMLDivElement>(null)
-  const [contentHeight, setContentHeight] = useState(320)
-
-  useEffect(() => {
-    const el = contentRef.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => {
-      setContentHeight(entry.contentRect.height)
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  const { contentRef, contentHeight } = useContentHeight()
 
   const today = useMemo(() => new Date(), [])
   const year = getYear(today)
@@ -66,34 +49,8 @@ export function CategoryTrendChart({ categoryName }: CategoryTrendChartProps) {
   )
 
   const chartOptions = useMemo<AgChartOptions>(() => ({
-    data: chartData,
-    height: contentHeight,
-    padding: { top: 8, right: 0, bottom: 0, left: 0 },
-    background: { visible: false },
-    tooltip: { mode: 'single' },
-    theme: {
-      overrides: {
-        bar: {
-          axes: {
-            category: {
-              label: {
-                color: css('--cl-colour-text-light'),
-                fontSize: 12,
-              },
-            },
-            number: {
-              label: {
-                color: css('--cl-colour-text-light'),
-              },
-              title: {
-                color: css('--cl-colour-text-light'),
-              },
-            },
-          },
-        },
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any,
+    ...baseChartOptions(chartData, contentHeight),
+    theme: barChartTheme(),
     series: [
       {
         type: 'bar',
@@ -104,38 +61,12 @@ export function CategoryTrendChart({ categoryName }: CategoryTrendChartProps) {
         fill: css('--cl-colour-chart-categorical-default-01'),
         strokeWidth: 0,
         tooltip: {
-          renderer: ({ datum }: { datum: MonthDatum }) => ({
-            heading: datum.label,
-            data: [{ label: '', value: `${currencySymbol}${datum.total.toFixed(2)}` }],
-          }),
+          renderer: ({ datum }: { datum: MonthDatum }) =>
+            moneyTooltip(datum.label, datum.total, currencySymbol),
         },
       },
     ],
-    axes: {
-      x: {
-        type: 'category',
-        gridLine: { enabled: false },
-        line: { enabled: false },
-        tick: { enabled: false },
-      },
-      y: {
-        type: 'number',
-        nice: true,
-        label: { enabled: false },
-        title: {
-          enabled: true,
-          text: `Spending (${currencySymbol})`,
-          color: css('--cl-colour-text-light'),
-          fontSize: 11,
-        },
-        gridLine: {
-          style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
-        },
-        line: { enabled: false },
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any,
-    legend: { enabled: false },
+    axes: barAxes(`Spending (${currencySymbol})`),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [chartData, currencySymbol, theme, contentHeight])
 

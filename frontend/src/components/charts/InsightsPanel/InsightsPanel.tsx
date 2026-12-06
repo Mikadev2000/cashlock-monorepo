@@ -6,19 +6,12 @@ import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import { TopCategoriesTable } from '@/components/charts/TopCategoriesTable/TopCategoriesTable'
+import { css, baseChartOptions, barChartTheme, barAxes, moneyTooltip } from '../chartOptions'
 import './InsightsPanel.scss'
 
 interface YearDatum {
   year: string
   total: number
-}
-
-const css = (token: string): string => {
-  const style = getComputedStyle(document.documentElement)
-  let value = style.getPropertyValue(token).trim()
-  const match = value.match(/^var\((--[\w-]+)\)$/)
-  if (match) value = style.getPropertyValue(match[1]).trim()
-  return value
 }
 
 function fmt(symbol: string, amount: number): string {
@@ -41,27 +34,8 @@ export function InsightsPanel({ accountId }: InsightsPanelProps) {
   )
 
   const chartOptions = useMemo<AgChartOptions>(() => ({
-    data: chartData,
-    height: 260,
-    padding: { top: 8, right: 0, bottom: 0, left: 0 },
-    background: { visible: false },
-    tooltip: { mode: 'single' },
-    theme: {
-      overrides: {
-        bar: {
-          axes: {
-            category: {
-              label: { color: css('--cl-colour-text-light'), fontSize: 12 },
-            },
-            number: {
-              label: { color: css('--cl-colour-text-light') },
-              title: { color: css('--cl-colour-text-light') },
-            },
-          },
-        },
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any,
+    ...baseChartOptions(chartData, 260),
+    theme: barChartTheme(),
     series: [
       {
         type: 'bar',
@@ -72,38 +46,12 @@ export function InsightsPanel({ accountId }: InsightsPanelProps) {
         strokeWidth: 0,
         fill: css('--cl-colour-chart-categorical-default-01'),
         tooltip: {
-          renderer: ({ datum }: { datum: YearDatum }) => ({
-            heading: datum.year,
-            data: [{ label: '', value: `${currencySymbol}${datum.total.toFixed(2)}` }],
-          }),
+          renderer: ({ datum }: { datum: YearDatum }) =>
+            moneyTooltip(datum.year, datum.total, currencySymbol),
         },
       },
     ],
-    axes: {
-      x: {
-        type: 'category',
-        gridLine: { enabled: false },
-        line: { enabled: false },
-        tick: { enabled: false },
-      },
-      y: {
-        type: 'number',
-        nice: true,
-        label: { enabled: false },
-        title: {
-          enabled: true,
-          text: `Spending (${currencySymbol})`,
-          color: css('--cl-colour-text-light'),
-          fontSize: 11,
-        },
-        gridLine: {
-          style: [{ stroke: css('--cl-colour-border-muted'), lineDash: [] }],
-        },
-        line: { enabled: false },
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any,
-    legend: { enabled: false },
+    axes: barAxes(`Spending (${currencySymbol})`),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [chartData, currencySymbol, theme])
 
