@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Input } from '@/components/ui/Input/Input'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { useQueryClient } from '@tanstack/react-query'
 import { useCategories, useCreateSubcategory, useUpdateSubcategory } from '@/api/reference'
 import type { SubcategoryDto } from '@/api/reference'
 import { EntityModal } from '../EntityModal'
 import { IconFields } from '../IconFields'
+import { NameField } from '../NameField'
 import { useEmojiIcon } from '../useEmojiIcon'
-import { useSaveOrEnqueue } from '../useSaveOrEnqueue'
+import { useCreateOrReuse, useSaveOrEnqueue } from '../useSaveOrEnqueue'
 
 interface SubcategoryModalProps {
   open: boolean
@@ -26,11 +25,11 @@ interface SubcategoryModalProps {
 
 export function SubcategoryModal({ open, onOpenChange, initialData, defaultCategoryId, onCreated }: SubcategoryModalProps) {
   const isEditing = initialData !== undefined
-  const queryClient = useQueryClient()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateSubcategory()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateSubcategory()
   const { data: categories = [] } = useCategories()
   const saveOrEnqueue = useSaveOrEnqueue()
+  const createOrReuse = useCreateOrReuse()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -64,23 +63,15 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
     } else {
       const trimmedName = name.trim()
       const selectedCategory = categories.find((c) => c.id === categoryId)
-      const existing = selectedCategory?.subcategories.find((s) => s.name.toLowerCase() === trimmedName.toLowerCase())
-      if (existing) {
-        onCreated?.(existing.name)
-        handleOpenChange(false)
-        return
-      }
-      const payload = { name: trimmedName, categoryId, icon: resolvedIcon, excludeFromAnalytics }
-      const finish = () => {
-        onCreated?.(trimmedName)
-        handleOpenChange(false)
-      }
-      saveOrEnqueue('Subcategory saved', mutateCreate, payload, {
-        onQueued: finish,
-        onSaved: async () => {
-          await queryClient.invalidateQueries({ queryKey: ['categories'] })
-          finish()
-        },
+      createOrReuse({
+        label: 'Subcategory saved',
+        name: trimmedName,
+        existingName: selectedCategory?.subcategories
+          .find((s) => s.name.toLowerCase() === trimmedName.toLowerCase())?.name,
+        mutate: mutateCreate,
+        payload: { name: trimmedName, categoryId, icon: resolvedIcon, excludeFromAnalytics },
+        queryKey: ['categories'],
+        onDone: (created) => { onCreated?.(created); handleOpenChange(false) },
       })
     }
   }
@@ -122,15 +113,7 @@ export function SubcategoryModal({ open, onOpenChange, initialData, defaultCateg
         </DropdownMenu>
       </div>
 
-      <div className="category-modal__field">
-        <label className="category-modal__label">Name</label>
-        <Input
-          placeholder="e.g. Coffee"
-          value={name}
-          onChange={(e) => handleNameChange(e.target.value)}
-          autoFocus
-        />
-      </div>
+      <NameField placeholder="e.g. Coffee" value={name} onChange={handleNameChange} />
 
       <IconFields
         icon={icon}

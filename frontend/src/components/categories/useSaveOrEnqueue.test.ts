@@ -1,7 +1,9 @@
-import { renderHook } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
+import { renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useServerStatus, type ServerStatus } from '@/context/ServerStatusContext'
-import { useSaveOrEnqueue } from './useSaveOrEnqueue'
+import { useCreateOrReuse, useSaveOrEnqueue } from './useSaveOrEnqueue'
 
 vi.mock('@/context/ServerStatusContext', () => ({ useServerStatus: vi.fn() }))
 
@@ -53,5 +55,58 @@ describe('useSaveOrEnqueue', () => {
     save('starting')
 
     await expect(enqueue.mock.calls[0][1]()).rejects.toBe(failure)
+  })
+})
+
+describe('useCreateOrReuse', () => {
+  const onDone = vi.fn()
+  let queryClient: QueryClient
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    queryClient = new QueryClient()
+  })
+
+  function create(serverStatus: ServerStatus, existingName?: string) {
+    vi.mocked(useServerStatus).mockReturnValue({ serverStatus, enqueue })
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children)
+    const { result } = renderHook(() => useCreateOrReuse(), { wrapper })
+    result.current({
+      label: 'Brand saved',
+      name: 'Tesco',
+      existingName,
+      mutate,
+      payload: 'payload',
+      queryKey: ['brands'],
+      onDone,
+    })
+  }
+
+  it('reuses an existing entry without saving', () => {
+    create('up', 'TESCO')
+
+    expect(onDone).toHaveBeenCalledWith('TESCO')
+    expect(mutate).not.toHaveBeenCalled()
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+
+  it('refreshes the list before reporting a live save', async () => {
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    mutate.mockImplementation((_, options) => options.onSuccess())
+    create('up')
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('Tesco'))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['brands'] })
+    expect(invalidate.mock.invocationCallOrder[0]).toBeLessThan(onDone.mock.invocationCallOrder[0])
+  })
+
+  it('reports a queued save immediately, without refreshing', () => {
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    create('starting')
+
+    expect(enqueue).toHaveBeenCalledWith('Brand saved', expect.any(Function))
+    expect(onDone).toHaveBeenCalledWith('Tesco')
+    expect(invalidate).not.toHaveBeenCalled()
   })
 })

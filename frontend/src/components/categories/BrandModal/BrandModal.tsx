@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Input } from '@/components/ui/Input/Input'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu/DropdownMenu'
-import { useQueryClient } from '@tanstack/react-query'
 import { useCategories, useBrands, useCreateBrand, useUpdateBrand } from '@/api/reference'
 import type { BrandDto } from '@/api/reference'
 import { EntityModal } from '../EntityModal'
-import { useSaveOrEnqueue } from '../useSaveOrEnqueue'
+import { NameField } from '../NameField'
+import { useCreateOrReuse, useSaveOrEnqueue } from '../useSaveOrEnqueue'
 
 interface BrandModalProps {
   open: boolean
@@ -24,12 +23,12 @@ interface BrandModalProps {
 
 export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId, onCreated }: BrandModalProps) {
   const isEditing = initialData !== undefined
-  const queryClient = useQueryClient()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateBrand()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateBrand()
   const { data: categories = [] } = useCategories()
   const { data: brands = [] } = useBrands()
   const saveOrEnqueue = useSaveOrEnqueue()
+  const createOrReuse = useCreateOrReuse()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -50,23 +49,14 @@ export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId,
       saveOrEnqueue('Brand saved', mutateUpdate, payload, { onQueued: close, onSaved: close })
     } else {
       const trimmedName = name.trim()
-      const existing = brands.find((b) => b.name.toLowerCase() === trimmedName.toLowerCase())
-      if (existing) {
-        onCreated?.(existing.name)
-        handleOpenChange(false)
-        return
-      }
-      const payload = { name: trimmedName, categoryId, logo: null as null, color: null as null }
-      const finish = () => {
-        onCreated?.(trimmedName)
-        handleOpenChange(false)
-      }
-      saveOrEnqueue('Brand saved', mutateCreate, payload, {
-        onQueued: finish,
-        onSaved: async () => {
-          await queryClient.invalidateQueries({ queryKey: ['brands'] })
-          finish()
-        },
+      createOrReuse({
+        label: 'Brand saved',
+        name: trimmedName,
+        existingName: brands.find((b) => b.name.toLowerCase() === trimmedName.toLowerCase())?.name,
+        mutate: mutateCreate,
+        payload: { name: trimmedName, categoryId, logo: null as null, color: null as null },
+        queryKey: ['brands'],
+        onDone: (created) => { onCreated?.(created); handleOpenChange(false) },
       })
     }
   }
@@ -82,15 +72,7 @@ export function BrandModal({ open, onOpenChange, initialData, defaultCategoryId,
       isPending={isPending}
       submitDisabled={isSubmitDisabled}
     >
-      <div className="category-modal__field">
-        <label className="category-modal__label">Name</label>
-        <Input
-          placeholder="e.g. Tesco"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-        />
-      </div>
+      <NameField placeholder="e.g. Tesco" value={name} onChange={setName} />
       <div className="category-modal__field">
         <label className="category-modal__label">
           Category

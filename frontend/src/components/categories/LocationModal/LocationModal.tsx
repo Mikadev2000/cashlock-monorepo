@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/Input/Input'
-import { useQueryClient } from '@tanstack/react-query'
 import { useLocations, useCreateLocation, useUpdateLocation } from '@/api/reference'
 import type { LocationDto } from '@/api/reference'
 import { EntityModal } from '../EntityModal'
-import { useSaveOrEnqueue } from '../useSaveOrEnqueue'
+import { NameField } from '../NameField'
+import { useCreateOrReuse, useSaveOrEnqueue } from '../useSaveOrEnqueue'
 
 interface LocationModalProps {
   open: boolean
@@ -15,11 +15,11 @@ interface LocationModalProps {
 
 export function LocationModal({ open, onOpenChange, initialData, onCreated }: LocationModalProps) {
   const isEditing = initialData !== undefined
-  const queryClient = useQueryClient()
   const { mutate: mutateCreate, isPending: isCreating } = useCreateLocation()
   const { mutate: mutateUpdate, isPending: isUpdating } = useUpdateLocation()
   const { data: locations = [] } = useLocations()
   const saveOrEnqueue = useSaveOrEnqueue()
+  const createOrReuse = useCreateOrReuse()
   const isPending = isCreating || isUpdating
 
   const [name, setName] = useState(initialData?.name ?? '')
@@ -39,22 +39,14 @@ export function LocationModal({ open, onOpenChange, initialData, onCreated }: Lo
       const close = () => handleOpenChange(false)
       saveOrEnqueue('Location saved', mutateUpdate, full, { onQueued: close, onSaved: close })
     } else {
-      const existing = locations.find((l) => l.name.toLowerCase() === trimmedName.toLowerCase())
-      if (existing) {
-        onCreated?.(existing.name)
-        handleOpenChange(false)
-        return
-      }
-      const finish = () => {
-        onCreated?.(trimmedName)
-        handleOpenChange(false)
-      }
-      saveOrEnqueue('Location saved', mutateCreate, payload, {
-        onQueued: finish,
-        onSaved: async () => {
-          await queryClient.invalidateQueries({ queryKey: ['locations'] })
-          finish()
-        },
+      createOrReuse({
+        label: 'Location saved',
+        name: trimmedName,
+        existingName: locations.find((l) => l.name.toLowerCase() === trimmedName.toLowerCase())?.name,
+        mutate: mutateCreate,
+        payload,
+        queryKey: ['locations'],
+        onDone: (created) => { onCreated?.(created); handleOpenChange(false) },
       })
     }
   }
@@ -68,15 +60,7 @@ export function LocationModal({ open, onOpenChange, initialData, onCreated }: Lo
       isPending={isPending}
       submitDisabled={!name.trim() || isPending}
     >
-      <div className="category-modal__field">
-        <label className="category-modal__label">Name</label>
-        <Input
-          placeholder="e.g. Westfield Shopping Centre"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-        />
-      </div>
+      <NameField placeholder="e.g. Westfield Shopping Centre" value={name} onChange={setName} />
       <div className="category-modal__field">
         <label className="category-modal__label">
           Address
