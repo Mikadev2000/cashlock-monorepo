@@ -6,7 +6,7 @@ Cashlock — full-stack expense tracking app. Android companion syncs transactio
 
 ## Stack
 
-- **Frontend:** React 19, TypeScript, Vite, TanStack Query v5, React Router v7, Base UI (headless primitives), custom SCSS + BEM + CSS design tokens (`--cl-*`), Recharts
+- **Frontend:** React 19, TypeScript, Vite, TanStack Query v5, React Router v7, Base UI (headless primitives), custom SCSS + BEM + CSS design tokens (`--cl-*`), AG Charts, AG Grid
 - **Backend:** Spring Boot 3, Kotlin, Spring Data JPA, Flyway, Spring Security
 - **Auth:** Supabase Auth (JWT) — shared across Android, web, and backend. Backend validates Supabase JWTs via Spring Security filter.
 - **Data:** PostgreSQL 16 (via Supabase), Redis 7
