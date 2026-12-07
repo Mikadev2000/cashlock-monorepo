@@ -5,6 +5,7 @@ COPY gradle gradle
 COPY gradlew .
 COPY build.gradle .
 COPY settings.gradle .
+COPY gradle.lockfile buildscript-gradle.lockfile ./
 COPY src src
 RUN ./gradlew build -x test --no-daemon
 

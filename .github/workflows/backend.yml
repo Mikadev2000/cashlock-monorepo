@@ -59,7 +59,9 @@ jobs:
           distribution: temurin
           java-version: 23
           cache: gradle
-          cache-dependency-path: backend/**/*.gradle*
+          cache-dependency-path: |
+            backend/**/*.gradle*
+            backend/**/*gradle.lockfile
 
       - name: Build & Test
         run: ./gradlew build
