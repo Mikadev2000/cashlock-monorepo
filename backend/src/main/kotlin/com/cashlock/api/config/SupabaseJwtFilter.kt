@@ -88,8 +88,12 @@ class SupabaseJwtFilter(
 
         if (token != null && verificationKey != null) {
             try {
+                // Signature alone isn't enough: the token must also be an end-user access
+                // token issued by this project's Supabase Auth.
                 val claims = Jwts.parser()
                     .verifyWith(verificationKey)
+                    .requireIssuer("$supabaseUrl/auth/v1")
+                    .requireAudience("authenticated")
                     .build()
                     .parseSignedClaims(token)
                     .payload

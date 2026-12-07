@@ -28,6 +28,7 @@ class TransactionService(
     private val cardRepo: CardRepository,
     private val brandRepo: BrandRepository,
     private val locationRepo: LocationRepository,
+    private val ownership: OwnershipGuard,
     private val eventPublisher: ApplicationEventPublisher
 ) {
 
@@ -60,7 +61,7 @@ class TransactionService(
         }
         val subcategoryId = dto.subcategoryName?.let { name ->
             categoryId?.let { catId ->
-                subcategoryRepo.findByCategoryIdAndIsArchivedFalseAndName(catId, name)?.id
+                subcategoryRepo.findVisibleByCategoryIdAndName(catId, name, userId)?.id
             }
         }
         val card        = dto.cardName?.let     { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it) }
@@ -68,6 +69,9 @@ class TransactionService(
         val brandId     = dto.brandName?.let    { brandRepo.findByUserOrDefaultAndName(userId, it).firstOrNull()?.id }
         val locationId  = dto.locationName?.let { locationRepo.findByUserIdAndName(userId, it)?.id }
 
+        // Card-derived accounts are already the caller's; explicit IDs must be checked.
+        dto.accountId?.let   { ownership.ownedAccount(userId, it) }
+        dto.toAccountId?.let { ownership.ownedAccount(userId, it) }
         val accountId   = dto.accountId ?: card?.accountId
         val toAccountId = dto.toAccountId ?: toCard?.accountId
 
@@ -125,7 +129,7 @@ class TransactionService(
         }
         val subcategoryId = dto.subcategoryName?.let { name ->
             categoryId?.let { catId ->
-                subcategoryRepo.findByCategoryIdAndIsArchivedFalseAndName(catId, name)?.id
+                subcategoryRepo.findVisibleByCategoryIdAndName(catId, name, userId)?.id
             }
         }
         val card        = dto.cardName?.let     { cardRepo.findByUserIdAndIsArchivedFalseAndName(userId, it) }
@@ -133,6 +137,9 @@ class TransactionService(
         val brandId     = dto.brandName?.let    { brandRepo.findByUserOrDefaultAndName(userId, it).firstOrNull()?.id }
         val locationId  = dto.locationName?.let { locationRepo.findByUserIdAndName(userId, it)?.id }
 
+        // Card-derived accounts are already the caller's; explicit IDs must be checked.
+        dto.accountId?.let   { ownership.ownedAccount(userId, it) }
+        dto.toAccountId?.let { ownership.ownedAccount(userId, it) }
         val accountId   = dto.accountId ?: card?.accountId
         val toAccountId = dto.toAccountId ?: toCard?.accountId
 

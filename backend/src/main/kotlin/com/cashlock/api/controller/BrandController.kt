@@ -6,6 +6,7 @@ import com.cashlock.api.model.CreateBrandDto
 import com.cashlock.api.model.toDto
 import com.cashlock.api.model.toEntity
 import com.cashlock.api.repository.BrandRepository
+import com.cashlock.api.service.OwnershipGuard
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -20,7 +21,10 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/brands")
-class BrandController(private val brandRepo: BrandRepository) {
+class BrandController(
+    private val brandRepo: BrandRepository,
+    private val ownership: OwnershipGuard,
+) {
     @GetMapping
     fun list(@AuthenticationPrincipal userId: UUID): ResponseEntity<List<BrandDto>> {
         return ResponseEntity.ok(
@@ -35,6 +39,7 @@ class BrandController(private val brandRepo: BrandRepository) {
         @AuthenticationPrincipal userId: UUID,
         @RequestBody dto: CreateBrandDto,
     ): ResponseEntity<BrandDto> {
+        dto.categoryId?.let { ownership.visibleCategory(userId, it) }
         val saved = brandRepo.save(dto.toEntity(userId))
         return ResponseEntity.ok(saved.toDto())
     }
@@ -47,6 +52,7 @@ class BrandController(private val brandRepo: BrandRepository) {
     ): ResponseEntity<BrandDto> {
         val existing = brandRepo.findById(id).orElse(null) ?: return ResponseEntity.notFound().build()
         if (existing.userId != userId) return ResponseEntity.status(403).build()
+        dto.categoryId?.let { ownership.visibleCategory(userId, it) }
         val updated = Brand(
             id = id,
             userId = userId,

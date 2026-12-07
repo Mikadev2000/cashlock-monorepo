@@ -1,5 +1,6 @@
 package com.cashlock.api.model
 
+import com.cashlock.api.crypto.TransactionDescriptionConverter
 import jakarta.persistence.*
 import java.math.BigDecimal
 import java.time.Instant
@@ -41,6 +42,7 @@ class Transaction(
     val date: LocalDate,
 
     @Column(name = "description")
+    @Convert(converter = TransactionDescriptionConverter::class)
     val description: String?,
 
     @Enumerated(EnumType.STRING)

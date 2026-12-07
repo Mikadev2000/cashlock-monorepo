@@ -33,6 +33,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	runtimeOnly 'org.postgresql:postgresql'
 	implementation 'me.paulschwarz:spring-dotenv:4.0.0'
+	implementation 'com.google.crypto.tink:tink:1.24.0'
 	implementation 'org.jetbrains.kotlin:kotlin-reflect'
 	implementation 'tools.jackson.module:jackson-module-kotlin'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
@@ -42,6 +43,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
+	testImplementation 'io.mockk:mockk:1.14.13'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -59,6 +61,20 @@ allOpen {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+// Explicit because the keyset generator below has its own main().
+springBoot {
+	mainClass = 'com.cashlock.api.CashlockApiApplicationKt'
+}
+
+// Prints a fresh AES-256-GCM Tink keyset for CASHLOCK_ENCRYPTION_KEYSET.
+// Usage: ./gradlew -q generateEncryptionKeyset
+tasks.register('generateEncryptionKeyset', JavaExec) {
+	group = 'security'
+	description = 'Generates a new Tink AES-256-GCM keyset for field-level encryption'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.cashlock.api.crypto.KeysetGeneratorKt'
 }
 
 bootRun {

@@ -9,6 +9,8 @@ import com.cashlock.api.model.toDto
 import com.cashlock.api.model.toEntity
 import com.cashlock.api.repository.AccountRepository
 import com.cashlock.api.repository.CardRepository
+import com.cashlock.api.service.OwnershipGuard
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 @RestController
@@ -26,13 +29,14 @@ import java.util.UUID
 class CardController(
     private val cardRepo: CardRepository,
     private val accountRepo: AccountRepository,
+    private val ownership: OwnershipGuard,
 ) {
     @GetMapping
     fun list(@AuthenticationPrincipal userId: UUID): ResponseEntity<List<CardDto>> {
         val cards = cardRepo.findByUserIdAndIsArchivedFalse(userId)
         val accountIds = cards.mapNotNull { it.accountId }.toSet()
         val accounts = if (accountIds.isEmpty()) emptyMap()
-                       else accountRepo.findAllById(accountIds).associateBy { it.id }
+                       else accountRepo.findAllById(accountIds).filter { it.userId == userId }.associateBy { it.id }
         return ResponseEntity.ok(cards.map { it.toDto(accounts[it.accountId]?.name) })
     }
 
@@ -41,9 +45,9 @@ class CardController(
         @AuthenticationPrincipal userId: UUID,
         @RequestBody dto: CreateCardDto,
     ): ResponseEntity<CardDto> {
+        val accountName = dto.accountId?.let { ownership.ownedAccount(userId, it).name }
         if (dto.isDefault) clearOtherDefaults(userId, null)
         val saved = cardRepo.save(dto.toEntity(userId))
-        val accountName = dto.accountId?.let { accountRepo.findById(it).orElse(null)?.name }
         return ResponseEntity.ok(saved.toDto(accountName))
     }
 
@@ -53,8 +57,8 @@ class CardController(
         @PathVariable id: UUID,
         @RequestBody dto: UpdateCardDto,
     ): ResponseEntity<CardDto> {
-        val existing = cardRepo.findById(id).orElseThrow()
-        check(existing.userId == userId) { "Forbidden" }
+        val existing = ownedCard(userId, id)
+        val accountName = dto.accountId?.let { ownership.ownedAccount(userId, it).name }
         if (dto.isDefault) clearOtherDefaults(userId, id)
         val updated = cardRepo.save(Card(
             id        = existing.id,
@@ -68,9 +72,12 @@ class CardController(
             isArchived = existing.isArchived,
             accountId = dto.accountId,
         ))
-        val accountName = dto.accountId?.let { accountRepo.findById(it).orElse(null)?.name }
         return ResponseEntity.ok(updated.toDto(accountName))
     }
+
+    private fun ownedCard(userId: UUID, id: UUID): Card =
+        cardRepo.findById(id).orElse(null)?.takeIf { it.userId == userId }
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found")
 
     private fun clearOtherDefaults(userId: UUID, excludeId: UUID?) {
         cardRepo.findByUserIdAndIsArchivedFalseAndIsDefaultTrue(userId)
@@ -96,8 +103,7 @@ class CardController(
         @AuthenticationPrincipal userId: UUID,
         @PathVariable id: UUID,
     ): ResponseEntity<Void> {
-        val existing = cardRepo.findById(id).orElseThrow()
-        check(existing.userId == userId) { "Forbidden" }
+        val existing = ownedCard(userId, id)
         cardRepo.save(Card(
             id        = existing.id,
             userId    = userId,
