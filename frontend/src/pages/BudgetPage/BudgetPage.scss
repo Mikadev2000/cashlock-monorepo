@@ -113,6 +113,7 @@
   }
 
   &__account-budget-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--cl-size-space-2);
@@ -120,7 +121,6 @@
     border-radius: var(--cl-size-radius-4);
     border: 1px solid var(--cl-colour-border-light);
     background: var(--cl-colour-background);
-    cursor: pointer;
     transition: box-shadow 0.15s ease;
 
     &:hover {
@@ -136,9 +136,34 @@
   }
 
   &__account-budget-name {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
     font-size: var(--cl-size-font-14);
     font-weight: var(--cl-font-weight-semi);
     color: var(--cl-colour-text);
+    text-align: left;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: var(--cl-size-radius-4);
+    }
+
+    &:enabled::after {
+      cursor: pointer;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--cl-accent-focus);
+      outline-offset: 2px;
+    }
   }
 
   &__account-budget-type {

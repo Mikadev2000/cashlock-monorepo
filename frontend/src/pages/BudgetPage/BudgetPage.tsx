@@ -148,13 +148,17 @@ export function BudgetPage() {
                   const over = ab.percentUsed > 100
                   const account = accounts.find(a => a.id === ab.accountId)
                   return (
-                    <div
-                      key={ab.id}
-                      className="budget-page__account-budget-card"
-                      onClick={() => account && setBudgetAccount(account)}
-                    >
+                    <div key={ab.id} className="budget-page__account-budget-card">
                       <div className="budget-page__account-budget-header">
-                        <span className="budget-page__account-budget-name">{ab.accountName}</span>
+                        {/* Its ::after stretches over the card, so the whole card stays clickable */}
+                        <button
+                          type="button"
+                          className="budget-page__account-budget-name"
+                          disabled={!account}
+                          onClick={() => account && setBudgetAccount(account)}
+                        >
+                          {ab.accountName}
+                        </button>
                         <span className="budget-page__account-budget-type">
                           {ab.budgetType === 'SAVINGS_TARGET' ? 'Savings Target' : 'Spending Limit'}
                           {' · '}
