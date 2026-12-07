@@ -37,7 +37,7 @@ class CategoryController(
                     icon                 = cat.icon,
                     color                = cat.color,
                     excludeFromAnalytics = cat.excludeFromAnalytics,
-                    subcategories        = subcategoryRepo.findByCategoryIdAndIsArchivedFalse(cat.id).map { it.toDto() },
+                    subcategories        = subcategoryRepo.findVisibleByCategoryId(cat.id, userId).map { it.toDto() },
                 )
             }
         return ResponseEntity.ok(result)

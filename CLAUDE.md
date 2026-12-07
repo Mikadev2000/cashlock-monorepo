@@ -68,8 +68,13 @@ Backend reads these from `application.yml` with env var overrides:
 
 ```
 DATABASE_URL          # jdbc:postgresql://host:5432/cashlock
-SUPABASE_URL          # https://your-project.supabase.co
-SUPABASE_JWT_SECRET   # Supabase JWT secret (for token validation in Spring Security)
+DATABASE_USER         # runtime role: cashlock_app (data access only, no DDL)
+DATABASE_PASSWORD     # localdev_app locally
+DATABASE_SSLMODE      # prefer locally | require (or verify-full) when deployed
+FLYWAY_USER           # schema owner for migrations: cashlockuser | postgres.<ref>
+FLYWAY_PASSWORD
+CASHLOCK_ENCRYPTION_KEYSET  # Tink AES-256-GCM keyset JSON (required; ./gradlew -q generateEncryptionKeyset)
+SUPABASE_URL          # https://your-project.supabase.co (JWKS public key, issuer check)
 SUPABASE_ANON_KEY     # Supabase anonymous/public key
 REDIS_HOST            # localhost | your-instance.upstash.io
 REDIS_PORT            # 6379 | 6380 (Upstash TLS)
@@ -84,12 +89,14 @@ REDIS_PASSWORD        # empty locally, set for Upstash
 - Frontend API layer: Axios client in `src/api/client.ts`, TanStack Query hooks in `src/api/`
 - UI components live in `src/components/ui/` — custom-built on `@base-ui/react` headless primitives, styled with SCSS using BEM naming and `--cl-*` design tokens (not shadcn/Tailwind)
 - Design tokens defined in `src/main.scss` (light) and `src/main-dark.scss` (dark, applied via `[data-mode="dark"]` on `<html>`); theme toggled via `ThemeContext`
-- JWT stored in httpOnly cookies, not localStorage
-- Auth handled by Supabase — backend validates Supabase-issued JWTs (not self-managed tokens)
+- Web client: supabase-js holds the session; `src/api/client.ts` sends the access token as `Authorization: Bearer`
+- Auth handled by Supabase — backend verifies Supabase-issued JWTs (ES256 via JWKS, issuer + audience checked), not self-managed tokens
+- User ID comes only from the JWT `sub`. Any ID in a request body (accountId, categoryId, …) must be checked with `OwnershipGuard` before use, and a foreign ID returns 404
+- Sensitive free-text/location columns are encrypted with a per-column JPA converter (`crypto/EncryptedConverters.kt`). To add one: register it in `EncryptedColumn`, add a converter, annotate with `@Convert`, and make the column `TEXT`. Don't encrypt columns used in SQL filters, joins or aggregates. See `SECURITY.md`
 - Android app uses Supabase Kotlin SDK for auth (shared user pool with web)
 - All transactions carry a `client_uuid` (UUID) for idempotent sync from Android
-- Async side effects (audit log, exports) use Spring `ApplicationEventPublisher` + `@Async` listeners
-- Audit log is also populated by a Postgres trigger on `transactions` (`V2__audit_trigger.sql`)
+- Async side effects (exports, notifications) use Spring `ApplicationEventPublisher` + `@Async` listeners. Never log amounts or descriptions
+- Audit log is populated only by the Postgres trigger on `transactions` (latest version in `V17__field_encryption_prep.sql`). It leaves out `description` and is append-only for the backend role
 
 ## Key Ports (Local Dev)
 
@@ -105,6 +112,8 @@ REDIS_PASSWORD        # empty locally, set for Upstash
 PostgreSQL via Supabase (live) or Docker (local), with Flyway managing migrations. Core tables: `users` (managed by Supabase Auth), `transactions`, `categories`, `cards`, `budgets`, `audit_log`. Key indexes on `transactions(user_id, date DESC)` and `transactions(client_uuid) UNIQUE`. The `users` table references Supabase's `auth.users` table via foreign key. Postgres trigger on `transactions` auto-populates `audit_log`. Supabase Realtime enabled on `transactions` for live dashboard updates.
 
 All application tables live in the `app` schema (not `public`). This keeps them hidden from Supabase's Data API (PostgREST), which only exposes `public` by default. New Flyway migrations must create tables in `app`, and all JPA entities must include `schema = "app"` in their `@Table` annotation. The `flyway_schema_history` table stays in `public` — do not move it.
+
+The backend connects as `cashlock_app` (DML only); Flyway runs as the owner. RLS is enabled on every `app` table (`V18__least_privilege_and_rls.sql`), so **every new table must** `ENABLE ROW LEVEL SECURITY` and add a `backend_all` policy `FOR ALL TO cashlock_app USING (true) WITH CHECK (true)`, or the backend will see zero rows. Grants come from default privileges.
 
 ## Testing
 

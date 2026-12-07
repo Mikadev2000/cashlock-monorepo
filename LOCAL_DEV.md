@@ -28,8 +28,21 @@ Required backend environment variables:
 |---|---|
 | `SUPABASE_URL` | Your Supabase project URL (e.g. `https://abcxyz.supabase.co`) |
 | `SUPABASE_ANON_KEY` | Supabase anon/public key |
+| `CASHLOCK_ENCRYPTION_KEYSET` | Field-encryption key. Generate with `./gradlew -q generateEncryptionKeyset`. The backend won't start without it |
+
+Put these in `backend/.env` (gitignored, loaded by `bootRun`); `backend/.env.example` is a template.
 
 Without `SUPABASE_URL`, the JWT filter cannot load the public key and all authenticated requests will return 403.
+
+### Database roles
+
+The backend connects as `cashlock_app` (data access only) and runs Flyway as `cashlockuser` (schema owner). A fresh volume creates `cashlock_app` via `docker/init/02_app_role.sql`. On an existing volume, run it once:
+
+```bash
+docker compose exec -T postgres psql -U cashlockuser -d cashlock < docker/init/02_app_role.sql
+```
+
+See [SECURITY.md](SECURITY.md) for the full security model.
 
 ## Seeding your local user
 

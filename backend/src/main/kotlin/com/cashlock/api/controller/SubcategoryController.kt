@@ -6,6 +6,7 @@ import com.cashlock.api.model.SubcategoryDto
 import com.cashlock.api.model.toDto
 import com.cashlock.api.model.toEntity
 import com.cashlock.api.repository.SubcategoryRepository
+import com.cashlock.api.service.OwnershipGuard
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -19,13 +20,17 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/subcategories")
-class SubcategoryController(private val subcategoryRepo: SubcategoryRepository) {
+class SubcategoryController(
+    private val subcategoryRepo: SubcategoryRepository,
+    private val ownership: OwnershipGuard,
+) {
 
     @PostMapping
     fun create(
         @AuthenticationPrincipal userId: UUID,
         @RequestBody dto: CreateSubcategoryDto,
     ): ResponseEntity<SubcategoryDto> {
+        ownership.visibleCategory(userId, dto.categoryId)
         val saved = subcategoryRepo.save(dto.toEntity(userId))
         return ResponseEntity.ok(saved.toDto())
     }
@@ -38,6 +43,7 @@ class SubcategoryController(private val subcategoryRepo: SubcategoryRepository) 
     ): ResponseEntity<SubcategoryDto> {
         val existing = subcategoryRepo.findById(id).orElse(null) ?: return ResponseEntity.notFound().build()
         if (existing.userId != null && existing.userId != userId) return ResponseEntity.status(403).build()
+        ownership.visibleCategory(userId, dto.categoryId)
         val updated = Subcategory(
             id = id,
             userId = userId,

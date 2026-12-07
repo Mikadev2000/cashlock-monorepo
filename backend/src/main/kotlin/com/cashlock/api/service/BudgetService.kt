@@ -23,6 +23,7 @@ class BudgetService(
     private val categoryRepo: CategoryRepository,
     private val subcategoryRepo: SubcategoryRepository,
     private val txRepo: TransactionRepository,
+    private val ownership: OwnershipGuard,
 ) {
 
     fun listForMonth(userId: UUID, year: Int, month: Int): List<BudgetDto> {
@@ -74,8 +75,8 @@ class BudgetService(
         return when {
             subcategoryId != null -> {
                 if (budgetRepo.existsByUserIdAndSubcategoryId(userId, subcategoryId)) return null
-                val subcategory = subcategoryRepo.findById(subcategoryId).orElse(null) ?: return null
-                val category = categoryRepo.findById(subcategory.categoryId).orElse(null) ?: return null
+                val subcategory = ownership.visibleSubcategory(userId, subcategoryId)
+                val category = ownership.visibleCategory(userId, subcategory.categoryId)
                 val budget = budgetRepo.save(Budget(
                     userId = userId,
                     categoryId = null,
@@ -90,7 +91,7 @@ class BudgetService(
             }
             categoryId != null -> {
                 if (budgetRepo.existsByUserIdAndCategoryId(userId, categoryId)) return null
-                val category = categoryRepo.findById(categoryId).orElse(null) ?: return null
+                val category = ownership.visibleCategory(userId, categoryId)
                 val budget = budgetRepo.save(Budget(
                     userId = userId,
                     categoryId = categoryId,
