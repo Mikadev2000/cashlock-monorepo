@@ -3,10 +3,10 @@ name: Backend CI
 on:
   push:
     branches: [main]
-    paths: ['backend/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'docker/init/**', '.github/workflows/backend.yml']
   pull_request:
     branches: [main]
-    paths: ['backend/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'docker/init/**', '.github/workflows/backend.yml']
 
 jobs:
   ci:
@@ -43,16 +43,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Stub Supabase auth schema
+      # Same init scripts docker-compose runs locally: the Supabase auth stub
+      # and the cashlock_app runtime role the backend connects as.
+      - name: Initialise database
+        working-directory: docker/init
         run: |
-          psql -h localhost -U cashlockuser -d cashlock -c "
-            CREATE SCHEMA IF NOT EXISTS auth;
-            CREATE TABLE IF NOT EXISTS auth.users (
-              id UUID PRIMARY KEY,
-              email VARCHAR(255),
-              created_at TIMESTAMPTZ
-            );
-          "
+          for f in *.sql; do
+            psql -h localhost -U cashlockuser -d cashlock -v ON_ERROR_STOP=1 -f "$f"
+          done
         env:
           PGPASSWORD: localdev
 

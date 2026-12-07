@@ -1,10 +1,11 @@
 package com.cashlock.api.crypto
 
 import com.google.crypto.tink.Aead
+import com.google.crypto.tink.Configuration
 import com.google.crypto.tink.InsecureSecretKeyAccess
 import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.TinkJsonProtoKeysetFormat
+import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import java.security.GeneralSecurityException
 import java.util.Base64
@@ -22,7 +23,7 @@ import java.util.Base64
  */
 class FieldCipher(keysetHandle: KeysetHandle) {
 
-    private val aead: Aead = keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+    private val aead: Aead = keysetHandle.getPrimitive(TINK_CONFIG, Aead::class.java)
 
     fun encrypt(plaintext: String, context: String): String {
         val ciphertext = aead.encrypt(plaintext.toByteArray(Charsets.UTF_8), context.toByteArray(Charsets.UTF_8))
@@ -49,12 +50,15 @@ class FieldCipher(keysetHandle: KeysetHandle) {
     companion object {
         const val PREFIX = "enc1:"
 
+        /** Passed explicitly to every Tink call; AEAD key types are registered once below. */
+        val TINK_CONFIG: Configuration = RegistryConfiguration.get()
+
         init {
             AeadConfig.register()
         }
 
         fun fromJsonKeyset(json: String): FieldCipher =
-            FieldCipher(TinkJsonProtoKeysetFormat.parseKeyset(json, InsecureSecretKeyAccess.get()))
+            FieldCipher(TinkJsonProtoKeysetFormat.parseKeyset(json, TINK_CONFIG, InsecureSecretKeyAccess.get()))
     }
 }
 

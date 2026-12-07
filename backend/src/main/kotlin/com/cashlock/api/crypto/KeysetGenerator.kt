@@ -3,7 +3,6 @@ package com.cashlock.api.crypto
 import com.google.crypto.tink.InsecureSecretKeyAccess
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.TinkJsonProtoKeysetFormat
-import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
 
 /**
@@ -18,7 +17,6 @@ fun main() {
 }
 
 fun generateKeysetJson(): String {
-    AeadConfig.register()
-    val handle = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM)
-    return TinkJsonProtoKeysetFormat.serializeKeyset(handle, InsecureSecretKeyAccess.get())
+    val handle = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, FieldCipher.TINK_CONFIG)
+    return TinkJsonProtoKeysetFormat.serializeKeyset(handle, FieldCipher.TINK_CONFIG, InsecureSecretKeyAccess.get())
 }

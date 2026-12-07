@@ -3,7 +3,6 @@ package com.cashlock.api.crypto
 import com.google.crypto.tink.InsecureSecretKeyAccess
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.TinkJsonProtoKeysetFormat
-import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
 import org.junit.jupiter.api.Test
 import java.util.Base64
@@ -14,12 +13,8 @@ import kotlin.test.assertTrue
 
 class FieldCipherTest {
 
-    init {
-        AeadConfig.register()
-    }
-
     private val context = EncryptedColumn.TRANSACTION_DESCRIPTION.context
-    private fun newKeyset() = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM)
+    private fun newKeyset() = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, FieldCipher.TINK_CONFIG)
     private val cipher = FieldCipher(newKeyset())
 
     @Test
@@ -86,7 +81,7 @@ class FieldCipherTest {
 
     @Test
     fun `loads a JSON keyset as produced by generateEncryptionKeyset`() {
-        val json = TinkJsonProtoKeysetFormat.serializeKeyset(newKeyset(), InsecureSecretKeyAccess.get())
+        val json = TinkJsonProtoKeysetFormat.serializeKeyset(newKeyset(), FieldCipher.TINK_CONFIG, InsecureSecretKeyAccess.get())
         val fromJson = FieldCipher.fromJsonKeyset(json)
 
         assertEquals("ok", fromJson.decrypt(fromJson.encrypt("ok", context), context))
