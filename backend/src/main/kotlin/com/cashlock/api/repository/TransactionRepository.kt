@@ -17,9 +17,9 @@ import java.util.UUID
 
 interface TransactionRepository : JpaRepository<Transaction, UUID> {
 
-    fun findByUserIdOrderByDateDesc(userId: UUID, pageable: Pageable): Page<Transaction>
+    fun findByUserIdOrderByDateDescCreatedAtDescIdDesc(userId: UUID, pageable: Pageable): Page<Transaction>
 
-    fun findByUserIdAndDateBetweenOrderByDateDesc(
+    fun findByUserIdAndDateBetweenOrderByDateDescCreatedAtDescIdDesc(
         userId: UUID,
         from: LocalDate,
         to: LocalDate,

@@ -11,6 +11,7 @@ import {
 } from 'ag-grid-community'
 import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
+import { transactionDateColumn } from '@/lib/transactionDateColumn'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
@@ -209,6 +210,7 @@ export function TransactionsPage() {
         floatingFilter: true,
         floatingFilterComponent: DateFloatingFilter,
         sort: 'desc',
+        ...transactionDateColumn,
         width: 120,
         valueFormatter: ({ value }) =>
           value ? format(parseISO(value as string), 'dd MMM yyyy') : '—',
@@ -418,6 +420,7 @@ export function TransactionsPage() {
                 <TransactionTableSkeleton />
               ) : (
                 <AgGridReact
+                  tooltipShowDelay={300}
                   rowData={rowData}
                   columnDefs={columnDefs}
                   theme={agTheme}

@@ -28,6 +28,8 @@ import { SubcategoryModal } from '@/components/categories/SubcategoryModal/Subca
 import { BrandModal } from '@/components/categories/BrandModal/BrandModal'
 import { LocationModal } from '@/components/categories/LocationModal/LocationModal'
 import type { Transaction, TransactionType } from '@/types/transaction'
+import { todayLocalISO } from '@/lib/dates'
+import { useIdempotencyKey } from './useIdempotencyKey'
 import './TransactionModal.scss'
 
 interface TransactionModalProps {
@@ -131,9 +133,11 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const brands = brandsData
   const noData = serverStatus !== 'up' && cards.length === 0
   const isPending = isCreating || isUpdating
+  const idempotency = useIdempotencyKey()
 
   useEffect(() => {
     if (open && !isEditing) {
+      setDate(todayLocalISO())
       const defaultCard = cardsData.find((c) => c.isDefault)
       if (defaultCard) setCardName(defaultCard.name)
     }
@@ -143,7 +147,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const [type, setType] = useState<TransactionType>(initialData?.type ?? 'EXPENSE')
   const [amount, setAmount] = useState(initialData ? String(initialData.amount) : '')
   const [date, setDate] = useState(
-    !forceCreate && initialData?.date ? initialData.date : new Date().toISOString().slice(0, 10)
+    !forceCreate && initialData?.date ? initialData.date : todayLocalISO()
   )
   const [categoryName, setCategoryName] = useState<string | null>(initialData?.categoryName ?? null)
   const [subcategoryName, setSubcategoryName] = useState<string | null>(initialData?.subcategoryName ?? null)
@@ -215,9 +219,10 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
     : brands
 
   function resetForm() {
+    idempotency.clear()
     setType('EXPENSE')
     setAmount('')
-    setDate(new Date().toISOString().slice(0, 10))
+    setDate(todayLocalISO())
     setCategoryName(null)
     setSubcategoryName(null)
     setBrandName(null)
@@ -265,6 +270,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
         id: isEditing ? initialData.id : crypto.randomUUID(),
         amount: parsedAmount,
         date,
+        createdAt: isEditing ? initialData.createdAt : new Date().toISOString(),
         type,
         categoryName,
         subcategoryName,
@@ -311,7 +317,7 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
       }
       mutateUpdate(fullPayload, { onSuccess: () => { resetForm(); onOpenChange(false) } })
     } else {
-      const fullPayload = { client_uuid: crypto.randomUUID(), ...payload }
+      const fullPayload = { clientUuid: idempotency.keyFor(payload), ...payload }
       if (serverStatus !== 'up') {
         enqueue('Transaction saved', () => new Promise<void>((resolve, reject) =>
           mutateCreate(fullPayload, { onSuccess: () => resolve(), onError: reject })

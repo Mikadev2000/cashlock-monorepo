@@ -5,6 +5,7 @@ import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from 'ag
 import { format, parseISO } from 'date-fns'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { compareByDateThenCreated, loggedAtTooltip } from '@/lib/transactionDateColumn'
 import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -44,7 +45,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
   const recentRows = useMemo(
     () =>
       [...transactions]
-        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+        .sort((a, b) => compareByDateThenCreated(b, a))
         .slice(0, 10),
     [transactions],
   )
@@ -55,6 +56,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
         field: 'date',
         headerName: 'Date',
         width: 120,
+        tooltipValueGetter: ({ data }) => loggedAtTooltip(data?.createdAt),
         valueFormatter: ({ value }) =>
           value ? format(parseISO(value as string), 'dd MMM yyyy') : '—',
       },
@@ -173,6 +175,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
       </CardHeader>
       <CardContent className="recent-transactions__content">
         <AgGridReact
+          tooltipShowDelay={300}
           rowData={recentRows}
           columnDefs={columnDefs}
           theme={agTheme}

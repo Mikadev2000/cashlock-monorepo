@@ -1,5 +1,6 @@
 package com.cashlock.api.model
 
+import com.fasterxml.jackson.annotation.JsonAlias
 import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
 import java.time.Instant
@@ -38,7 +39,7 @@ data class CreateTransactionDto(
     val description: String?,
     val type: TransactionType?,
     val currency: String = "GBP",
-    val clientUuid: UUID?,
+    @JsonAlias("client_uuid") val clientUuid: UUID?,
     val accountId: UUID? = null,
     val toAccountId: UUID? = null,
 )

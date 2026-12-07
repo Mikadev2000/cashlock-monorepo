@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import type { CustomFloatingFilterProps } from 'ag-grid-react'
 import { Filter, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { todayLocalISO } from '@/lib/dates'
 import {
   Dialog,
   DialogBackdrop,
@@ -25,12 +26,8 @@ const PRESETS: { value: Preset; label: string; days: number }[] = [
   { value: 'lastMonth', label: 'Last Month',    days: 30 },
 ]
 
-function todayStr() {
-  return format(new Date(), 'yyyy-MM-dd')
-}
-
 function presetModel(days: number) {
-  const to   = todayStr()
+  const to   = todayLocalISO()
   const from = format(subDays(new Date(), days), 'yyyy-MM-dd')
   return { filterType: 'date', type: 'inRange', dateFrom: `${from} 00:00:00`, dateTo: `${to} 23:59:59` }
 }
