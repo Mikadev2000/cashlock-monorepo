@@ -107,6 +107,7 @@ Every user-owned table, including `audit_log`, references `app.users` with `ON D
 - **`.env` files are gitignored.** `backend/.env.example` lists the variables without real values.
 - **The Supabase anon key is public by design.** The controls in sections 3 and 4 are what make that safe.
 - **Local-only credentials:** `docker-compose.yml` and `docker/init/` contain passwords for the local Docker database only.
+- **The backend container runs as a non-root user** (`cashlock`, UID 10001). The jar is owned by root and read-only to that user.
 
 ## Runbooks
 
