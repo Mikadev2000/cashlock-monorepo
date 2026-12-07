@@ -124,20 +124,22 @@ export function AccountsPage() {
         const pct = Math.min(budget.percentUsed, 100)
         const over = budget.percentUsed > 100
         return (
-          <div
+          <button
+            type="button"
             className="accounts-page__budget-cell"
+            aria-label={`Edit budget for ${data.name}, ${budget.percentUsed.toFixed(0)}% used`}
             onClick={(e) => { e.stopPropagation(); setBudgetAccount(data) }}
           >
-            <div className="accounts-page__budget-bar-track">
-              <div
+            <span className="accounts-page__budget-bar-track">
+              <span
                 className={`accounts-page__budget-bar-fill${over ? ' accounts-page__budget-bar-fill--over' : ''}`}
                 style={{ width: `${pct}%` }}
               />
-            </div>
+            </span>
             <span className={`accounts-page__budget-pct${over ? ' accounts-page__budget-pct--over' : ''}`}>
               {budget.percentUsed.toFixed(0)}%
             </span>
-          </div>
+          </button>
         )
       },
     },

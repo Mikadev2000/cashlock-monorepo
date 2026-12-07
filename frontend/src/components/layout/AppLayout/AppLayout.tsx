@@ -138,8 +138,10 @@ export function AppLayout() {
           onMobileClose={() => setIsMobileSidebarOpen(false)}
         />
         {isMobileSidebarOpen && (
-          <div
+          <button
+            type="button"
             className="app-layout__backdrop"
+            aria-label="Close sidebar"
             onClick={() => setIsMobileSidebarOpen(false)}
           />
         )}
