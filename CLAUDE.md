@@ -42,6 +42,7 @@ yarn lint         # ESLint
 ./gradlew bootRun    # Spring Boot dev server (port 8080)
 ./gradlew test       # JUnit 5 + Testcontainers
 ./gradlew build      # Build jar
+./gradlew dependencies --write-locks  # After changing dependencies: refresh gradle.lockfile + buildscript-gradle.lockfile and commit them
 ```
 
 ### Docker

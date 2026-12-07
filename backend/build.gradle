@@ -1,3 +1,10 @@
+// Pin the plugin classpath too (writes buildscript-gradle.lockfile).
+buildscript {
+	configurations.classpath {
+		resolutionStrategy.activateDependencyLocking()
+	}
+}
+
 plugins {
 	id 'org.jetbrains.kotlin.jvm' version '2.3.0'
 	id 'org.jetbrains.kotlin.plugin.spring' version '2.3.0'
@@ -17,6 +24,12 @@ java {
 
 repositories {
 	mavenCentral()
+}
+
+// Reproducible builds: resolved versions are pinned in gradle.lockfile.
+// After changing dependencies run: ./gradlew dependencies --write-locks
+dependencyLocking {
+	lockAllConfigurations()
 }
 
 dependencies {
