@@ -63,7 +63,7 @@ export function useInfiniteTransactions(opts: InfiniteFetchOptions) {
 }
 
 interface CreateTransactionRequest {
-  client_uuid: string
+  clientUuid: string
   amount: number
   date: string
   type: TransactionType

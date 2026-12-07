@@ -11,6 +11,7 @@ export interface Transaction {
   toCardName: string | null // Transfers only — destination card
   accountId: string | null
   date: string // "YYYY-MM-DD"
+  createdAt: string // ISO instant the server saved the entry
   description: string | null
   type: TransactionType | null
   currency: string

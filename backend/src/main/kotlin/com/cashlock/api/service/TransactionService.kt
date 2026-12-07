@@ -33,7 +33,7 @@ class TransactionService(
 ) {
 
     fun findByUser(userId: UUID, page: Int, size: Int): Page<TransactionDto> {
-        val txPage = repo.findByUserIdOrderByDateDesc(userId, PageRequest.of(page, size))
+        val txPage = repo.findByUserIdOrderByDateDescCreatedAtDescIdDesc(userId, PageRequest.of(page, size))
         return hydrate(txPage)
     }
 
@@ -44,7 +44,7 @@ class TransactionService(
         page: Int,
         size: Int
     ): Page<TransactionDto> {
-        val txPage = repo.findByUserIdAndDateBetweenOrderByDateDesc(
+        val txPage = repo.findByUserIdAndDateBetweenOrderByDateDescCreatedAtDescIdDesc(
             userId, from, to, PageRequest.of(page, size)
         )
         return hydrate(txPage)

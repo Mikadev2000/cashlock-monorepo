@@ -10,6 +10,7 @@ import {
 } from 'ag-grid-community'
 import { addDays, format, parseISO, subDays } from 'date-fns'
 import { cn } from '@/lib/utils'
+import { transactionDateColumn } from '@/lib/transactionDateColumn'
 import { Button } from '@/components/ui/Button/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { CategoryTrendChart } from '@/components/charts/CategoryTrendChart/CategoryTrendChart'
@@ -64,6 +65,7 @@ export function CategoryDetailPage() {
       headerName: 'Date',
       width: 120,
       sort: 'desc',
+      ...transactionDateColumn,
       valueFormatter: ({ value }) => (value ? format(parseISO(value as string), 'dd MMM yyyy') : '—'),
     },
     {
@@ -196,6 +198,7 @@ export function CategoryDetailPage() {
               </CardHeader>
               <CardContent>
                 <AgGridReact<Transaction>
+                  tooltipShowDelay={300}
                   rowData={categoryTransactions}
                   columnDefs={colDefs}
                   defaultColDef={defaultColDef}
