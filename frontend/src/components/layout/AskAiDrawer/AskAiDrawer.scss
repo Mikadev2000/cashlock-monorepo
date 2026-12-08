@@ -116,10 +116,23 @@
     background-size: cover;
   }
 
+  // Empty state: the intro centres in the space left above the suggestions,
+  // which sit at the bottom of the content area.
   &__empty {
     display: flex;
     flex-direction: column;
     align-items: center;
+    align-self: stretch;
+    flex: 1;
+    gap: var(--cl-size-space-4);
+  }
+
+  &__intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
     gap: var(--cl-size-space-2);
     max-width: 22rem;
     text-align: center;
@@ -138,8 +151,179 @@
     color: var(--cl-colour-text-light);
   }
 
+  // Chat view: messages stack from the top instead of centring like the empty state.
+  &__content--chat {
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+
+  // ~380px in the 450px drawer, shrinking with it on narrow screens.
+  &__suggestions {
+    width: min(100%, 23.75rem);
+  }
+
+  &__suggestions-title {
+    margin: 0 0 var(--cl-size-space-1);
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+  }
+
+  // Pulled out by the rows' inline padding, so the question text lines up with
+  // the subtitle while the hover highlight still has room past the text.
+  &__suggestion-list {
+    margin: 0 calc(-1 * var(--cl-size-space-2));
+    padding: 0;
+    list-style: none;
+  }
+
+  &__suggestion-item:not(:last-child) {
+    border-bottom: 1px solid var(--cl-colour-border-muted);
+  }
+
+  &__suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cl-size-space-3);
+    width: 100%;
+    padding: var(--cl-size-space-3) var(--cl-size-space-2);
+    border: none;
+    background: transparent;
+    font-family: var(--cl-font-family);
+    font-size: var(--cl-size-font-14);
+    text-align: left;
+    color: var(--cl-colour-text);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+    }
+
+    &:hover .ask-ai-drawer__suggestion-icon {
+      color: var(--cl-colour-text);
+      transform: translateX(2px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cl-colour-border-contrast);
+      outline-offset: 2px;
+      border-radius: var(--cl-size-radius-2);
+    }
+  }
+
+  &__suggestion-icon {
+    flex-shrink: 0;
+    color: var(--cl-colour-text-muted);
+    transition: color 0.15s ease, transform 0.15s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &__messages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-size-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__exchange {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-size-space-3);
+  }
+
+  &__reply {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cl-size-space-2);
+  }
+
+  &__message {
+    max-width: 85%;
+    margin: 0;
+    padding: var(--cl-size-space-2) var(--cl-size-space-3);
+    border-radius: var(--cl-size-radius-3);
+    font-size: var(--cl-size-font-14);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--cl-colour-text);
+
+    &--user {
+      align-self: flex-end;
+      background-color: var(--cl-accent-surface);
+    }
+
+    &--assistant {
+      border: 1px solid var(--cl-colour-border-muted);
+      background-color: var(--cl-colour-background);
+    }
+
+    &--error {
+      border: 1px solid var(--cl-colour-error-fill);
+      background-color: var(--cl-colour-error-background);
+      color: var(--cl-colour-error-text);
+    }
+  }
+
+  &__reasoning {
+    max-width: 85%;
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__reasoning-summary {
+    cursor: pointer;
+    user-select: none;
+
+    &--active {
+      animation: ask-ai-drawer-pulse 1.4s ease-in-out infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+  }
+
+  &__reasoning-text {
+    max-height: 12rem;
+    margin: var(--cl-size-space-2) 0 0;
+    padding-left: var(--cl-size-space-3);
+    overflow-y: auto;
+    border-left: 2px solid var(--cl-colour-border-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__note {
+    margin: 0;
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+  }
+
   &__footer {
     flex-shrink: 0;
     padding: 0 var(--cl-size-space-4) var(--cl-size-space-4);
+  }
+}
+
+@keyframes ask-ai-drawer-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
   }
 }

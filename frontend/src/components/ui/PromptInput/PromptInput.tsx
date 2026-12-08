@@ -18,7 +18,14 @@ export function PromptInput({ value, onChange, onSubmit, placeholder, disabled =
         className="prompt-input__textarea"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          // Enter sends, Shift+Enter adds a line; ignore Enter that confirms IME composition.
+          if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+          e.preventDefault()
+          if (!isSendDisabled) onSubmit()
+        }}
         placeholder={placeholder}
+        aria-label={placeholder}
         rows={3}
       />
       <button

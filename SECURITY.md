@@ -108,6 +108,17 @@ Every user-owned table, including `audit_log`, references `app.users` with `ON D
 - **The Supabase anon key is public by design.** The controls in sections 3 and 4 are what make that safe.
 - **Local-only credentials:** `docker-compose.yml` and `docker/init/` contain passwords for the local Docker database only.
 - **The backend container runs as a non-root user** (`cashlock`, UID 10001). The jar is owned by root and read-only to that user.
+- **The Z.AI API key (`ZAI_API_KEY`) is backend-only.** The browser calls `/api/v1/ai/chat`, never Z.AI. It must never go in a `VITE_*` variable, because those are built into the public bundle.
+
+## 8. Ask AI (third-party LLM)
+
+The Ask AI drawer sends questions to Z.AI's GLM model through the backend (`AiController` → `AiService` → `ZaiClient`).
+
+- **Only aggregates leave the backend.** `AiContextBuilder` sends totals per week, month, category, brand and day, plus a six-month trend. It sends no transaction descriptions, locations, card or account details, and no IDs.
+- **The user's questions and the model's replies do go to Z.AI**, along with the summary above. That is a deliberate trade-off for this demo.
+- **Nothing is logged.** Prompts, replies and the summary are never logged. Failures log only the HTTP status or error code.
+- **Limits:** 10 requests a minute and 100 a day per user, counted apart from the general API limit. Messages are capped at 1,000 characters, only the last 10 messages are sent, and at most 8 replies stream at once.
+- Streamed replies end with an async re-dispatch, which `SecurityConfig` permits. The original request was already authenticated.
 
 ## Runbooks
 

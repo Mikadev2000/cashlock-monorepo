@@ -80,6 +80,8 @@ SUPABASE_ANON_KEY     # Supabase anonymous/public key
 REDIS_HOST            # localhost | your-instance.upstash.io
 REDIS_PORT            # 6379 | 6380 (Upstash TLS)
 REDIS_PASSWORD        # empty locally, set for Upstash
+ZAI_API_KEY           # Z.AI key for Ask AI (backend only, never VITE_*); blank → /api/v1/ai answers 503
+ZAI_REASONING_EFFORT  # low | high | max (default high)
 ```
 
 ## Conventions
@@ -97,6 +99,7 @@ REDIS_PASSWORD        # empty locally, set for Upstash
 - Android app uses Supabase Kotlin SDK for auth (shared user pool with web)
 - All transactions carry a `client_uuid` (UUID) for idempotent sync from Android
 - Async side effects (exports, notifications) use Spring `ApplicationEventPublisher` + `@Async` listeners. Never log amounts or descriptions
+- Ask AI (`/api/v1/ai/chat`, SSE): the browser never calls Z.AI directly. Only aggregates from `AiContextBuilder` go to the model, never descriptions, locations or IDs. Never log prompts or replies. See `SECURITY.md` §8
 - Audit log is populated only by the Postgres trigger on `transactions` (latest version in `V17__field_encryption_prep.sql`). It leaves out `description` and is append-only for the backend role
 
 ## Key Ports (Local Dev)
