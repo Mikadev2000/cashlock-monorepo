@@ -1,27 +1,20 @@
 import { useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react'
-import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type CellStyle } from 'ag-grid-community'
+import { AllCommunityModule, ModuleRegistry, type ColDef, type CellStyle } from 'ag-grid-community'
 import { format, startOfMonth, endOfMonth, getYear, getMonth } from 'date-fns'
 import { useInsights, useTopGroups, type GroupBy, type GroupSum } from '@/api/analytics'
 import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
+import { agTheme } from '@/lib/agTheme'
 import './TopCategoriesTable.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-const agTheme = themeQuartz.withParams({
+const tableTheme = agTheme.withParams({
   backgroundColor: 'transparent',
-  foregroundColor: '#1c1c1c',
-  headerTextColor: '#4e4e4e',
-  borderColor: 'rgba(0, 0, 0, 0.12)',
   headerBackgroundColor: 'transparent',
-  rowHoverColor: 'oklch(0.97 0 0)',
-  accentColor: 'oklch(0.43 0.12 142)',
   chromeBackgroundColor: 'transparent',
-  oddRowBackgroundColor: 'var(--cl-colour-base-gray-a2)',
-  fontFamily: 'Inter Variable, Inter, sans-serif',
-  fontSize: 12,
   rowHeight: 34,
   headerHeight: 36,
 })
@@ -161,7 +154,7 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor,
           <AgGridReact
             rowData={rows}
             columnDefs={columnDefs}
-            theme={agTheme}
+            theme={tableTheme}
             domLayout="autoHeight"
             defaultColDef={{
               sortable: false,
