@@ -1,38 +1,53 @@
 @use '@/styles/mixins' as *;
 
-// Overlay drawer: slides in with `transform` (compositor-only) so the page content
-// underneath never resizes — animating `width` in-flow re-laid-out the whole page
-// and forced AG Charts / AG Grid to redraw on every frame.
+// Push drawer: sits inside `.app-layout__drawer-slot`, which reserves 450px and
+// pushes the main area aside in a single step, so the page reflows once. From `sm`
+// up the slide-in, fade-out and push are animated by a View Transition (AppLayout.scss), so
+// the drawer has no CSS transition of its own there; it would play twice. Below
+// `sm` the slot takes no space and the drawer overlays the page, sliding in with `transform`.
 .ask-ai-drawer {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
   z-index: 10;
   display: flex;
   flex-direction: column;
-  width: 520px;
+  width: 450px;
   max-width: 100%;
   height: 100%;
   overflow: hidden;
   border-left: 1px solid var(--cl-colour-border-muted);
   background-color: var(--cl-colour-background);
-  box-shadow: none;
-  transform: translateX(100%);
+  opacity: 0;
   visibility: hidden;
-  // Delay `visibility` on close so the slide-out is visible before it's hidden
-  transition:
-    transform 250ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 250ms ease-out,
-    visibility 0s linear 250ms;
 
   &--open {
-    transform: translateX(0);
+    opacity: 1;
     visibility: visible;
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+
+    // Named only while open: the open state has a snapshot and the closed state
+    // doesn't, so it animates in place (AppLayout.scss slides it in and fades it out). A
+    // hidden closed drawer would be captured too, and move from the slot's 0-width position.
+    @include breakpoint-up(sm) {
+      view-transition-name: ask-ai-drawer;
+    }
+  }
+
+  @include breakpoint-down(sm) {
+    opacity: 1;
+    left: auto;
+    right: 0;
+    transform: translateX(100%);
     transition:
       transform 250ms cubic-bezier(0.2, 0, 0, 1),
-      box-shadow 250ms ease-out,
-      visibility 0s;
+      visibility 0s linear 250ms;
+
+    &--open {
+      transform: translateX(0);
+      transition:
+        transform 250ms cubic-bezier(0.2, 0, 0, 1),
+        visibility 0s;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -53,6 +68,9 @@
   }
 
   &__title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
     font-size: var(--cl-size-font-16);
     font-weight: var(--cl-font-weight-bold);
     color: var(--cl-colour-text);
@@ -84,9 +102,40 @@
   }
 
   &__content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     flex: 1;
     overflow-y: auto;
     padding: var(--cl-size-space-4);
+    background-color: var(--cl-colour-background);
+    background-image: url('../../../assets/ask-ai-background.svg');
+    background-repeat: no-repeat;
+    background-position: center top;
+    background-size: cover;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    max-width: 22rem;
+    text-align: center;
+  }
+
+  &__empty-title {
+    margin: var(--cl-size-space-1) 0 0;
+    font-size: var(--cl-size-font-18);
+    font-weight: var(--cl-font-weight-bold);
+    color: var(--cl-colour-text);
+  }
+
+  &__empty-text {
+    margin: 0;
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-light);
   }
 
   &__footer {

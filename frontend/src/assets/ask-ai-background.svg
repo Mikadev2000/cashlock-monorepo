@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" width="1600" height="1200" preserveAspectRatio="xMidYMin slice">
+<defs>
+<!-- Halftone screens: a coarse grid and a finer one offset into its gaps, so overlapping bands read denser -->
+<pattern id="dotsA" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.7" fill="#fff"/></pattern>
+<pattern id="dotsB" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.1" fill="#fff"/><circle cx="8" cy="8" r="1.1" fill="#fff"/><circle cx="8" cy="0" r="1.1" fill="#fff"/><circle cx="0" cy="8" r="1.1" fill="#fff"/></pattern>
+<mask id="screenA" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="1200"><rect width="1600" height="1200" fill="url(#dotsA)"/></mask>
+<mask id="screenB" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="1200"><rect width="1600" height="1200" fill="url(#dotsB)"/></mask>
+
+<!-- Everything fades out down the page, leaving the lower half open -->
+<linearGradient id="fadeG" x1="0" y1="0" x2="0" y2="1200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset=".72" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="1200"><rect width="1600" height="1200" fill="url(#fadeG)"/></mask>
+
+<!-- Intermittent pale gaps along each band's length (band-local x) -->
+<linearGradient id="gapsAG" x1="-400" y1="0" x2="2000" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".18" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".45"/><stop offset=".42" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".68" stop-color="#fff" stop-opacity=".3"/><stop offset=".8" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+<linearGradient id="gapsBG" x1="-400" y1="0" x2="2000" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".24" stop-color="#fff" stop-opacity=".25"/><stop offset=".38" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset=".62" stop-color="#fff"/><stop offset=".76" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>
+<mask id="gapsA" maskUnits="userSpaceOnUse" x="-400" y="-400" width="2400" height="1200"><rect x="-400" y="-400" width="2400" height="1200" fill="url(#gapsAG)"/></mask>
+<mask id="gapsB" maskUnits="userSpaceOnUse" x="-400" y="-400" width="2400" height="1200"><rect x="-400" y="-400" width="2400" height="1200" fill="url(#gapsBG)"/></mask>
+
+<!-- Band fills: soft edges across the band's width -->
+<linearGradient id="pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EBA6C8" stop-opacity="0"/><stop offset=".5" stop-color="#EBA6C8"/><stop offset="1" stop-color="#EBA6C8" stop-opacity="0"/></linearGradient>
+<linearGradient id="lilac" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C7AEEA" stop-opacity="0"/><stop offset=".5" stop-color="#C7AEEA"/><stop offset="1" stop-color="#C7AEEA" stop-opacity="0"/></linearGradient>
+<linearGradient id="plum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B58AD8" stop-opacity="0"/><stop offset=".5" stop-color="#B58AD8"/><stop offset="1" stop-color="#B58AD8" stop-opacity="0"/></linearGradient>
+
+<!-- Soft blush wash behind the screen, strongest upper-left/top-centre -->
+<radialGradient id="wash" cx="640" cy="40" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F6E1EC"/><stop offset=".55" stop-color="#F8EEF2" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>
+
+<rect width="1600" height="1200" fill="#fff"/>
+<rect width="1600" height="1200" fill="url(#wash)"/>
+
+<g mask="url(#fade)">
+  <!-- Faint overall texture -->
+  <rect width="1600" height="1200" fill="#E7CFDF" opacity=".35" mask="url(#screenB)"/>
+
+  <!-- Coarse-screen bands -->
+  <g mask="url(#screenA)">
+    <g transform="rotate(16 800 0)" mask="url(#gapsA)">
+      <rect x="-400" y="-60" width="2400" height="220" fill="url(#lilac)" opacity=".85"/>
+      <rect x="-400" y="140" width="2400" height="140" fill="url(#pink)" opacity=".9"/>
+      <rect x="-400" y="250" width="2400" height="70" fill="url(#plum)" opacity=".55"/>
+      <rect x="-400" y="330" width="2400" height="110" fill="url(#lilac)" opacity=".5"/>
+    </g>
+  </g>
+
+  <!-- Fine-screen bands, offset so overlaps vary in density -->
+  <g mask="url(#screenB)">
+    <g transform="rotate(14 800 0)" mask="url(#gapsB)">
+      <rect x="-400" y="40" width="2400" height="170" fill="url(#pink)"/>
+      <rect x="-400" y="200" width="2400" height="120" fill="url(#plum)" opacity=".7"/>
+      <rect x="-400" y="390" width="2400" height="90" fill="url(#pink)" opacity=".6"/>
+    </g>
+  </g>
+</g>
+</svg>

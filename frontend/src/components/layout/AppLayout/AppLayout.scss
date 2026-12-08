@@ -1,5 +1,8 @@
 @use '@/styles/mixins' as *;
 
+// Shared by the drawer slide and the content push so their edges stay together.
+$ask-ai-push-easing: cubic-bezier(0.4, 0, 0.2, 1);
+
 .app-layout {
   display: flex;
   flex-direction: column;
@@ -39,11 +42,38 @@
     }
   }
 
+  // Reserves the Ask AI drawer's width so opening it pushes the main area aside.
+  // The width is never animated with CSS: it changes in one step so the main area
+  // (and its charts/grids) reflows once rather than on every frame. The push is
+  // animated by a View Transition instead (see `withViewTransition` in AppLayout.tsx
+  // and the `::view-transition-*` rules below). Below `sm` there isn't room to
+  // push 450px, so the slot takes no space and the drawer overlays.
+  &__drawer-slot {
+    position: relative;
+    flex-shrink: 0;
+    width: 0;
+    overflow: hidden;
+
+    &--open {
+      width: 450px;
+    }
+
+    @include breakpoint-down(sm) {
+      &,
+      &--open {
+        position: static;
+        width: 0;
+        overflow: visible;
+      }
+    }
+  }
+
   &__main {
     flex: 1;
     min-width: 0;
     overflow-y: auto;
     background-color: var(--cl-colour-background);
+    view-transition-name: app-main;
   }
 
   &__backdrop {
@@ -59,4 +89,59 @@
       outline-offset: -2px;
     }
   }
+}
+
+// --- Ask AI push (View Transition) ---
+// Only <main> and the drawer are captured; the header and sidebar aren't, so they stay
+// live underneath the transition and keep taking clicks.
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+// <main>'s box animates from its old width to its new one (the push). The drawer has
+// only a new snapshot on open and only an old one on close (see below).
+::view-transition-group(app-main),
+::view-transition-group(ask-ai-drawer) {
+  animation-duration: 450ms;
+  animation-timing-function: $ask-ai-push-easing;
+}
+
+::view-transition-old(ask-ai-drawer),
+::view-transition-new(ask-ai-drawer) {
+  animation-duration: 450ms;
+}
+
+// On open the drawer slides in from the right edge, in step with <main>'s push. On close
+// it keeps the default fade-out. `:only-child` matches the open case, when there's no
+// old snapshot.
+::view-transition-new(ask-ai-drawer):only-child {
+  animation-name: ask-ai-drawer-slide-in;
+  animation-timing-function: $ask-ai-push-easing;
+}
+
+@keyframes ask-ai-drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+::view-transition-image-pair(app-main) {
+  overflow: clip;
+}
+
+// Crop the old and new snapshots to the resizing box instead of stretching them, and
+// keep them centred in it. Pages centre a 1200px column in <main>, so the column moves
+// with the box's centre: it slides 225px left on open and back on close. Where the
+// column doesn't reflow, both snapshots match and only the slide is visible.
+::view-transition-old(app-main),
+::view-transition-new(app-main) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: center top;
+  animation-duration: 250ms;
 }
