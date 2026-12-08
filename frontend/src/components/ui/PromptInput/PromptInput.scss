@@ -5,6 +5,7 @@
   border: 1px solid var(--cl-colour-border-muted);
   border-radius: var(--cl-size-radius-3);
   background-color: var(--cl-colour-background);
+  filter: var(--cl-shadow-filter-low);
 
   &__textarea {
     width: 100%;

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { PromptInput } from '@/components/ui/PromptInput/PromptInput'
+import { SparklesIcon } from '@/components/ui/SparklesIcon/SparklesIcon'
 import './AskAiDrawer.scss'
 
 interface AskAiDrawerProps {
@@ -22,7 +23,10 @@ export function AskAiDrawer({ isOpen, onClose }: AskAiDrawerProps) {
       inert={!isOpen}
     >
       <div className="ask-ai-drawer__header">
-        <span className="ask-ai-drawer__title">Ask AI</span>
+        <span className="ask-ai-drawer__title">
+          <SparklesIcon size={18} />
+          Ask AI
+        </span>
         <div className="ask-ai-drawer__header-actions">
           <button className="ask-ai-drawer__icon-btn" aria-label="New chat">
             <Plus size={16} />
@@ -33,7 +37,15 @@ export function AskAiDrawer({ isOpen, onClose }: AskAiDrawerProps) {
         </div>
       </div>
 
-      <div className="ask-ai-drawer__content" />
+      <div className="ask-ai-drawer__content">
+        <div className="ask-ai-drawer__empty">
+          <SparklesIcon size={36} />
+          <h2 className="ask-ai-drawer__empty-title">Financial Insights</h2>
+          <p className="ask-ai-drawer__empty-text">
+            Get quick answers, uncover patterns, and better understand your account health.
+          </p>
+        </div>
+      </div>
 
       <div className="ask-ai-drawer__footer">
         <PromptInput

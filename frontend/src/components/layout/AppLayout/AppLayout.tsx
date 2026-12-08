@@ -6,9 +6,12 @@ import { AskAiDrawer } from '../AskAiDrawer/AskAiDrawer'
 import { Stack } from '../Stack/Stack'
 import { StackItem } from '../Stack/Stack.components'
 import { cn } from '@/lib/utils'
+import { withViewTransition } from '@/lib/viewTransition'
 import './AppLayout.scss'
 
 const MOBILE_MEDIA_QUERY = '(max-width: 639px)'
+// At `sm` and up the Ask AI drawer pushes the main area aside (below it, it overlays)
+const DRAWER_PUSH_MEDIA_QUERY = '(min-width: 960px)'
 
 export function AppLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
@@ -30,11 +33,19 @@ export function AppLayout() {
     }
   }
 
+  // The push is animated with a View Transition: the slot's width changes in one step
+  // (charts and grids resize once) while the browser animates snapshots of <main>.
+  const setAiDrawerOpen = (next: boolean) => {
+    withViewTransition(() => setIsAiDrawerOpen(next), {
+      when: window.matchMedia(DRAWER_PUSH_MEDIA_QUERY).matches,
+    })
+  }
+
   return (
     <div className="app-layout">
       <Header
         onSidebarToggle={handleSidebarToggle}
-        onAskAiToggle={() => setIsAiDrawerOpen((v) => !v)}
+        onAskAiToggle={() => setAiDrawerOpen(!isAiDrawerOpen)}
       />
       <Stack direction="row" gap={0} className="app-layout__body">
         {/* The slot reserves the sidebar's space in the flex row; the sidebar itself
@@ -62,7 +73,16 @@ export function AppLayout() {
         <main className="app-layout__main">
           <Outlet />
         </main>
-        <AskAiDrawer isOpen={isAiDrawerOpen} onClose={() => setIsAiDrawerOpen(false)} />
+        {/* Like the sidebar slot: reserves the drawer's width in the row so the main
+            area is pushed aside rather than overlaid (overlay below `sm`). */}
+        <StackItem
+          className={cn(
+            'app-layout__drawer-slot',
+            isAiDrawerOpen && 'app-layout__drawer-slot--open',
+          )}
+        >
+          <AskAiDrawer isOpen={isAiDrawerOpen} onClose={() => setAiDrawerOpen(false)} />
+        </StackItem>
       </Stack>
     </div>
   )
