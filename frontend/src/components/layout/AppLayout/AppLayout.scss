@@ -1,5 +1,8 @@
 @use '@/styles/mixins' as *;
 
+// Shared by the drawer slide and the content push so their edges stay together.
+$ask-ai-push-easing: cubic-bezier(0.4, 0, 0.2, 1);
+
 .app-layout {
   display: flex;
   flex-direction: column;
@@ -104,7 +107,7 @@
 ::view-transition-group(app-main),
 ::view-transition-group(ask-ai-drawer) {
   animation-duration: 450ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-timing-function: $ask-ai-push-easing;
 }
 
 ::view-transition-old(ask-ai-drawer),
@@ -117,7 +120,7 @@
 // old snapshot.
 ::view-transition-new(ask-ai-drawer):only-child {
   animation-name: ask-ai-drawer-slide-in;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-timing-function: $ask-ai-push-easing;
 }
 
 @keyframes ask-ai-drawer-slide-in {
