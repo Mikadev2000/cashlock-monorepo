@@ -33,6 +33,7 @@ import {
   type LocationDto,
 } from '@/api/reference'
 import { agTheme } from '@/lib/agTheme'
+import { Stack } from '@/components/layout/Stack/Stack'
 import './CategoriesPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -456,14 +457,14 @@ export function CategoriesPage() {
   }), [])
 
   return (
-    <div className="categories-page">
+    <Stack direction="column" gap={0} className="categories-page">
       <div className="categories-page__background" aria-hidden="true" />
 
       <Tabs defaultValue="categories">
-        <div className="categories-page__header">
-          <div className="categories-page__header-top">
+        <Stack direction="column" gap="var(--cl-size-space-6)" className="categories-page__header">
+          <Stack justifyContent="space-between" alignItems="flex-start" gap={0} className="categories-page__header-top">
             <h1 className="categories-page__title">Categories & Brands</h1>
-            <div className="categories-page__actions">
+            <Stack alignItems="center" gap="var(--cl-size-space-2)" className="categories-page__actions">
               <Button variant="outline" size="sm" onClick={() => setAddCategoryOpen(true)}>
                 <Plus size={14} />
                 Add Category
@@ -480,15 +481,15 @@ export function CategoriesPage() {
                 <Plus size={14} />
                 Add Location
               </Button>
-            </div>
-          </div>
+            </Stack>
+          </Stack>
           <TabsList variant="line">
             <TabsTrigger value="categories">Categories</TabsTrigger>
             <TabsTrigger value="subcategories">Subcategories</TabsTrigger>
             <TabsTrigger value="brands">Brands</TabsTrigger>
             <TabsTrigger value="locations">Locations</TabsTrigger>
           </TabsList>
-        </div>
+        </Stack>
 
         <TabsPanel value="categories">
           <Card className="categories-page__grid">
@@ -626,6 +627,6 @@ export function CategoriesPage() {
           setDeleteTarget(null)
         }}
       />
-    </div>
+    </Stack>
   )
 }

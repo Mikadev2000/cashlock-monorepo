@@ -16,6 +16,8 @@ import {
 import { Input } from '@/components/ui/Input/Input'
 import { Button } from '@/components/ui/Button/Button'
 import { computeForecast, parseAmount } from './forecastMath'
+import { Stack } from '@/components/layout/Stack/Stack'
+import { StackItem } from '@/components/layout/Stack/Stack.components'
 import './ForecastPage.scss'
 
 const LEGACY_STORAGE_KEY = 'cashlock_forecast'
@@ -41,11 +43,11 @@ export function ForecastPage() {
 
   if (isLoading || !serverData) {
     return (
-      <div className="forecast-page">
-        <div className="forecast-page__content">
+      <Stack direction="column" gap={0} className="forecast-page">
+        <StackItem className="forecast-page__content">
           <div className="forecast-page__skeleton" />
-        </div>
-      </div>
+        </StackItem>
+      </Stack>
     )
   }
 
@@ -111,10 +113,10 @@ function ForecastEditor({ initial, migrated }: { initial: ForecastData; migrated
   else if (saving || dirty) saveStatus = 'Saving…'
 
   return (
-    <div className="forecast-page">
+    <Stack direction="column" gap={0} className="forecast-page">
       <div className="forecast-page__background" aria-hidden="true" />
 
-      <div className="forecast-page__header">
+      <Stack direction="column" gap="var(--cl-size-space-1)" className="forecast-page__header">
         <h1 className="forecast-page__title">Forecast</h1>
         <p className="forecast-page__subtitle">
           Plan your monthly cash flow and compare it to your actual spending.
@@ -128,9 +130,9 @@ function ForecastEditor({ initial, migrated }: { initial: ForecastData; migrated
         >
           {saveStatus}
         </span>
-      </div>
+      </Stack>
 
-      <div className="forecast-page__content">
+      <StackItem className="forecast-page__content">
         <div className="forecast-page__grid">
           <IncomeCard data={data} update={update} totalIncome={totals.totalIncome} fmt={fmt} />
           <BillsCard data={data} update={update} totalBills={totals.totalBills} fmt={fmt} />
@@ -141,8 +143,8 @@ function ForecastEditor({ initial, migrated }: { initial: ForecastData; migrated
             <RealityCheckCard freeMoney={totals.freeMoney} isNegative={totals.isNegative} fmt={fmt} />
           </div>
         </div>
-      </div>
-    </div>
+      </StackItem>
+    </Stack>
   )
 }
 

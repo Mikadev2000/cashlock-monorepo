@@ -1,0 +1,30 @@
+.stack {
+  display: flex;
+  gap: var(--cl-size-space-4);
+
+  &__divider {
+    align-self: stretch;
+    background-color: var(--cl-colour-border);
+    width: 1px;
+  }
+
+  &--row-reverse {
+    flex-direction: row-reverse;
+  }
+
+  &--column {
+    flex-direction: column;
+  }
+
+  &--column-reverse {
+    flex-direction: column-reverse;
+  }
+
+  &--column,
+  &--column-reverse {
+    > .stack__divider {
+      height: 1px;
+      width: auto;
+    }
+  }
+}

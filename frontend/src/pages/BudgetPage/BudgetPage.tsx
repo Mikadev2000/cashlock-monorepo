@@ -13,6 +13,7 @@ import { useAccountBudgets } from '@/api/accounts'
 import { useAccounts } from '@/api/reference'
 import type { BudgetDto } from '@/api/budgets'
 import type { AccountDto } from '@/api/reference'
+import { Stack } from '@/components/layout/Stack/Stack'
 import './BudgetPage.scss'
 
 export function BudgetPage() {
@@ -66,14 +67,14 @@ export function BudgetPage() {
   }
 
   return (
-    <div className="budget-page">
+    <Stack direction="column" gap={0} className="budget-page">
       <div className="budget-page__background" aria-hidden="true" />
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'categories' | 'accounts')}>
-        <div className="budget-page__header">
-          <div className="budget-page__header-top">
+        <Stack direction="column" gap="var(--cl-size-space-6)" className="budget-page__header">
+          <Stack justifyContent="space-between" alignItems="flex-start" gap="var(--cl-size-space-3)" className="budget-page__header-top">
             <h1 className="budget-page__title">Budgets</h1>
-            <div className="budget-page__actions">
+            <Stack alignItems="center" gap="var(--cl-size-space-2)" className="budget-page__actions">
               <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
               {activeTab === 'categories' ? (
                 <Button size="sm" onClick={() => setAddOpen(true)}>
@@ -89,13 +90,13 @@ export function BudgetPage() {
                   Add Account Budget
                 </Button>
               )}
-            </div>
-          </div>
+            </Stack>
+          </Stack>
           <TabsList variant="line">
             <TabsTrigger value="categories">Category Budgets</TabsTrigger>
             <TabsTrigger value="accounts">Account Budgets</TabsTrigger>
           </TabsList>
-        </div>
+        </Stack>
 
         <TabsPanel value="categories">
           <div className="budget-page__content">
@@ -223,6 +224,6 @@ export function BudgetPage() {
           existingBudget={accountBudgetMap.get(budgetAccount.id)}
         />
       )}
-    </div>
+    </Stack>
   )
 }

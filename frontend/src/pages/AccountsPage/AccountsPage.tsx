@@ -16,6 +16,8 @@ import { useAccountBudgets } from '@/api/accounts'
 import { useCurrency } from '@/context/CurrencyContext'
 import { getYear, getMonth } from 'date-fns'
 import { agTheme } from '@/lib/agTheme'
+import { Stack } from '@/components/layout/Stack/Stack'
+import { StackItem } from '@/components/layout/Stack/Stack.components'
 import './AccountsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -166,22 +168,22 @@ export function AccountsPage() {
   }), [])
 
   return (
-    <div className="accounts-page">
+    <Stack direction="column" gap={0} className="accounts-page">
       <div className="accounts-page__background" aria-hidden="true" />
 
-      <div className="accounts-page__header">
-        <div className="accounts-page__header-top">
+      <Stack direction="column" gap="var(--cl-size-space-3)" className="accounts-page__header">
+        <Stack justifyContent="space-between" alignItems="flex-start" gap={0} className="accounts-page__header-top">
           <h1 className="accounts-page__title">Accounts</h1>
-          <div className="accounts-page__actions">
+          <Stack alignItems="center" gap="var(--cl-size-space-2)" className="accounts-page__actions">
             <Button size="sm" onClick={() => setAddOpen(true)}>
               <Plus size={14} />
               Add Account
             </Button>
-          </div>
-        </div>
-      </div>
+          </Stack>
+        </Stack>
+      </Stack>
 
-      <div className="accounts-page__content">
+      <StackItem className="accounts-page__content">
         <Card className="accounts-page__grid">
           <CardHeader>
             <CardTitle>Accounts</CardTitle>
@@ -209,7 +211,7 @@ export function AccountsPage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </StackItem>
 
       <AccountModal open={addOpen} onOpenChange={setAddOpen} />
 
@@ -229,6 +231,6 @@ export function AccountsPage() {
           existingBudget={budgets.find(b => b.accountId === budgetAccount.id)}
         />
       )}
-    </div>
+    </Stack>
   )
 }

@@ -6,9 +6,8 @@
   background-color: var(--cl-sidebar-bg);
   border-right: 1px solid var(--cl-sidebar-border);
   width: 3.5rem;
-  // Always out of flow: the width animation only re-lays-out the sidebar itself.
-  // When locked, `.app-layout__main` reserves the space with a single margin step
-  // (see AppLayout.scss) instead of reflowing the page on every frame.
+  // Always out of flow inside `.app-layout__sidebar-slot`, so hover-expand overlays
+  // the content. When locked, the slot's width (see AppLayout.scss) reserves the space.
   position: absolute;
   left: 0;
   top: 0;

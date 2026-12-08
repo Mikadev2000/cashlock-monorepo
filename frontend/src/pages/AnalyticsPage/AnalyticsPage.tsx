@@ -8,6 +8,7 @@ import { InsightsPanel } from '@/components/charts/InsightsPanel/InsightsPanel'
 import { BudgetAnalyticsPanel } from '@/components/budgets/BudgetAnalyticsPanel/BudgetAnalyticsPanel'
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useAccounts } from '@/api/reference'
+import { Stack } from '@/components/layout/Stack/Stack'
 import './AnalyticsPage.scss'
 
 export function AnalyticsPage() {
@@ -25,27 +26,27 @@ export function AnalyticsPage() {
   )
 
   return (
-    <div className="analytics-page">
+    <Stack direction="column" gap={0} className="analytics-page">
       <div className="analytics-page__background" aria-hidden="true" />
 
       <Tabs defaultValue="overview">
-        <div className="analytics-page__header">
-          <div className="analytics-page__header-top">
+        <Stack direction="column" gap="var(--cl-size-space-6)" className="analytics-page__header">
+          <Stack justifyContent="space-between" alignItems="flex-start" gap={0} className="analytics-page__header-top">
             <h1 className="analytics-page__title">Analytics</h1>
-            <div className="analytics-page__controls">
+            <Stack alignItems="center" gap="var(--cl-size-space-3)" className="analytics-page__controls">
               <AccountDropdown
                 accounts={accountOptions}
                 selectedId={selectedAccountId}
                 onSelect={setSelectedAccountId}
               />
-            </div>
-          </div>
+            </Stack>
+          </Stack>
           <TabsList variant="line">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="insights">Insights</TabsTrigger>
             <TabsTrigger value="budgets">Budgets</TabsTrigger>
           </TabsList>
-        </div>
+        </Stack>
 
         <TabsPanel value="overview">
           <div className="analytics-page__grid">
@@ -108,6 +109,6 @@ export function AnalyticsPage() {
           </div>
         </TabsPanel>
       </Tabs>
-    </div>
+    </Stack>
   )
 }
