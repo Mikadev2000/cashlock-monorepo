@@ -25,6 +25,7 @@ import { useCategories, useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
 import { agTheme } from '@/lib/agTheme'
+import { Stack } from '@/components/layout/Stack/Stack'
 import './TransactionsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -366,27 +367,27 @@ export function TransactionsPage() {
   )
 
   return (
-    <div className="transactions-page">
+    <Stack direction="column" gap={0} className="transactions-page">
       <div className="transactions-page__background" aria-hidden="true" />
 
       <Tabs defaultValue="overview">
-        <div className="transactions-page__header">
-          <div className="transactions-page__header-top">
+        <Stack direction="column" gap="var(--cl-size-space-6)" className="transactions-page__header">
+          <Stack justifyContent="space-between" alignItems="flex-start" gap={0} className="transactions-page__header-top">
             <h1 className="transactions-page__title">Transactions</h1>
-            <div className="transactions-page__actions">
+            <Stack alignItems="center" gap="var(--cl-size-space-2)" className="transactions-page__actions">
               <Button size="sm" onClick={() => setModalOpen(true)} className="transactions-page__add-btn">
                 <Plus size={14} />
                 Add Transaction
               </Button>
-            </div>
-          </div>
+            </Stack>
+          </Stack>
           <TabsList variant="line">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
             <TabsTrigger value="recurring">Recurring</TabsTrigger>
           </TabsList>
-        </div>
+        </Stack>
 
         <TabsPanel value="overview">
           <Card className="transactions-page__grid">
@@ -552,6 +553,6 @@ export function TransactionsPage() {
           }
         }}
       />
-    </div>
+    </Stack>
   )
 }

@@ -18,6 +18,8 @@ import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
 import { agTheme } from '@/lib/agTheme'
+import { Stack } from '@/components/layout/Stack/Stack'
+import { StackItem } from '@/components/layout/Stack/Stack.components'
 import './CategoryDetailPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -122,9 +124,9 @@ export function CategoryDetailPage() {
 
   if (!isLoading && !category) {
     return (
-      <div className="category-detail-page">
+      <Stack direction="column" gap={0} className="category-detail-page">
         <div className="category-detail-page__background" />
-        <div className="category-detail-page__content">
+        <StackItem className="category-detail-page__content">
           <div className="category-detail-page__empty">
             <Tag size={40} className="category-detail-page__empty-icon" />
             <h3 className="category-detail-page__empty-title">Category not found</h3>
@@ -136,16 +138,16 @@ export function CategoryDetailPage() {
               Back to Categories
             </Button>
           </div>
-        </div>
-      </div>
+        </StackItem>
+      </Stack>
     )
   }
 
   return (
-    <div className="category-detail-page">
+    <Stack direction="column" gap={0} className="category-detail-page">
       <div className="category-detail-page__background" />
 
-      <div className="category-detail-page__header">
+      <Stack direction="column" gap="var(--cl-size-space-3)" className="category-detail-page__header">
         <Button
           variant="ghost"
           size="sm"
@@ -157,7 +159,7 @@ export function CategoryDetailPage() {
         </Button>
 
         {category && (
-          <div className="category-detail-page__header-row">
+          <Stack justifyContent="space-between" alignItems="flex-start" gap="var(--cl-size-space-4)" className="category-detail-page__header-row">
             <div className="category-detail-page__title-group">
               <h1 className="category-detail-page__title">{withIcon(category.icon, category.name)}</h1>
               {category.subcategories.length > 0 && (
@@ -168,11 +170,11 @@ export function CategoryDetailPage() {
                 </div>
               )}
             </div>
-          </div>
+          </Stack>
         )}
-      </div>
+      </Stack>
 
-      <div className="category-detail-page__content">
+      <StackItem className="category-detail-page__content">
         {category && (
           <div className="category-detail-page__grid">
             <CategoryTrendChart categoryName={category.name} />
@@ -195,7 +197,7 @@ export function CategoryDetailPage() {
             </Card>
           </div>
         )}
-      </div>
-    </div>
+      </StackItem>
+    </Stack>
   )
 }

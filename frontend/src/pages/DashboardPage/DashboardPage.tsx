@@ -7,6 +7,8 @@ import { BudgetOverviewWidget } from '@/components/budgets/BudgetOverviewWidget/
 import { TransactionModal } from '@/components/transactions/TransactionModal/TransactionModal'
 import { useTransactions } from '@/api/transactions'
 import { usePrefetchAppData } from '@/api/prefetch'
+import { Stack } from '@/components/layout/Stack/Stack'
+import { StackItem } from '@/components/layout/Stack/Stack.components'
 import './DashboardPage.scss'
 
 export function DashboardPage() {
@@ -22,25 +24,25 @@ export function DashboardPage() {
   const filteredRecent = recentTransactions ?? []
 
   return (
-    <div className="dashboard-page">
+    <Stack direction="column" gap={0} className="dashboard-page">
       <div className="dashboard-page__background" aria-hidden="true" />
 
-      <div className="dashboard-page__header">
-        <div className="dashboard-page__header-top">
+      <Stack direction="column" gap="var(--cl-size-space-3)" className="dashboard-page__header">
+        <Stack justifyContent="space-between" alignItems="flex-start" gap={0} className="dashboard-page__header-top">
           <h1 className="dashboard-page__title">Dashboard</h1>
-        </div>
-      </div>
+        </Stack>
+      </Stack>
 
-      <div className="dashboard-page__content">
+      <StackItem className="dashboard-page__content">
         <div className="dashboard-page__grid">
           <WeeklySpendingChart />
           <SpendingByCategoryChart />
           <BudgetOverviewWidget />
           <RecentTransactions transactions={filteredRecent} onAddTransaction={() => setAddModalOpen(true)} />
         </div>
-      </div>
+      </StackItem>
 
       <TransactionModal open={addModalOpen} onOpenChange={setAddModalOpen} />
-    </div>
+    </Stack>
   )
 }

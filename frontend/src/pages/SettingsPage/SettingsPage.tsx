@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button/Button'
 import { Input } from '@/components/ui/Input/Input'
 import { supabase } from '@/lib/supabase'
 import { useCurrency, SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/context/CurrencyContext'
+import { Stack } from '@/components/layout/Stack/Stack'
+import { StackItem } from '@/components/layout/Stack/Stack.components'
 import './SettingsPage.scss'
 
 export function SettingsPage() {
@@ -38,14 +40,14 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="settings-page">
+    <Stack direction="column" gap={0} className="settings-page">
       <div className="settings-page__background" aria-hidden="true" />
 
-      <div className="settings-page__header">
+      <Stack direction="column" gap="var(--cl-size-space-3)" className="settings-page__header">
         <h1 className="settings-page__title">User Settings</h1>
-      </div>
+      </Stack>
 
-      <div className="settings-page__content">
+      <StackItem className="settings-page__content">
         <div className="settings-page__grid">
           <Card>
             <CardHeader>
@@ -132,7 +134,7 @@ export function SettingsPage() {
             </CardFooter>
           </Card>
         </div>
-      </div>
-    </div>
+      </StackItem>
+    </Stack>
   )
 }

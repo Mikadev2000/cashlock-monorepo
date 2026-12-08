@@ -6,6 +6,8 @@ import { AccountBalanceChart } from '@/components/charts/AccountBalanceChart/Acc
 import { CardBreakdownChart } from '@/components/charts/CardBreakdownChart/CardBreakdownChart'
 import { useAccounts, ACCOUNT_TYPE_LABELS } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
+import { Stack } from '@/components/layout/Stack/Stack'
+import { StackItem } from '@/components/layout/Stack/Stack.components'
 import './AccountDetailPage.scss'
 
 export function AccountDetailPage() {
@@ -26,9 +28,9 @@ export function AccountDetailPage() {
 
   if (!isLoading && !account) {
     return (
-      <div className="account-detail-page">
+      <Stack direction="column" gap={0} className="account-detail-page">
         <div className="account-detail-page__background" />
-        <div className="account-detail-page__content">
+        <StackItem className="account-detail-page__content">
           <div className="account-detail-page__empty">
             <Wallet size={40} className="account-detail-page__empty-icon" />
             <h3 className="account-detail-page__empty-title">Account not found</h3>
@@ -40,16 +42,16 @@ export function AccountDetailPage() {
               Back to Accounts
             </Button>
           </div>
-        </div>
-      </div>
+        </StackItem>
+      </Stack>
     )
   }
 
   return (
-    <div className="account-detail-page">
+    <Stack direction="column" gap={0} className="account-detail-page">
       <div className="account-detail-page__background" />
 
-      <div className="account-detail-page__header">
+      <Stack direction="column" gap="var(--cl-size-space-3)" className="account-detail-page__header">
         <Button
           variant="ghost"
           size="sm"
@@ -61,7 +63,7 @@ export function AccountDetailPage() {
         </Button>
 
         {account && (
-          <div className="account-detail-page__header-row">
+          <Stack justifyContent="space-between" alignItems="flex-start" gap="var(--cl-size-space-4)" className="account-detail-page__header-row">
             <div className="account-detail-page__title-group">
               <h1 className="account-detail-page__title">{account.name}</h1>
               <div className="account-detail-page__meta">
@@ -85,18 +87,18 @@ export function AccountDetailPage() {
                 {fmt(account.currentBalance)}
               </span>
             </div>
-          </div>
+          </Stack>
         )}
-      </div>
+      </Stack>
 
-      <div className="account-detail-page__content">
+      <StackItem className="account-detail-page__content">
         {account && (
           <div className="account-detail-page__grid">
             <AccountBalanceChart accountId={account.id} />
             <CardBreakdownChart accountId={account.id} />
           </div>
         )}
-      </div>
-    </div>
+      </StackItem>
+    </Stack>
   )
 }
