@@ -4,7 +4,7 @@ interface SparklesIconProps {
   size?: number
 }
 
-export function SparklesIcon({ size = 16 }: SparklesIconProps) {
+export function SparklesIcon({ size = 16 }: Readonly<SparklesIconProps>) {
   // Unique per instance so several icons on one page don't share a gradient id.
   // useId() can contain characters like ":" or "«»" that break url(#…), so strip them.
   const gradientId = `sparkle-grad-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
