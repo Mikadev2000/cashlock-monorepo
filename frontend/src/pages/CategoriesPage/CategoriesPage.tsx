@@ -5,7 +5,6 @@ import type { CustomCellRendererProps } from 'ag-grid-react'
 import {
   AllCommunityModule,
   ModuleRegistry,
-  themeQuartz,
   type ColDef,
   type GetRowIdParams,
   type IsFullWidthRowParams,
@@ -33,24 +32,10 @@ import {
   type BrandDto,
   type LocationDto,
 } from '@/api/reference'
+import { agTheme } from '@/lib/agTheme'
 import './CategoriesPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
-
-const agTheme = themeQuartz.withParams({
-  backgroundColor: 'oklch(1 0 0)',
-  foregroundColor: '#1c1c1c',
-  headerTextColor: '#4e4e4e',
-  borderColor: 'rgba(0, 0, 0, 0.3)',
-  headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.97 0 0)',
-  accentColor: 'oklch(0.43 0.12 142)',
-  chromeBackgroundColor: 'oklch(1 0 0)',
-  fontFamily: 'Inter Variable, Inter, sans-serif',
-  fontSize: 12,
-  rowHeight: 34,
-  headerHeight: 42,
-})
 
 // Inner grid row/header height (slightly compact)
 const DETAIL_ROW_HEIGHT = 40

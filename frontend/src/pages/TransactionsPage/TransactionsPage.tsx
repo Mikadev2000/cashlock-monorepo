@@ -5,7 +5,6 @@ import { AgGridReact } from 'ag-grid-react'
 import {
   AllCommunityModule,
   ModuleRegistry,
-  themeQuartz,
   type ColDef,
   type GridApi,
 } from 'ag-grid-community'
@@ -25,6 +24,7 @@ import { useDeleteTransaction, useInfiniteTransactions } from '@/api/transaction
 import { useCategories, useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
+import { agTheme } from '@/lib/agTheme'
 import './TransactionsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -88,21 +88,6 @@ function TransactionTableSkeleton() {
     </div>
   )
 }
-
-const agTheme = themeQuartz.withParams({
-  backgroundColor: 'oklch(1 0 0)',
-  foregroundColor: '#1c1c1c',
-  headerTextColor: '#4e4e4e',
-  borderColor: 'rgba(0, 0, 0, 0.3)',
-  headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.97 0 0)',
-  accentColor: 'oklch(0.43 0.12 142)',
-  chromeBackgroundColor: 'oklch(1 0 0)',
-  fontFamily: 'Inter Variable, Inter, sans-serif',
-  fontSize: 12,
-  rowHeight: 34,
-  headerHeight: 42,
-})
 
 export function TransactionsPage() {
   const { currency } = useCurrency()

@@ -5,7 +5,6 @@ import { AgGridReact } from 'ag-grid-react'
 import {
   AllCommunityModule,
   ModuleRegistry,
-  themeQuartz,
   type ColDef,
 } from 'ag-grid-community'
 import { addDays, format, parseISO, subDays } from 'date-fns'
@@ -18,26 +17,12 @@ import { useCategories, withIcon } from '@/api/reference'
 import { useTransactions } from '@/api/transactions'
 import { useCurrency } from '@/context/CurrencyContext'
 import type { Transaction } from '@/types/transaction'
+import { agTheme } from '@/lib/agTheme'
 import './CategoryDetailPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
 const WINDOW_DAYS = 90
-
-const agTheme = themeQuartz.withParams({
-  backgroundColor: 'oklch(1 0 0)',
-  foregroundColor: '#1c1c1c',
-  headerTextColor: '#4e4e4e',
-  borderColor: 'rgba(0, 0, 0, 0.3)',
-  headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.97 0 0)',
-  accentColor: 'oklch(0.43 0.12 142)',
-  chromeBackgroundColor: 'oklch(1 0 0)',
-  fontFamily: 'Inter Variable, Inter, sans-serif',
-  fontSize: 12,
-  rowHeight: 34,
-  headerHeight: 42,
-})
 
 export function CategoryDetailPage() {
   const { id } = useParams<{ id: string }>()

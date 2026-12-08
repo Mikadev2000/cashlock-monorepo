@@ -1,4 +1,4 @@
-[data-mode="dark"] {
+:root[data-mode="dark"] {
   color-scheme: dark;
 
   /* Base White & Black */
@@ -422,6 +422,7 @@
 }
 
 /* Dark Accent Tokens */
+:root[data-mode="dark"],
 [data-mode="dark"][data-theme="default"],
 [data-mode="dark"][data-theme="black"] {
   /* Solid Accents */

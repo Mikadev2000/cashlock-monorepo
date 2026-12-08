@@ -4,7 +4,6 @@ import { AgGridReact } from 'ag-grid-react'
 import {
   AllCommunityModule,
   ModuleRegistry,
-  themeQuartz,
   type ColDef,
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
@@ -12,24 +11,10 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/C
 import { CardModal } from '@/components/cards/CardModal/CardModal'
 import { useCards, useArchiveCard, type CardDto } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
+import { agTheme } from '@/lib/agTheme'
 import './CardsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
-
-const agTheme = themeQuartz.withParams({
-  backgroundColor: 'oklch(1 0 0)',
-  foregroundColor: '#1c1c1c',
-  headerTextColor: '#4e4e4e',
-  borderColor: 'rgba(0, 0, 0, 0.3)',
-  headerBackgroundColor: 'oklch(1 0 0)',
-  rowHoverColor: 'oklch(0.97 0 0)',
-  accentColor: 'oklch(0.43 0.12 142)',
-  chromeBackgroundColor: 'oklch(1 0 0)',
-  fontFamily: 'Inter Variable, Inter, sans-serif',
-  fontSize: 12,
-  rowHeight: 34,
-  headerHeight: 42,
-})
 
 export function CardsPage() {
   const { data: cards = [], isLoading } = useCards()
