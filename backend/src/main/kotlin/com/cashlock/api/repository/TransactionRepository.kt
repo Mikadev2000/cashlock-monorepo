@@ -4,6 +4,7 @@ import com.cashlock.api.model.Transaction
 import com.cashlock.api.model.TransactionType
 import com.cashlock.api.model.analytics.DaySumProjection
 import com.cashlock.api.model.analytics.GroupSumProjection
+import com.cashlock.api.model.analytics.LastDateProjection
 import com.cashlock.api.model.analytics.MonthlySpendProjection
 import com.cashlock.api.model.analytics.YearSumProjection
 import org.springframework.data.domain.Page
@@ -312,4 +313,49 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         pageable: Pageable,
         @Param("accountId") accountId: UUID? = null,
     ): List<Transaction>
+
+    @Query("""
+        SELECT t.categoryId as id, MAX(t.date) as lastDate
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.categoryId IN :ids
+          AND t.type = 'EXPENSE'
+          AND t.date <= :today
+        GROUP BY t.categoryId
+    """)
+    fun lastExpenseDateByCategory(
+        @Param("userId") userId: UUID,
+        @Param("ids") ids: Collection<UUID>,
+        @Param("today") today: LocalDate,
+    ): List<LastDateProjection>
+
+    @Query("""
+        SELECT t.subcategoryId as id, MAX(t.date) as lastDate
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.subcategoryId IN :ids
+          AND t.type = 'EXPENSE'
+          AND t.date <= :today
+        GROUP BY t.subcategoryId
+    """)
+    fun lastExpenseDateBySubcategory(
+        @Param("userId") userId: UUID,
+        @Param("ids") ids: Collection<UUID>,
+        @Param("today") today: LocalDate,
+    ): List<LastDateProjection>
+
+    @Query("""
+        SELECT t.brandId as id, MAX(t.date) as lastDate
+        FROM Transaction t
+        WHERE t.userId = :userId
+          AND t.brandId IN :ids
+          AND t.type = 'EXPENSE'
+          AND t.date <= :today
+        GROUP BY t.brandId
+    """)
+    fun lastExpenseDateByBrand(
+        @Param("userId") userId: UUID,
+        @Param("ids") ids: Collection<UUID>,
+        @Param("today") today: LocalDate,
+    ): List<LastDateProjection>
 }

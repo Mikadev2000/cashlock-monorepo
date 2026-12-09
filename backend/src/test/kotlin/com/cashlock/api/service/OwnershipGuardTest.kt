@@ -32,7 +32,8 @@ class OwnershipGuardTest {
     private val accountRepo = mockk<AccountRepository>()
     private val categoryRepo = mockk<CategoryRepository>()
     private val subcategoryRepo = mockk<SubcategoryRepository>()
-    private val guard = OwnershipGuard(accountRepo, categoryRepo, subcategoryRepo)
+    private val brandRepo = mockk<BrandRepository>()
+    private val guard = OwnershipGuard(accountRepo, categoryRepo, subcategoryRepo, brandRepo)
 
     private val bobsAccount = Account(userId = bob, name = "Bob's savings", type = AccountType.SAVINGS, institution = null)
 

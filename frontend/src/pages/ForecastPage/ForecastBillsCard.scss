@@ -1,0 +1,117 @@
+@use '@/styles/mixins' as *;
+
+.forecast-bills {
+  &__empty {
+    padding: var(--cl-size-space-5) var(--cl-size-space-4);
+    text-align: center;
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--cl-size-space-2) var(--cl-size-space-3);
+    padding: var(--cl-size-space-3) 0;
+    border-bottom: 1px solid var(--cl-colour-border-muted);
+
+    &:first-child { padding-top: 0; }
+
+    @include breakpoint-up(xs) {
+      grid-template-columns: minmax(0, 1fr) 150px auto;
+    }
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cl-size-space-1);
+    min-width: 0;
+    grid-column: 1 / -1;
+
+    @include breakpoint-up(xs) {
+      grid-column: auto;
+    }
+  }
+
+  &__activity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    padding-left: var(--cl-size-space-1);
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__status {
+    padding: 1px var(--cl-size-space-2);
+    border-radius: 99px;
+    font-weight: var(--cl-font-weight-semi);
+
+    &--added {
+      background-color: var(--cl-colour-success-background);
+      color: var(--cl-colour-success-text);
+    }
+
+    &--pending {
+      background-color: var(--cl-colour-warning-background);
+      color: var(--cl-colour-warning-text);
+    }
+  }
+
+  &__amount {
+    display: flex;
+    align-items: stretch;
+
+    .input {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  }
+
+  &__prefix {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--cl-size-space-2);
+    border: 1px solid var(--cl-colour-border);
+    border-right: 0;
+    border-radius: var(--cl-size-radius-4) 0 0 var(--cl-size-radius-4);
+    background-color: var(--cl-colour-surface-secondary);
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+  }
+
+  // Button's own colour rules are class-level too, so match its specificity with the button class.
+  .forecast-bills__delete {
+    color: var(--cl-colour-text-muted);
+
+    &:hover {
+      background-color: var(--cl-colour-error-background);
+      color: var(--cl-colour-error-text);
+    }
+  }
+
+  &__total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: var(--cl-size-space-3);
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+  }
+
+  &__total-value {
+    font-weight: var(--cl-font-weight-bold);
+    color: var(--cl-colour-text);
+  }
+}

@@ -1,0 +1,38 @@
+.bill-picker {
+  position: relative;
+  min-width: 0;
+
+  &__adornment {
+    position: absolute;
+    top: 50%;
+    left: var(--cl-size-space-2);
+    z-index: 1;
+    transform: translateY(-50%);
+    display: flex;
+    pointer-events: none;
+  }
+}
+
+.bill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: var(--cl-size-font-16);
+  line-height: 1;
+
+  &--custom {
+    color: var(--cl-colour-text-muted);
+  }
+
+  // Brands have no emoji: a coloured initial stands in.
+  &--initial {
+    border-radius: var(--cl-size-radius-3);
+    background-color: var(--cl-colour-chart-categorical-default-01);
+    color: var(--cl-colour-text-white);
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-bold);
+  }
+}

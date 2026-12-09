@@ -10,6 +10,9 @@ data class ForecastBillDto(
     val id: UUID,
     val name: String,
     val amount: BigDecimal,
+    val categoryId: UUID? = null,
+    val subcategoryId: UUID? = null,
+    val brandId: UUID? = null,
 )
 
 data class ForecastDto(
@@ -22,6 +25,15 @@ data class UpdateForecastBillDto(
     val id: UUID,
     @field:Size(max = 100) val name: String = "",
     @field:PositiveOrZero val amount: BigDecimal = BigDecimal.ZERO,
+    val categoryId: UUID? = null,
+    val subcategoryId: UUID? = null,
+    val brandId: UUID? = null,
+)
+
+/** Most recent matching expense for a linked bill; [lastDate] is null when none exists yet. */
+data class BillActivityDto(
+    val billId: UUID,
+    val lastDate: java.time.LocalDate?,
 )
 
 data class UpdateForecastDto(
@@ -30,7 +42,10 @@ data class UpdateForecastDto(
     @field:Valid @field:Size(max = 100) val bills: List<UpdateForecastBillDto> = emptyList(),
 )
 
-fun ForecastBill.toDto() = ForecastBillDto(id = id, name = name, amount = amount)
+fun ForecastBill.toDto() = ForecastBillDto(
+    id = id, name = name, amount = amount,
+    categoryId = categoryId, subcategoryId = subcategoryId, brandId = brandId,
+)
 
 fun Forecast.toDto(bills: List<ForecastBill>) = ForecastDto(
     baseIncome = baseIncome,
