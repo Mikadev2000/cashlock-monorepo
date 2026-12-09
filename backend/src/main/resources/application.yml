@@ -58,10 +58,31 @@ cashlock:
     keyset: ${CASHLOCK_ENCRYPTION_KEYSET:}
     # Encrypt legacy plaintext values on startup (idempotent).
     backfill: ${CASHLOCK_ENCRYPTION_BACKFILL:true}
+  # Ask AI (Z.AI GLM). Without ZAI_API_KEY the /api/v1/ai endpoints answer 503.
+  ai:
+    api-key: ${ZAI_API_KEY:}
+    base-url: ${ZAI_BASE_URL:https://api.z.ai/api/paas/v4}
+    model: ${ZAI_MODEL:glm-5.3}
+    # low | high | max. Higher = better reasoning but a longer wait before the answer starts.
+    reasoning-effort: ${ZAI_REASONING_EFFORT:high}
+    max-tokens: 2048
+    stream-timeout: 3m
+    requests-per-minute: 10
+    requests-per-day: 100
+    # Z.AI calls across all users, per UTC day: caps the bill however many accounts sign up.
+    # A request counts once, plus once for each call after a search.
+    global-requests-per-day: ${ZAI_GLOBAL_REQUESTS_PER_DAY:500}
+    max-concurrent-streams: 8
+    max-streams-per-user: 1
 
 supabase:
   url: ${SUPABASE_URL:}
   anon-key: ${SUPABASE_ANON_KEY:}
+
+logging:
+  level:
+    # Ask AI client. DEBUG adds model, effort and message count per request (never content).
+    com.cashlock.api.ai: ${ZAI_LOG_LEVEL:INFO}
 
 management:
   endpoints:

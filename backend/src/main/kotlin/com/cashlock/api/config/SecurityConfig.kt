@@ -1,5 +1,6 @@
 package com.cashlock.api.config
 
+import jakarta.servlet.DispatcherType
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -26,6 +27,10 @@ class SecurityConfig(
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
+                // Streamed responses (Ask AI) finish with an ASYNC re-dispatch. The JWT filter
+                // doesn't run on it, so it carries no authentication; the original REQUEST
+                // dispatch was already authenticated, so let the re-dispatch through.
+                auth.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 auth.requestMatchers("/actuator/health").permitAll()
                 auth.anyRequest().authenticated()
             }

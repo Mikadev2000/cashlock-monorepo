@@ -18,7 +18,7 @@ export function AppLayout() {
   const [isLocked, setIsLocked] = useState(
     () => localStorage.getItem('sidebar-locked') === 'true',
   )
-  const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false)
+  const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(true)
 
   useEffect(() => {
     localStorage.setItem('sidebar-locked', String(isLocked))
