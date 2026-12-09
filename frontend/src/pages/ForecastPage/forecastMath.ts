@@ -7,11 +7,14 @@ export function parseAmount(value: string): number {
 }
 
 export function computeForecast(data: ForecastData) {
-  const totalIncome = data.baseIncome + data.additionalIncome
+  const extraIncome = data.incomes.reduce((sum, i) => sum + (i.amount || 0), 0)
+  const totalIncome = data.baseIncome + data.additionalIncome + extraIncome
   const totalBills = data.bills.reduce((sum, b) => sum + (b.amount || 0), 0)
   const freeMoney = totalIncome - totalBills
   return {
     totalIncome,
+    /** Everything above base income: the additional figure plus extra streams. */
+    additionalTotal: data.additionalIncome + extraIncome,
     totalBills,
     freeMoney,
     isNegative: freeMoney < 0,

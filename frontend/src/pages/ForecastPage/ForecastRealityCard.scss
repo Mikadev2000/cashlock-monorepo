@@ -35,7 +35,9 @@
     padding: var(--cl-size-space-4);
     border-radius: var(--cl-size-radius-4);
     border: 1px solid var(--cl-colour-border-light);
-    background-color: var(--cl-colour-surface-secondary);
+    // A step lighter than the secondary surface, lifted with a very soft shadow.
+    background-color: var(--cl-colour-base-gray-a2);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   }
 
   &__tile-label {

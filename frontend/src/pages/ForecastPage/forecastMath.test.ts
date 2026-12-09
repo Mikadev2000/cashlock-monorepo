@@ -23,6 +23,7 @@ describe('computeForecast', () => {
     const result = computeForecast({
       baseIncome: 2000,
       additionalIncome: 500,
+      incomes: [],
       bills: [
         { id: '1', name: 'Rent', amount: 1200 },
         { id: '2', name: 'Phone', amount: 0 },
@@ -34,10 +35,25 @@ describe('computeForecast', () => {
     expect(result.perDay).toBeCloseTo(1300 / 30)
   })
 
+  it('adds extra income streams to the total', () => {
+    const result = computeForecast({
+      baseIncome: 2000,
+      additionalIncome: 100,
+      incomes: [
+        { id: 'a', name: 'Freelance', amount: 250 },
+        { id: 'b', name: 'Gift', amount: 0 },
+      ],
+      bills: [{ id: '1', name: 'Rent', amount: 1000 }],
+    })
+
+    expect(result).toMatchObject({ totalIncome: 2350, additionalTotal: 350, freeMoney: 1350 })
+  })
+
   it('flags a shortfall when bills exceed income', () => {
     const result = computeForecast({
       baseIncome: 100,
       additionalIncome: 0,
+      incomes: [],
       bills: [{ id: '1', name: 'Rent', amount: 150 }],
     })
 

@@ -4,8 +4,11 @@ import com.cashlock.api.model.Forecast
 import com.cashlock.api.model.ForecastBill
 import com.cashlock.api.model.UpdateForecastBillDto
 import com.cashlock.api.model.UpdateForecastDto
+import com.cashlock.api.model.UpdateForecastIncomeDto
+import com.cashlock.api.model.ForecastIncome
 import com.cashlock.api.model.analytics.LastDateProjection
 import com.cashlock.api.repository.ForecastBillRepository
+import com.cashlock.api.repository.ForecastIncomeRepository
 import com.cashlock.api.repository.ForecastRepository
 import com.cashlock.api.repository.TransactionRepository
 import io.mockk.every
@@ -28,9 +31,10 @@ class ForecastServiceTest {
 
     private val forecastRepo = mockk<ForecastRepository>()
     private val billRepo = mockk<ForecastBillRepository>()
+    private val incomeRepo = mockk<ForecastIncomeRepository>()
     private val txRepo = mockk<TransactionRepository>()
     private val ownership = mockk<OwnershipGuard>()
-    private val service = ForecastService(forecastRepo, billRepo, txRepo, ownership)
+    private val service = ForecastService(forecastRepo, billRepo, incomeRepo, txRepo, ownership)
 
     private val forecast = Forecast(userId = userId)
 
@@ -105,5 +109,46 @@ class ForecastServiceTest {
 
         assertEquals(emptyList(), service.billActivity(userId, today))
         verify(exactly = 0) { txRepo.lastExpenseDateByCategory(any(), any(), any()) }
+    }
+
+    @Test
+    fun `save keeps extra income streams in order and returns them`() {
+        val salary = UpdateForecastIncomeDto(id = UUID.randomUUID(), name = "Freelance", amount = BigDecimal("250.00"))
+        val gift = UpdateForecastIncomeDto(id = UUID.randomUUID(), name = "Gift", amount = BigDecimal("40.00"))
+        every { forecastRepo.findByUserId(userId) } returns null
+        every { forecastRepo.save(any<Forecast>()) } answers { firstArg() }
+        every { billRepo.deleteByForecastId(any()) } returns Unit
+        every { billRepo.flush() } returns Unit
+        every { billRepo.findAllById(any<Iterable<UUID>>()) } returns emptyList()
+        every { billRepo.saveAll(any<Iterable<ForecastBill>>()) } returns emptyList()
+        every { incomeRepo.deleteByForecastId(any()) } returns Unit
+        every { incomeRepo.flush() } returns Unit
+        every { incomeRepo.findAllById(any<Iterable<UUID>>()) } returns emptyList()
+        every { incomeRepo.saveAll(any<Iterable<ForecastIncome>>()) } answers { firstArg<Iterable<ForecastIncome>>().toList() }
+
+        val result = service.save(userId, UpdateForecastDto(incomes = listOf(salary, gift)))
+
+        assertEquals(listOf("Freelance", "Gift"), result.incomes.map { it.name })
+        assertEquals(listOf(salary.id, gift.id), result.incomes.map { it.id })
+    }
+
+    @Test
+    fun `an income id already used elsewhere is a conflict`() {
+        val taken = UpdateForecastIncomeDto(id = UUID.randomUUID(), name = "Gift", amount = BigDecimal.TEN)
+        every { forecastRepo.findByUserId(userId) } returns null
+        every { forecastRepo.save(any<Forecast>()) } answers { firstArg() }
+        every { billRepo.deleteByForecastId(any()) } returns Unit
+        every { billRepo.flush() } returns Unit
+        every { billRepo.findAllById(any<Iterable<UUID>>()) } returns emptyList()
+        every { incomeRepo.deleteByForecastId(any()) } returns Unit
+        every { incomeRepo.flush() } returns Unit
+        every { incomeRepo.findAllById(any<Iterable<UUID>>()) } returns
+            listOf(ForecastIncome(id = taken.id, forecastId = UUID.randomUUID(), position = 0))
+
+        val ex = assertFailsWith<ResponseStatusException> {
+            service.save(userId, UpdateForecastDto(incomes = listOf(taken)))
+        }
+
+        assertEquals(HttpStatus.CONFLICT, ex.statusCode)
     }
 }

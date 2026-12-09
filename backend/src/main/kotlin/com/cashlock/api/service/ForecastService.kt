@@ -2,6 +2,7 @@ package com.cashlock.api.service
 
 import com.cashlock.api.model.*
 import com.cashlock.api.repository.ForecastBillRepository
+import com.cashlock.api.repository.ForecastIncomeRepository
 import com.cashlock.api.repository.ForecastRepository
 import com.cashlock.api.repository.TransactionRepository
 import org.springframework.http.HttpStatus
@@ -17,6 +18,7 @@ import java.util.UUID
 class ForecastService(
     private val forecastRepo: ForecastRepository,
     private val billRepo: ForecastBillRepository,
+    private val incomeRepo: ForecastIncomeRepository,
     private val txRepo: TransactionRepository,
     private val ownership: OwnershipGuard,
 ) {
@@ -24,8 +26,11 @@ class ForecastService(
     @Transactional(readOnly = true)
     fun get(userId: UUID): ForecastDto {
         val forecast = forecastRepo.findByUserId(userId)
-            ?: return ForecastDto(BigDecimal.ZERO, BigDecimal.ZERO, emptyList())
-        return forecast.toDto(billRepo.findByForecastIdOrderByPosition(forecast.id))
+            ?: return ForecastDto(BigDecimal.ZERO, BigDecimal.ZERO, bills = emptyList())
+        return forecast.toDto(
+            billRepo.findByForecastIdOrderByPosition(forecast.id),
+            incomeRepo.findByForecastIdOrderByPosition(forecast.id),
+        )
     }
 
     /**
@@ -83,13 +88,24 @@ class ForecastService(
         )
 
         billRepo.deleteByForecastId(forecast.id)
+        incomeRepo.deleteByForecastId(forecast.id)
         billRepo.flush()
+        incomeRepo.flush()
 
-        // Client-supplied ids must not collide with another user's bills (save() would merge into them).
+        // Client-supplied ids must not collide with another user's rows (save() would merge into them).
         val ids = dto.bills.map { it.id }
         if (ids.size != ids.toSet().size || billRepo.findAllById(ids).isNotEmpty()) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Bill id already in use")
         }
+        val incomeIds = dto.incomes.map { it.id }
+        if (incomeIds.size != incomeIds.toSet().size || incomeRepo.findAllById(incomeIds).isNotEmpty()) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Income id already in use")
+        }
+        val incomes = incomeRepo.saveAll(
+            dto.incomes.mapIndexed { index, i ->
+                ForecastIncome(id = i.id, forecastId = forecast.id, name = i.name, amount = i.amount, position = index)
+            }
+        )
         val bills = billRepo.saveAll(
             dto.bills.mapIndexed { index, b ->
                 ForecastBill(
@@ -104,6 +120,6 @@ class ForecastService(
                 )
             }
         )
-        return forecast.toDto(bills)
+        return forecast.toDto(bills, incomes)
     }
 }

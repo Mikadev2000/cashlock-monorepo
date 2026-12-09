@@ -37,7 +37,7 @@ export function ForecastKpis({ data, totals, fmt }: Readonly<ForecastKpisProps>)
           <span className="forecast-kpis__label">Total income</span>
           <span className="forecast-kpis__value forecast-kpis__value--income">+{fmt(totalIncome)}</span>
           <span className="forecast-kpis__detail">
-            Base: {fmt(data.baseIncome)} · Additional: {fmt(data.additionalIncome)}
+            Base: {fmt(data.baseIncome)} · Additional: {fmt(totals.additionalTotal)}
           </span>
           <div className="forecast-kpis__meter">
             <div

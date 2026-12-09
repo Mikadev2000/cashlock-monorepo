@@ -13,12 +13,12 @@ import './ForecastPage.scss'
 
 const LEGACY_STORAGE_KEY = 'cashlock_forecast'
 const SAVE_DEBOUNCE_MS = 800
-const EMPTY: ForecastData = { baseIncome: 0, additionalIncome: 0, bills: [] }
+const EMPTY: ForecastData = { baseIncome: 0, additionalIncome: 0, incomes: [], bills: [] }
 
 function loadLegacyData(): ForecastData | null {
   try {
     const raw = localStorage.getItem(LEGACY_STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as ForecastData
+    if (raw) return { ...EMPTY, ...(JSON.parse(raw) as Partial<ForecastData>) }
   } catch {
     // Corrupted storage — ignore
   }
@@ -26,7 +26,7 @@ function loadLegacyData(): ForecastData | null {
 }
 
 function isEmpty(d: ForecastData) {
-  return d.baseIncome === 0 && d.additionalIncome === 0 && d.bills.length === 0
+  return d.baseIncome === 0 && d.additionalIncome === 0 && d.incomes.length === 0 && d.bills.length === 0
 }
 
 export function ForecastPage() {

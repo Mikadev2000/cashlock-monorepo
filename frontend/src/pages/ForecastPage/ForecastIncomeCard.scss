@@ -1,3 +1,5 @@
+@use '@/styles/mixins' as *;
+
 .forecast-income {
   &__field {
     display: flex;
@@ -36,5 +38,39 @@
     background-color: var(--cl-colour-surface-secondary);
     font-size: var(--cl-size-font-14);
     color: var(--cl-colour-text-muted);
+  }
+}
+
+// Extra named streams added with "Add income".
+.forecast-income {
+  &__stream {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--cl-size-space-2);
+    margin-bottom: var(--cl-size-space-3);
+
+    // Name on its own line on narrow cards; name + amount + delete side by side otherwise.
+    > .input { grid-column: 1 / -1; height: 2.5rem; }
+
+    @include breakpoint-up(sm) {
+      grid-template-columns: minmax(0, 1fr) 140px auto;
+
+      > .input { grid-column: auto; }
+    }
+  }
+
+  &__add {
+    margin-top: var(--cl-size-space-1);
+  }
+
+  // Button's own colour rules are class-level too, so match its specificity with the button class.
+  .forecast-income__delete {
+    align-self: center;
+    color: var(--cl-colour-text-muted);
+
+    &:hover {
+      background-color: var(--cl-colour-error-background);
+      color: var(--cl-colour-error-text);
+    }
   }
 }

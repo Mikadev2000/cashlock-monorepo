@@ -11,6 +11,13 @@ export interface Bill {
   brandId?: string | null
 }
 
+/** An extra named income stream, on top of base and additional income. */
+export interface Income {
+  id: string
+  name: string
+  amount: number
+}
+
 export interface BillActivity {
   billId: string
   /** YYYY-MM-DD of the newest matching expense, or null if there isn't one yet. */
@@ -20,6 +27,7 @@ export interface BillActivity {
 export interface ForecastData {
   baseIncome: number
   additionalIncome: number
+  incomes: Income[]
   bills: Bill[]
 }
 
