@@ -134,7 +134,7 @@ class ZaiClientTest {
 
         val finish = zai.streamChat(listOf(ZaiMessage("user", "q"))) { text.append(it.content.orEmpty()) }
 
-        assertEquals("stop", finish)
+        assertEquals("stop", finish.finishReason)
         assertEquals("You spent £42.", text.toString())
     }
 
@@ -176,5 +176,56 @@ class ZaiClientTest {
         val error = assertFailsWith<ZaiException> { zai.streamChat(listOf(ZaiMessage("user", "q"))) {} }
         assertEquals(429, error.status)
         assertTrue(error.message!!.contains("1302"))
+    }
+
+    @Test
+    fun `sends tools and the messages of a tool round`() {
+        val tool = ZaiTool("sum_spending", "Adds up", mapOf("type" to "object"))
+        val call = ZaiToolCall("call_1", "sum_spending", """{"terms":["tea"]}""")
+
+        val body = mapper.readTree(
+            client.buildRequestBody(
+                listOf(
+                    ZaiMessage("assistant", "", reasoning = "search first", toolCalls = listOf(call)),
+                    ZaiMessage("tool", """{"total":1}""", toolCallId = "call_1"),
+                ),
+                listOf(tool),
+            )
+        )
+
+        assertEquals("auto", body.get("tool_choice").asString())
+        assertEquals("sum_spending", body.get("tools").get(0).get("function").get("name").asString())
+        assertEquals("object", body.get("tools").get(0).get("function").get("parameters").get("type").asString())
+        val assistant = body.get("messages").get(0)
+        assertEquals("search first", assistant.get("reasoning_content").asString())
+        assertEquals(call.arguments, assistant.get("tool_calls").get(0).get("function").get("arguments").asString())
+        assertEquals("call_1", body.get("messages").get(1).get("tool_call_id").asString())
+    }
+
+    @Test
+    fun `leaves tools out when there are none`() {
+        val body = mapper.readTree(client.buildRequestBody(listOf(ZaiMessage("user", "q"))))
+
+        assertNull(body.get("tools"))
+        assertNull(body.get("tool_choice"))
+    }
+
+    @Test
+    fun `joins a tool call streamed in fragments`() {
+        val zai = clientFor { ex ->
+            ex.sendResponseHeaders(200, 0)
+            ex.writeLine(
+                """data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"sum_spending","arguments":"{\"terms\":"}}]}}]}"""
+            )
+            ex.writeLine(
+                """data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"[\"tea\"]}"}}]},"finish_reason":"tool_calls"}]}"""
+            )
+            ex.writeLine("data: [DONE]")
+        }
+
+        val reply = zai.streamChat(listOf(ZaiMessage("user", "q"))) {}
+
+        assertEquals(listOf(ZaiToolCall("call_1", "sum_spending", """{"terms":["tea"]}""")), reply.toolCalls)
+        assertEquals("tool_calls", reply.finishReason)
     }
 }

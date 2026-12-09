@@ -19,11 +19,38 @@ import java.util.concurrent.TimeUnit
 data class ZaiMessage(
     val role: String,
     val content: String,
+    /** Only for the assistant turn that called a tool, within the same reply. */
+    val reasoning: String? = null,
+    val toolCalls: List<ZaiToolCall> = emptyList(),
+    /** On a `tool` message: the call it answers. */
+    val toolCallId: String? = null,
+)
+
+/** A function the model may call. [parameters] is a JSON Schema object. */
+data class ZaiTool(val name: String, val description: String, val parameters: Map<String, Any>)
+
+/** A call the model made; [arguments] is the JSON text it wrote. */
+data class ZaiToolCall(val id: String, val name: String, val arguments: String)
+
+/** Part of a streamed call. [id] and [name] come first; [arguments] arrives in fragments. */
+data class ZaiToolCallDelta(val index: Int, val id: String?, val name: String?, val arguments: String?)
+
+/** Everything one completion produced. */
+data class ZaiReply(
+    val finishReason: String?,
+    val content: String = "",
+    val reasoning: String = "",
+    val toolCalls: List<ZaiToolCall> = emptyList(),
 )
 
 /** One parsed piece of the upstream stream. */
 sealed interface ZaiChunk {
-    data class Delta(val reasoning: String?, val content: String?, val finishReason: String?) : ZaiChunk
+    data class Delta(
+        val reasoning: String?,
+        val content: String?,
+        val finishReason: String?,
+        val toolCalls: List<ZaiToolCallDelta> = emptyList(),
+    ) : ZaiChunk
     data object Done : ZaiChunk
 }
 
@@ -53,23 +80,25 @@ class ZaiClient(
     /**
      * Streams a chat completion, calling [onDelta] for each piece of reasoning or answer text.
      * Blocks until the stream ends, [isCancelled] turns true, [AiProperties.streamTimeout] passes
-     * or an error is thrown. Returns the upstream finish reason (`stop`, `length`, `sensitive`, …).
+     * or an error is thrown. Returns the whole reply, with the upstream finish reason (`stop`, `length`,
+     * `sensitive`, …) and any calls to [tools].
      *
      * `HttpRequest.timeout` only covers the response headers, so the body is pushed into a queue
      * and read with a deadline: a stalled upstream can't hold the calling thread for ever.
      */
     fun streamChat(
         messages: List<ZaiMessage>,
+        tools: List<ZaiTool> = emptyList(),
         isCancelled: () -> Boolean = { false },
         onDelta: (ZaiChunk.Delta) -> Unit,
-    ): String? {
+    ): ZaiReply {
         val request = HttpRequest.newBuilder(URI.create(props.baseUrl.trimEnd('/') + "/chat/completions"))
             .timeout(props.streamTimeout)
             .header("Content-Type", "application/json")
             .header("Accept", "text/event-stream")
             .header("Accept-Language", "en-US,en")
             .header("Authorization", "Bearer ${props.apiKey}")
-            .POST(HttpRequest.BodyPublishers.ofString(buildRequestBody(messages)))
+            .POST(HttpRequest.BodyPublishers.ofString(buildRequestBody(messages, tools)))
             .build()
 
         log.debug(
@@ -86,7 +115,7 @@ class ZaiClient(
 
         val deadline = System.nanoTime() + props.streamTimeout.toNanos()
         try {
-            val status = (upstream.next(deadline, isCancelled) ?: return null) as? Item.Status
+            val status = (upstream.next(deadline, isCancelled) ?: return ZaiReply(null)) as? Item.Status
                 ?: throw ZaiException("Upstream sent no status")
             if (status.code != 200) {
                 val code = errorCode(upstream.errorBody(deadline, isCancelled))
@@ -106,27 +135,60 @@ class ZaiClient(
         deadline: Long,
         isCancelled: () -> Boolean,
         onDelta: (ZaiChunk.Delta) -> Unit,
-    ): String? {
-        var finishReason: String? = null
+    ): ZaiReply {
+        val reply = ReplyBuilder()
         while (true) {
-            val line = upstream.next(deadline, isCancelled) ?: return finishReason
-            if (line !is Item.Line) return finishReason // Item.End
+            // Null means cancelled; anything but a line is Item.End.
+            val line = upstream.next(deadline, isCancelled) as? Item.Line ?: return reply.build()
             when (val chunk = parseLine(line.text)) {
                 null -> continue
-                ZaiChunk.Done -> return finishReason
+                ZaiChunk.Done -> return reply.build()
                 is ZaiChunk.Delta -> {
-                    chunk.finishReason?.let { finishReason = it }
+                    reply.add(chunk)
                     if (!chunk.reasoning.isNullOrEmpty() || !chunk.content.isNullOrEmpty()) onDelta(chunk)
                 }
             }
         }
     }
 
-    internal fun buildRequestBody(messages: List<ZaiMessage>): String {
+    /** Joins the streamed pieces; tool call fragments are matched up by their index. */
+    private class ReplyBuilder {
+        private var finishReason: String? = null
+        private val content = StringBuilder()
+        private val reasoning = StringBuilder()
+        private val calls = sortedMapOf<Int, PartialCall>()
+
+        fun add(delta: ZaiChunk.Delta) {
+            delta.finishReason?.let { finishReason = it }
+            delta.content?.let(content::append)
+            delta.reasoning?.let(reasoning::append)
+            delta.toolCalls.forEach { part ->
+                val call = calls.getOrPut(part.index) { PartialCall() }
+                part.id?.takeIf { it.isNotEmpty() }?.let { call.id = it }
+                part.name?.takeIf { it.isNotEmpty() }?.let { call.name = it }
+                part.arguments?.let(call.arguments::append)
+            }
+        }
+
+        fun build() = ZaiReply(
+            finishReason,
+            content.toString(),
+            reasoning.toString(),
+            calls.values.map { ZaiToolCall(it.id, it.name, it.arguments.toString()) },
+        )
+
+        private class PartialCall {
+            var id = ""
+            var name = ""
+            val arguments = StringBuilder()
+        }
+    }
+
+    internal fun buildRequestBody(messages: List<ZaiMessage>, tools: List<ZaiTool> = emptyList()): String {
         val root = mapper.createObjectNode()
         root.put("model", props.model)
         root.put("stream", true)
-        // Only matters once tools are added; recommended alongside stream for GLM-5.x.
+        // Streams tool call arguments; recommended alongside stream for GLM-5.x.
         root.put("tool_stream", true)
         root.put("temperature", props.temperature)
         root.put("top_p", props.topP)
@@ -135,6 +197,7 @@ class ZaiClient(
         root.putObject("thinking").apply {
             put("type", "enabled")
             // Earlier turns' reasoning isn't sent back: the browser could forge it, and it costs tokens.
+            // Within one reply, the backend returns its own reasoning with a tool call.
             put("clear_thinking", true)
         }
         val array = root.putArray("messages")
@@ -142,7 +205,36 @@ class ZaiClient(
             array.addObject().apply {
                 put("role", m.role)
                 put("content", m.content)
+                if (!m.reasoning.isNullOrEmpty()) put("reasoning_content", m.reasoning)
+                m.toolCallId?.let { put("tool_call_id", it) }
+                if (m.toolCalls.isNotEmpty()) {
+                    val calls = putArray("tool_calls")
+                    m.toolCalls.forEach { call ->
+                        calls.addObject().apply {
+                            put("id", call.id)
+                            put("type", "function")
+                            putObject("function").apply {
+                                put("name", call.name)
+                                put("arguments", call.arguments)
+                            }
+                        }
+                    }
+                }
             }
+        }
+        if (tools.isNotEmpty()) {
+            val definitions = root.putArray("tools")
+            tools.forEach { tool ->
+                definitions.addObject().apply {
+                    put("type", "function")
+                    putObject("function").apply {
+                        put("name", tool.name)
+                        put("description", tool.description)
+                        set("parameters", mapper.valueToTree<JsonNode>(tool.parameters))
+                    }
+                }
+            }
+            root.put("tool_choice", "auto")
         }
         return mapper.writeValueAsString(root)
     }
@@ -168,8 +260,21 @@ class ZaiClient(
             reasoning = delta?.textOrNull("reasoning_content"),
             content = delta?.textOrNull("content"),
             finishReason = choice.textOrNull("finish_reason"),
+            toolCalls = delta?.get("tool_calls")?.let(::parseToolCalls).orEmpty(),
         )
     }
+
+    private fun parseToolCalls(calls: JsonNode): List<ZaiToolCallDelta> =
+        (0 until calls.size()).map { position ->
+            val call = calls.get(position)
+            val function = call.get("function")
+            ZaiToolCallDelta(
+                index = call.get("index")?.asInt() ?: position,
+                id = call.textOrNull("id"),
+                name = function?.textOrNull("name"),
+                arguments = function?.textOrNull("arguments"),
+            )
+        }
 
     /** Pulls `error.code` out of an error body, or `unknown`. The message is never read: it can quote the request. */
     internal fun errorCode(body: String): String =

@@ -69,7 +69,8 @@ cashlock:
     stream-timeout: 3m
     requests-per-minute: 10
     requests-per-day: 100
-    # Across all users, per UTC day: caps the Z.AI bill however many accounts sign up.
+    # Z.AI calls across all users, per UTC day: caps the bill however many accounts sign up.
+    # A request counts once, plus once for each call after a search.
     global-requests-per-day: ${ZAI_GLOBAL_REQUESTS_PER_DAY:500}
     max-concurrent-streams: 8
     max-streams-per-user: 1

@@ -61,7 +61,7 @@ class AiController(
             }
 
             val messages = service.prepareMessages(userId, conversation)
-            val emitter = service.stream(permit, messages)
+            val emitter = service.stream(permit, userId, messages)
             streaming = true
             return ResponseEntity.ok()
                 // Stop proxies from buffering the stream.

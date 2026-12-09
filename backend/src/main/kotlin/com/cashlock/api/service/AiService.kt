@@ -23,7 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Ask AI chat: builds the spending summary, sends the conversation to Z.AI and relays the
- * streamed reply as server-sent events.
+ * streamed reply as server-sent events. If the model asks to search the user's spending
+ * ([SpendingSearchTool]), runs the search and sends the numbers back for it to answer from.
  *
  * Events: `reasoning` and `answer` carry `{"text": "..."}` pieces, then one `done`
  * (`{"finishReason": "..."}`) or `error` (`{"message": "..."}`) ends the stream.
@@ -34,6 +35,8 @@ class AiService(
     private val props: AiProperties,
     private val client: ZaiClient,
     private val contextBuilder: AiContextBuilder,
+    private val searchTool: SpendingSearchTool,
+    private val rateLimit: RateLimitService,
 ) {
     private val log = LoggerFactory.getLogger(AiService::class.java)
 
@@ -43,6 +46,10 @@ class AiService(
     private val streamsPerUser = ConcurrentHashMap<UUID, Int>()
 
     companion object {
+        /** Model calls that may use tools; one more follows without them, so a reply is at most 3 calls. */
+        const val MAX_TOOL_ROUNDS = 2
+        const val MAX_SEARCHES = 4
+
         private const val GENERIC_ERROR = "The AI assistant is unavailable right now. Please try again in a moment."
         private const val BUSY_ERROR = "The AI assistant is busy right now. Please try again in a moment."
         private const val IN_PROGRESS_ERROR = "A reply is still in progress."
@@ -51,7 +58,11 @@ class AiService(
             You are Cashlock's financial assistant. You answer questions about the user's own spending and income.
 
             Rules:
-            - Answer only from the JSON summary below. If it doesn't contain what is needed (for example a date range, transaction or brand that isn't listed), say so briefly and suggest a question you can answer.
+            - Answer only from the JSON summary below and sum_spending results. If neither has what is needed, say so briefly and suggest a question you can answer.
+            - Use the summary for the totals it has. Use sum_spending for particular items or things written in notes, subcategories, brands not listed, and other date ranges.
+            - In sum_spending terms, include the word asked about plus other words and spellings the user might have written for it (coffee: latte, cappuccino, flat white). Leave out shop names unless the user asks for them; offer to add them instead.
+            - If no period is given, search the current month.
+            - After a search, always say which dates and terms you searched, so the user can add or remove terms. Search results aren't kept for later questions, so search again when needed.
             - Amounts are in GBP; write them like £1,234.56.
             - "This week" starts on Monday. The current week and month are partial, up to "today".
             - Keep answers short: a sentence or two, or a few bullet points. Plain text, no tables or headings.
@@ -130,7 +141,7 @@ class AiService(
     }
 
     /** Starts streaming the reply; the permit is released when the reply ends. */
-    fun stream(permit: StreamPermit, messages: List<ZaiMessage>): SseEmitter {
+    fun stream(permit: StreamPermit, userId: UUID, messages: List<ZaiMessage>): SseEmitter {
         val emitter = SseEmitter(props.streamTimeout.toMillis())
         val cancelled = AtomicBoolean(false)
         // The upstream read checks this flag a few times a second, so a closed drawer or a
@@ -141,7 +152,7 @@ class AiService(
 
         try {
             executor.execute {
-                permit.use { relay(messages, emitter, cancelled) }
+                permit.use { relay(userId, messages, emitter, cancelled) }
             }
         } catch (e: Exception) {
             permit.close()
@@ -150,11 +161,10 @@ class AiService(
         return emitter
     }
 
-    private fun relay(messages: List<ZaiMessage>, emitter: SseEmitter, cancelled: AtomicBoolean) {
+    private fun relay(userId: UUID, messages: List<ZaiMessage>, emitter: SseEmitter, cancelled: AtomicBoolean) {
         try {
-            val finishReason = client.streamChat(messages, isCancelled = cancelled::get) { delta ->
-                delta.reasoning?.takeIf { it.isNotEmpty() }?.let { send(emitter, "reasoning", "text", it) }
-                delta.content?.takeIf { it.isNotEmpty() }?.let { send(emitter, "answer", "text", it) }
+            val finishReason = converse(userId, messages, cancelled::get) { event, text ->
+                send(emitter, event, "text", text)
             }
             if (cancelled.get()) return
             send(emitter, "done", "finishReason", finishReason ?: "stop")
@@ -176,6 +186,50 @@ class AiService(
                 // Already gone.
             }
         }
+    }
+
+    /**
+     * Calls the model, running any searches it asks for, until it answers. Passes the streamed text
+     * to [emit] as `reasoning` or `answer` pieces and returns the last finish reason.
+     */
+    internal fun converse(
+        userId: UUID,
+        messages: List<ZaiMessage>,
+        isCancelled: () -> Boolean,
+        emit: (event: String, text: String) -> Unit,
+    ): String? {
+        val conversation = messages.toMutableList()
+        val searchCache = SpendingSearchCache()
+        var searches = 0
+        var answered = false
+        var round = 0
+        while (!isCancelled()) {
+            val tools = if (round < MAX_TOOL_ROUNDS) listOf(SpendingSearchTool.DEFINITION) else emptyList()
+            // Keeps text sent before a search apart from the text that follows it.
+            var separator = if (answered) "\n\n" else ""
+            // The request was counted once; each call after a search counts again towards the daily cap.
+            if (round > 0) rateLimit.countExtraAiCall()
+            val reply = client.streamChat(conversation, tools, isCancelled) { delta ->
+                delta.reasoning?.takeIf { it.isNotEmpty() }?.let { emit("reasoning", it) }
+                delta.content?.takeIf { it.isNotEmpty() }?.let {
+                    emit("answer", separator + it)
+                    separator = ""
+                    answered = true
+                }
+            }
+            if (reply.toolCalls.isEmpty() || tools.isEmpty()) return reply.finishReason
+
+            conversation += ZaiMessage("assistant", reply.content, reply.reasoning, reply.toolCalls)
+            for (call in reply.toolCalls) {
+                if (isCancelled()) return null
+                // Every call needs an answer, including those over the limit.
+                val result = if (searches++ < MAX_SEARCHES) searchTool.run(userId, call, searchCache)
+                else searchTool.error("search limit reached")
+                conversation += ZaiMessage("tool", result, toolCallId = call.id)
+            }
+            round++
+        }
+        return null
     }
 
     private fun send(emitter: SseEmitter, event: String, key: String, value: String) {

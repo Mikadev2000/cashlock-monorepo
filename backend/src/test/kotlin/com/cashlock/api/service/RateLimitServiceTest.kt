@@ -42,6 +42,15 @@ class RateLimitServiceTest {
     }
 
     @Test
+    fun `extra calls in a reply count towards the global cap`() {
+        val alice = UUID.randomUUID()
+        assertEquals(AiLimit.OK, service.checkAiLimit(alice, 10, 10, 3))
+        repeat(2) { service.countExtraAiCall() }
+
+        assertEquals(AiLimit.GLOBAL, service.checkAiLimit(UUID.randomUUID(), 10, 10, 3))
+    }
+
+    @Test
     fun `seconds until reset counts down to the end of the window`() {
         assertEquals(86_400L, service.secondsUntilReset(86_400, nowMillis = 0))
         assertEquals(1L, service.secondsUntilReset(86_400, nowMillis = 86_399_000))

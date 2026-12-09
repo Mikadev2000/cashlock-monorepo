@@ -22,7 +22,10 @@ data class AiProperties(
     val streamTimeout: Duration = Duration.ofMinutes(3),
     val requestsPerMinute: Int = 10,
     val requestsPerDay: Int = 100,
-    /** Requests per UTC day across all users: a spending cap however many accounts exist. */
+    /**
+     * Z.AI calls per UTC day across all users: a spending cap however many accounts exist. A request
+     * counts once, plus once for each call after a search.
+     */
     val globalRequestsPerDay: Int = 500,
     /** Concurrent upstream streams across all users; more are refused with 503. */
     val maxConcurrentStreams: Int = 8,

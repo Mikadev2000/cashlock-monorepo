@@ -1,11 +1,17 @@
 package com.cashlock.api.service
 
+import com.cashlock.api.ai.ZaiChunk
 import com.cashlock.api.ai.ZaiClient
+import com.cashlock.api.ai.ZaiMessage
+import com.cashlock.api.ai.ZaiReply
+import com.cashlock.api.ai.ZaiTool
+import com.cashlock.api.ai.ZaiToolCall
 import com.cashlock.api.config.AiProperties
 import com.cashlock.api.model.ai.AiChatMessageDto
 import com.cashlock.api.model.ai.AiChatRequestDto
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import jakarta.validation.Validation
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
@@ -25,10 +31,17 @@ class AiServiceTest {
         every { build(any(), any()) } returns """{"thisWeek":{}}"""
     }
     private val client = mockk<ZaiClient>()
+    private val searchTool = mockk<SpendingSearchTool> {
+        every { run(any(), any(), any()) } returns """{"total":7}"""
+        every { error(any()) } returns """{"error":"limit"}"""
+    }
+    private val rateLimit = mockk<RateLimitService>(relaxed = true)
     private val service = AiService(
         AiProperties(apiKey = "test", maxConcurrentStreams = 2, maxStreamsPerUser = 1),
         client,
         contextBuilder,
+        searchTool,
+        rateLimit,
     )
     private val validator = Validation.buildDefaultValidatorFactory().validator
 
@@ -109,13 +122,101 @@ class AiServiceTest {
 
     @Test
     fun `releases the permit when the reply ends`() {
-        every { client.streamChat(any(), any(), any()) } returns "stop"
+        every { client.streamChat(any(), any(), any(), any()) } returns ZaiReply("stop")
         val permit = service.reserve(userId)
 
-        service.stream(permit, service.prepareMessages(userId, listOf(user("q")), today))
+        service.stream(permit, userId, service.prepareMessages(userId, listOf(user("q")), today))
 
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
         while (service.streamsInProgress(userId) > 0 && System.nanoTime() < deadline) Thread.sleep(10)
         assertEquals(0, service.streamsInProgress(userId))
+    }
+
+    private val searchCall = ZaiToolCall("call_1", "sum_spending", "{}")
+
+    /** Makes the model give [replies] in turn, recording what each call was sent. */
+    private fun modelReplies(vararg replies: ZaiReply): List<Pair<List<ZaiMessage>, List<ZaiTool>>> {
+        val sent = mutableListOf<Pair<List<ZaiMessage>, List<ZaiTool>>>()
+        every { client.streamChat(any(), any(), any(), any()) } answers {
+            val reply = replies[sent.size]
+            sent += firstArg<List<ZaiMessage>>().toList() to secondArg<List<ZaiTool>>()
+            if (reply.content.isNotEmpty()) {
+                lastArg<(ZaiChunk.Delta) -> Unit>()(ZaiChunk.Delta(null, reply.content, null))
+            }
+            reply
+        }
+        return sent
+    }
+
+    private fun converse(isCancelled: () -> Boolean = { false }): Pair<String?, String> {
+        val answer = StringBuilder()
+        val finish = service.converse(userId, listOf(ZaiMessage("user", "q")), isCancelled) { _, text ->
+            answer.append(text)
+        }
+        return finish to answer.toString()
+    }
+
+    @Test
+    fun `runs a search for the signed-in user and answers from the result`() {
+        val sent = modelReplies(
+            ZaiReply("tool_calls", content = "Checking.", reasoning = "search", toolCalls = listOf(searchCall)),
+            ZaiReply("stop", content = "£7."),
+        )
+
+        val (finish, answer) = converse()
+
+        assertEquals("stop", finish)
+        assertEquals("Checking.\n\n£7.", answer)
+        verify(exactly = 1) { searchTool.run(userId, searchCall, any()) }
+        verify(exactly = 1) { rateLimit.countExtraAiCall() }
+        val followUp = sent[1].first
+        assertEquals(ZaiMessage("assistant", "Checking.", "search", listOf(searchCall)), followUp[1])
+        assertEquals(ZaiMessage("tool", """{"total":7}""", toolCallId = "call_1"), followUp[2])
+    }
+
+    @Test
+    fun `a reply without a search counts no extra calls`() {
+        modelReplies(ZaiReply("stop", content = "£7."))
+
+        converse()
+
+        verify(exactly = 0) { rateLimit.countExtraAiCall() }
+    }
+
+    @Test
+    fun `stops offering the tool after the last round`() {
+        val again = ZaiReply("tool_calls", toolCalls = listOf(searchCall))
+        val sent = modelReplies(again, again, again)
+
+        converse()
+
+        assertEquals(AiService.MAX_TOOL_ROUNDS + 1, sent.size)
+        assertTrue(sent.last().second.isEmpty())
+        verify(exactly = AiService.MAX_TOOL_ROUNDS) { searchTool.run(any(), any(), any()) }
+        verify(exactly = AiService.MAX_TOOL_ROUNDS) { rateLimit.countExtraAiCall() }
+    }
+
+    @Test
+    fun `limits searches but answers every call`() {
+        val calls = (1..6).map { ZaiToolCall("call_$it", "sum_spending", "{}") }
+        val sent = modelReplies(ZaiReply("tool_calls", toolCalls = calls), ZaiReply("stop", content = "ok"))
+
+        converse()
+
+        verify(exactly = AiService.MAX_SEARCHES) { searchTool.run(any(), any(), any()) }
+        assertEquals(calls.map { it.id }, sent[1].first.filter { it.role == "tool" }.map { it.toolCallId })
+    }
+
+    @Test
+    fun `doesn't search once the reply is cancelled`() {
+        var cancelled = false
+        every { client.streamChat(any(), any(), any(), any()) } answers {
+            cancelled = true
+            ZaiReply("tool_calls", toolCalls = listOf(searchCall))
+        }
+
+        converse { cancelled }
+
+        verify(exactly = 0) { searchTool.run(any(), any(), any()) }
     }
 }
