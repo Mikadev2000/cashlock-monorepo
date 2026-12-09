@@ -1,8 +1,10 @@
 package com.cashlock.api.service
 
+import com.cashlock.api.ai.ZaiChunk
 import com.cashlock.api.ai.ZaiClient
 import com.cashlock.api.ai.ZaiException
 import com.cashlock.api.ai.ZaiMessage
+import com.cashlock.api.ai.ZaiToolCall
 import com.cashlock.api.config.AiProperties
 import com.cashlock.api.model.ai.AiChatMessageDto
 import com.cashlock.api.model.ai.AiChatRequestDto
@@ -200,36 +202,59 @@ class AiService(
     ): String? {
         val conversation = messages.toMutableList()
         val searchCache = SpendingSearchCache()
+        val relay = AnswerRelay(emit)
         var searches = 0
-        var answered = false
         var round = 0
         while (!isCancelled()) {
             val tools = if (round < MAX_TOOL_ROUNDS) listOf(SpendingSearchTool.DEFINITION) else emptyList()
-            // Keeps text sent before a search apart from the text that follows it.
-            var separator = if (answered) "\n\n" else ""
             // The request was counted once; each call after a search counts again towards the daily cap.
             if (round > 0) rateLimit.countExtraAiCall()
-            val reply = client.streamChat(conversation, tools, isCancelled) { delta ->
-                delta.reasoning?.takeIf { it.isNotEmpty() }?.let { emit("reasoning", it) }
-                delta.content?.takeIf { it.isNotEmpty() }?.let {
-                    emit("answer", separator + it)
-                    separator = ""
-                    answered = true
-                }
-            }
+            relay.startRound()
+            val reply = client.streamChat(conversation, tools, isCancelled, relay::onDelta)
             if (reply.toolCalls.isEmpty() || tools.isEmpty()) return reply.finishReason
 
             conversation += ZaiMessage("assistant", reply.content, reply.reasoning, reply.toolCalls)
-            for (call in reply.toolCalls) {
-                if (isCancelled()) return null
-                // Every call needs an answer, including those over the limit.
-                val result = if (searches++ < MAX_SEARCHES) searchTool.run(userId, call, searchCache)
-                else searchTool.error("search limit reached")
-                conversation += ZaiMessage("tool", result, toolCallId = call.id)
-            }
+            conversation += answerToolCalls(userId, reply.toolCalls, searches, searchCache, isCancelled) ?: return null
+            searches += reply.toolCalls.size
             round++
         }
         return null
+    }
+
+    /**
+     * Runs the searches the model asked for and returns one `tool` message per call, or null if the
+     * reply is cancelled first. Every call needs an answer, including those over [MAX_SEARCHES].
+     */
+    private fun answerToolCalls(
+        userId: UUID,
+        calls: List<ZaiToolCall>,
+        searchesSoFar: Int,
+        cache: SpendingSearchCache,
+        isCancelled: () -> Boolean,
+    ): List<ZaiMessage>? = calls.mapIndexed { index, call ->
+        if (isCancelled()) return null
+        val result = if (searchesSoFar + index < MAX_SEARCHES) searchTool.run(userId, call, cache)
+        else searchTool.error("search limit reached")
+        ZaiMessage("tool", result, toolCallId = call.id)
+    }
+
+    /** Passes streamed text on to [emit], keeping text sent before a search apart from the text after it. */
+    private class AnswerRelay(private val emit: (event: String, text: String) -> Unit) {
+        private var answered = false
+        private var separator = ""
+
+        fun startRound() {
+            separator = if (answered) "\n\n" else ""
+        }
+
+        fun onDelta(delta: ZaiChunk.Delta) {
+            delta.reasoning?.takeIf { it.isNotEmpty() }?.let { emit("reasoning", it) }
+            delta.content?.takeIf { it.isNotEmpty() }?.let {
+                emit("answer", separator + it)
+                separator = ""
+                answered = true
+            }
+        }
     }
 
     private fun send(emitter: SseEmitter, event: String, key: String, value: String) {

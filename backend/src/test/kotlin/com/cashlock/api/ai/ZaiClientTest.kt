@@ -10,7 +10,6 @@ import java.net.InetSocketAddress
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -49,6 +48,9 @@ class ZaiClientTest {
         responseBody.write("$line\n\n".toByteArray())
         responseBody.flush()
     }
+
+    /** Holds the response open until the test ends (released in [stopServer]). */
+    private fun stall() = release.await()
 
     private fun answer(text: String, finish: String? = null) =
         """data: {"choices":[{"index":0,"delta":{"content":"$text"},"finish_reason":${finish?.let { "\"$it\"" } ?: "null"}}]}"""
@@ -143,7 +145,7 @@ class ZaiClientTest {
         val zai = clientFor(streamTimeout = Duration.ofSeconds(1)) { ex ->
             ex.sendResponseHeaders(200, 0)
             ex.writeLine(answer("partial"))
-            release.await(30, TimeUnit.SECONDS) // never finishes on its own
+            stall() // never finishes on its own
         }
 
         val started = System.nanoTime()
@@ -157,7 +159,7 @@ class ZaiClientTest {
         val zai = clientFor { ex ->
             ex.sendResponseHeaders(200, 0)
             ex.writeLine(answer("partial"))
-            release.await(30, TimeUnit.SECONDS)
+            stall()
         }
 
         val started = System.nanoTime()
