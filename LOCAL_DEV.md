@@ -3,8 +3,8 @@
 ## Prerequisites
 
 - Docker Desktop running
-- Java 21+
-- Node.js 20+
+- JDK 25
+- Node.js 22+ with Yarn
 - A Supabase project (for auth — even locally, JWTs are issued by Supabase)
 
 ## Starting the stack
@@ -19,7 +19,7 @@ SUPABASE_URL=https://your-project.supabase.co ./gradlew bootRun
 
 # 3. Frontend (port 5173)
 cd frontend
-npm run dev
+yarn dev
 ```
 
 Required backend environment variables:

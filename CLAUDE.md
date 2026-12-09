@@ -2,13 +2,13 @@
 
 ## Project
 
-Cashlock — full-stack expense tracking app. Android companion syncs transactions to a web dashboard backed by cloud infrastructure. Portfolio/CV project.
+Cashlock — full-stack expense tracking web app backed by cloud infrastructure. Portfolio/CV project.
 
 ## Stack
 
 - **Frontend:** React 19, TypeScript, Vite, TanStack Query v5, React Router v7, Base UI (headless primitives), custom SCSS + BEM + CSS design tokens (`--cl-*`), AG Charts, AG Grid
-- **Backend:** Spring Boot 3, Kotlin, Spring Data JPA, Flyway, Spring Security
-- **Auth:** Supabase Auth (JWT) — shared across Android, web, and backend. Backend validates Supabase JWTs via Spring Security filter.
+- **Backend:** Spring Boot 4, Kotlin (JDK 25), Spring Data JPA, Flyway, Spring Security
+- **Auth:** Supabase Auth (JWT) — shared by the web client and backend. Backend validates Supabase JWTs via Spring Security filter.
 - **Data:** PostgreSQL 16 (via Supabase), Redis 7
 - **Events / Async:** Postgres triggers (audit log), Supabase Realtime (dashboard push), Spring `@Async` + `ApplicationEventPublisher` (exports and side effects)
 - **Infra (local):** Docker Compose (Postgres, Redis)
@@ -97,8 +97,7 @@ ZAI_GLOBAL_REQUESTS_PER_DAY  # Z.AI calls per UTC day across all users (default 
 - Auth handled by Supabase — backend verifies Supabase-issued JWTs (ES256 via JWKS, issuer + audience checked), not self-managed tokens
 - User ID comes only from the JWT `sub`. Any ID in a request body (accountId, categoryId, …) must be checked with `OwnershipGuard` before use, and a foreign ID returns 404
 - Sensitive free-text/location columns are encrypted with a per-column JPA converter (`crypto/EncryptedConverters.kt`). To add one: register it in `EncryptedColumn`, add a converter, annotate with `@Convert`, and make the column `TEXT`. Don't encrypt columns used in SQL filters, joins or aggregates. See `SECURITY.md`
-- Android app uses Supabase Kotlin SDK for auth (shared user pool with web)
-- All transactions carry a `client_uuid` (UUID) for idempotent sync from Android
+- All transactions carry a `client_uuid` (UUID) for idempotent creates
 - Async side effects (exports, notifications) use Spring `ApplicationEventPublisher` + `@Async` listeners. Never log amounts or descriptions
 - Ask AI (`/api/v1/ai/chat`, SSE): the browser never calls Z.AI directly. Only aggregates (from `AiContextBuilder` and the `sum_spending` tool, which searches notes on the server) go to the model, never descriptions, locations or IDs. Never log prompts or replies. See `SECURITY.md` §8
 - Audit log is populated only by the Postgres trigger on `transactions` (latest version in `V17__field_encryption_prep.sql`). It leaves out `description` and is append-only for the backend role
