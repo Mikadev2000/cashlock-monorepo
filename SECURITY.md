@@ -116,8 +116,11 @@ The Ask AI drawer sends questions to Z.AI's GLM model through the backend (`AiCo
 
 - **Only aggregates leave the backend.** `AiContextBuilder` sends totals per week, month, category, brand and day, plus a six-month trend. It sends no transaction descriptions, locations, card or account details, and no IDs.
 - **The user's questions and the model's replies do go to Z.AI**, along with the summary above. That is a deliberate trade-off for this demo.
-- **Nothing is logged.** Prompts, replies and the summary are never logged. Failures log only the HTTP status or error code.
-- **Limits:** 10 requests a minute and 100 a day per user, counted apart from the general API limit. Messages are capped at 1,000 characters, only the last 10 messages are sent, and at most 8 replies stream at once.
+- **Nothing is logged.** Prompts, replies and the summary are never logged. Failures log only the HTTP status and Z.AI's error code, never its error message (which can quote the request).
+- **The conversation history is untrusted.** The browser sends earlier turns back, so it could forge them. They are capped: at most 11 messages (5 earlier exchanges plus the new question), 1,000 characters per question, 8,000 per earlier answer and 24,000 in all. Earlier reasoning is never accepted or sent back (`clear_thinking: true`). `AiRequestSizeFilter` refuses bodies over 256 KB, or without a `Content-Length`, before they are parsed.
+- **Rate limits** (Redis, counted apart from the general API limit): 10 requests a minute and 100 a UTC day per user, then 500 a UTC day across all users (`ZAI_GLOBAL_REQUESTS_PER_DAY`), so more accounts don't mean a bigger bill. Over a user limit → 429, over the global cap → 503 until midnight UTC.
+- **Stream limits** (in memory, per backend instance): one reply at a time per user (a second gets 409) and 8 across all users (more get 503). These are checked before the rate limit, so a refused request doesn't use up quota.
+- **Every reply ends.** The upstream body is read with a deadline (`stream-timeout`, 3 minutes) and stops within a quarter of a second of the browser disconnecting, so a stalled Z.AI stream can't hold a slot.
 - Streamed replies end with an async re-dispatch, which `SecurityConfig` permits. The original request was already authenticated.
 
 ## Runbooks

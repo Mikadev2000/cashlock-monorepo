@@ -69,7 +69,10 @@ cashlock:
     stream-timeout: 3m
     requests-per-minute: 10
     requests-per-day: 100
+    # Across all users, per UTC day: caps the Z.AI bill however many accounts sign up.
+    global-requests-per-day: ${ZAI_GLOBAL_REQUESTS_PER_DAY:500}
     max-concurrent-streams: 8
+    max-streams-per-user: 1
 
 supabase:
   url: ${SUPABASE_URL:}

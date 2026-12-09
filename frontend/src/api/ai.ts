@@ -5,9 +5,18 @@ export type AiRole = 'user' | 'assistant'
 export interface AiChatMessage {
   role: AiRole
   content: string
-  /** The model's reasoning for an assistant reply, sent back unchanged on later turns. */
-  reasoning?: string
 }
+
+/**
+ * What `/api/v1/ai/chat` accepts; the server refuses anything bigger (keep in step with `AiChatDto.kt`).
+ * Reasoning is never sent back.
+ */
+export const AI_CHAT_LIMITS = {
+  /** Earlier question-and-answer pairs sent with a new question. */
+  historyExchanges: 5,
+  assistantChars: 8_000,
+  totalChars: 24_000,
+} as const
 
 export interface AiStreamHandlers {
   onReasoning?: (text: string) => void
@@ -57,6 +66,7 @@ export function parseSseEvents(buffer: string): { events: SseEvent[]; rest: stri
 }
 
 function statusMessage(status: number): string {
+  if (status === 409) return 'A reply is still finishing. Please try again in a moment.'
   if (status === 429) return "You've reached the Ask AI limit for now. Please try again later."
   if (status === 503) return 'The AI assistant is unavailable right now. Please try again in a moment.'
   return 'Something went wrong. Please try again.'

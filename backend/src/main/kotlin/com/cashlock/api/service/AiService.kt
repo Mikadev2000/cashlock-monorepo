@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicBoolean
@@ -36,15 +37,15 @@ class AiService(
 ) {
     private val log = LoggerFactory.getLogger(AiService::class.java)
 
-    // Upstream calls block while streaming; virtual threads keep that cheap, the semaphore keeps it bounded.
+    // Upstream calls block while streaming; virtual threads keep that cheap, the permits keep it bounded.
     private val executor = Executors.newVirtualThreadPerTaskExecutor()
     private val slots = Semaphore(props.maxConcurrentStreams)
+    private val streamsPerUser = ConcurrentHashMap<UUID, Int>()
 
     companion object {
-        /** Messages kept from the conversation, newest last. Older ones are dropped. */
-        const val HISTORY_LIMIT = 10
         private const val GENERIC_ERROR = "The AI assistant is unavailable right now. Please try again in a moment."
         private const val BUSY_ERROR = "The AI assistant is busy right now. Please try again in a moment."
+        private const val IN_PROGRESS_ERROR = "A reply is still in progress."
 
         private val PROMPT_RULES = """
             You are Cashlock's financial assistant. You answer questions about the user's own spending and income.
@@ -64,43 +65,86 @@ class AiService(
 
     val isConfigured: Boolean get() = props.isConfigured
 
-    /** Checks the conversation and turns it into model messages. Throws 400 if it is malformed. */
-    fun prepareMessages(userId: UUID, request: AiChatRequestDto, today: LocalDate = LocalDate.now()): List<ZaiMessage> {
+    /**
+     * Checks the conversation beyond what bean validation covers. Throws 400 if it is malformed.
+     * Cheap and done before any limit is counted.
+     */
+    fun validate(request: AiChatRequestDto): List<AiChatMessageDto> {
         val messages = request.messages
         if (messages.last().role != "user") badRequest("the last message must be from the user")
         if (messages.any { it.role == "user" && it.content.length > AiChatMessageDto.MAX_USER_CHARS }) {
             badRequest("messages must be at most ${AiChatMessageDto.MAX_USER_CHARS} characters")
         }
+        if (messages.sumOf { it.content.length } > AiChatRequestDto.MAX_TOTAL_CHARS) {
+            badRequest("the conversation must be at most ${AiChatRequestDto.MAX_TOTAL_CHARS} characters")
+        }
+        return messages
+    }
 
-        // Trim to the newest messages, starting on a user turn.
-        val history = messages.takeLast(HISTORY_LIMIT).dropWhile { it.role != "user" }
-
+    /** Builds the model messages: the system prompt with this user's summary, then the conversation. */
+    fun prepareMessages(
+        userId: UUID,
+        messages: List<AiChatMessageDto>,
+        today: LocalDate = LocalDate.now(),
+    ): List<ZaiMessage> {
         val system = ZaiMessage("system", systemPrompt(contextBuilder.build(userId, today)))
-        return listOf(system) + history.map {
-            ZaiMessage(it.role, it.content, if (it.role == "assistant") it.reasoning else null)
+        return listOf(system) + messages.map { ZaiMessage(it.role, it.content) }
+    }
+
+    /**
+     * Reserves a stream for [userId]: one of the user's own ([AiProperties.maxStreamsPerUser]) and one
+     * of the shared ones ([AiProperties.maxConcurrentStreams]). Throws 409 if the user already has a
+     * reply in progress, 503 if every shared stream is taken. Close the permit if [stream] isn't called.
+     */
+    fun reserve(userId: UUID): StreamPermit {
+        if (!acquireUserStream(userId)) throw ResponseStatusException(HttpStatus.CONFLICT, IN_PROGRESS_ERROR)
+        if (!slots.tryAcquire()) {
+            releaseUserStream(userId)
+            throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, BUSY_ERROR)
+        }
+        return StreamPermit {
+            slots.release()
+            releaseUserStream(userId)
         }
     }
 
-    /** Starts streaming the reply. Throws 503 if too many replies are already streaming. */
-    fun stream(messages: List<ZaiMessage>): SseEmitter {
-        if (!slots.tryAcquire()) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, BUSY_ERROR)
+    /** Number of replies [userId] has streaming. For tests. */
+    internal fun streamsInProgress(userId: UUID): Int = streamsPerUser[userId] ?: 0
 
+    private fun acquireUserStream(userId: UUID): Boolean {
+        var acquired = false
+        streamsPerUser.compute(userId) { _, count ->
+            val current = count ?: 0
+            if (current < props.maxStreamsPerUser) {
+                acquired = true
+                current + 1
+            } else {
+                current
+            }
+        }
+        return acquired
+    }
+
+    private fun releaseUserStream(userId: UUID) {
+        streamsPerUser.computeIfPresent(userId) { _, count -> if (count <= 1) null else count - 1 }
+    }
+
+    /** Starts streaming the reply; the permit is released when the reply ends. */
+    fun stream(permit: StreamPermit, messages: List<ZaiMessage>): SseEmitter {
         val emitter = SseEmitter(props.streamTimeout.toMillis())
         val cancelled = AtomicBoolean(false)
+        // The upstream read checks this flag a few times a second, so a closed drawer or a
+        // timeout stops the Z.AI call and frees the permit promptly.
         emitter.onTimeout { cancelled.set(true) }
         emitter.onError { cancelled.set(true) }
         emitter.onCompletion { cancelled.set(true) }
 
         try {
             executor.execute {
-                try {
-                    relay(messages, emitter, cancelled)
-                } finally {
-                    slots.release()
-                }
+                permit.use { relay(messages, emitter, cancelled) }
             }
         } catch (e: Exception) {
-            slots.release()
+            permit.close()
             throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, BUSY_ERROR, e)
         }
         return emitter
@@ -152,5 +196,14 @@ class AiService(
     @PreDestroy
     fun shutdown() {
         executor.shutdownNow()
+    }
+}
+
+/** A reserved reply stream (see [AiService.reserve]). Closing it more than once is harmless. */
+class StreamPermit internal constructor(private val onRelease: () -> Unit) : AutoCloseable {
+    private val released = AtomicBoolean(false)
+
+    override fun close() {
+        if (released.compareAndSet(false, true)) onRelease()
     }
 }

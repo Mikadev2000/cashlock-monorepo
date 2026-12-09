@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronRight, Plus, X } from 'lucide-react'
 import { PromptInput } from '@/components/ui/PromptInput/PromptInput'
 import { SparklesIcon } from '@/components/ui/SparklesIcon/SparklesIcon'
-import { AiChatError, streamAiChat, type AiChatMessage } from '@/api/ai'
+import { AiChatError, streamAiChat } from '@/api/ai'
+import { buildHistory, type Exchange } from './history'
 import './AskAiDrawer.scss'
 
 interface AskAiDrawerProps {
@@ -10,34 +11,11 @@ interface AskAiDrawerProps {
   readonly onClose: () => void
 }
 
-type ExchangeStatus = 'streaming' | 'done' | 'error'
-
-interface Exchange {
-  id: number
-  question: string
-  answer: string
-  reasoning: string
-  status: ExchangeStatus
-  error?: string
-  /** Set when the reply stopped early, e.g. at the token limit. */
-  note?: string
-}
-
 const SUGGESTIONS = [
   'How much did I spend this week?',
   'What were my top categories this month?',
   'How does this month compare to last month?',
 ]
-
-/** Only completed exchanges go back to the model; failed ones are left out. */
-function toHistory(exchanges: Exchange[]): AiChatMessage[] {
-  return exchanges
-    .filter((e) => e.status === 'done')
-    .flatMap((e) => [
-      { role: 'user' as const, content: e.question },
-      { role: 'assistant' as const, content: e.answer, reasoning: e.reasoning || undefined },
-    ])
-}
 
 export function AskAiDrawer({ isOpen, onClose }: AskAiDrawerProps) {
   const [value, setValue] = useState('')
@@ -66,7 +44,7 @@ export function AskAiDrawer({ isOpen, onClose }: AskAiDrawerProps) {
     if (!text || isStreaming) return
 
     const id = nextIdRef.current++
-    const history = toHistory(exchanges)
+    const messages = buildHistory(exchanges, text)
     setExchanges((prev) => [...prev, { id, question: text, answer: '', reasoning: '', status: 'streaming' }])
     setValue('')
 
@@ -75,7 +53,7 @@ export function AskAiDrawer({ isOpen, onClose }: AskAiDrawerProps) {
 
     try {
       const { finishReason } = await streamAiChat(
-        [...history, { role: 'user', content: text }],
+        messages,
         {
           onReasoning: (chunk) => update(id, (e) => ({ reasoning: e.reasoning + chunk })),
           onAnswer: (chunk) => update(id, (e) => ({ answer: e.answer + chunk })),

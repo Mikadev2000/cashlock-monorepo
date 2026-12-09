@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AiChatError, streamAiChat } from '@/api/ai'
 import { AskAiDrawer } from './AskAiDrawer'
+import { buildHistory, type Exchange } from './history'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
@@ -39,7 +40,7 @@ describe('AskAiDrawer', () => {
     const secondCall = streamMock.mock.calls[1][0]
     expect(secondCall).toEqual([
       { role: 'user', content: 'How much this week?' },
-      { role: 'assistant', content: 'You spent £42 this week.', reasoning: 'Summing groceries' },
+      { role: 'assistant', content: 'You spent £42 this week.' },
       { role: 'user', content: 'And last week?' },
     ])
   })
@@ -83,5 +84,36 @@ describe('AskAiDrawer', () => {
 
     expect(screen.queryByText('Hello')).not.toBeInTheDocument()
     expect(screen.getByText('Financial Insights')).toBeInTheDocument()
+  })
+})
+
+describe('buildHistory', () => {
+  const exchange = (id: number, answer = `a${id}`, status: Exchange['status'] = 'done'): Exchange => ({
+    id,
+    question: `q${id}`,
+    answer,
+    reasoning: 'private thoughts',
+    status,
+  })
+
+  it('keeps only the newest five completed exchanges and never sends reasoning', () => {
+    const exchanges = [1, 2, 3, 4, 5, 6, 7].map((id) => exchange(id))
+    exchanges.push(exchange(8, '', 'error'))
+
+    const messages = buildHistory(exchanges, 'latest')
+
+    expect(messages).toHaveLength(11)
+    expect(messages[0]).toEqual({ role: 'user', content: 'q3' })
+    expect(messages.at(-1)).toEqual({ role: 'user', content: 'latest' })
+    expect(messages.every((m) => !('reasoning' in m))).toBe(true)
+  })
+
+  it('shortens long answers and drops the oldest exchanges to fit the size limit', () => {
+    const long = 'x'.repeat(10_000)
+    const messages = buildHistory([1, 2, 3, 4].map((id) => exchange(id, long)), 'latest')
+
+    expect(messages.every((m) => m.content.length <= 8_000)).toBe(true)
+    expect(messages.reduce((sum, m) => sum + m.content.length, 0)).toBeLessThanOrEqual(24_000)
+    expect(messages[0]).toEqual({ role: 'user', content: 'q3' })
   })
 })

@@ -6,6 +6,10 @@ import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 
+/**
+ * One turn of the conversation. Assistant turns come back from the browser, so they are treated
+ * as untrusted: capped in size, and earlier reasoning is not accepted at all.
+ */
 data class AiChatMessageDto(
     @field:NotBlank
     @field:Pattern(regexp = "user|assistant")
@@ -14,15 +18,11 @@ data class AiChatMessageDto(
     @field:NotBlank
     @field:Size(max = MAX_ASSISTANT_CHARS)
     val content: String,
-
-    /** Reasoning returned with an earlier assistant reply, sent back unchanged. */
-    @field:Size(max = MAX_REASONING_CHARS)
-    val reasoning: String? = null,
 ) {
     companion object {
         const val MAX_USER_CHARS = 1_000
-        const val MAX_ASSISTANT_CHARS = 20_000
-        const val MAX_REASONING_CHARS = 60_000
+        /** About the most a 2,048-token reply can be. */
+        const val MAX_ASSISTANT_CHARS = 8_000
     }
 }
 
@@ -33,6 +33,11 @@ data class AiChatRequestDto(
     val messages: List<AiChatMessageDto>,
 ) {
     companion object {
-        const val MAX_MESSAGES = 40
+        /** Five earlier exchanges plus the new question. */
+        const val MAX_MESSAGES = 11
+        /** All message content together. */
+        const val MAX_TOTAL_CHARS = 24_000
+        /** Raw request body limit, checked before the JSON is parsed (see `AiRequestSizeFilter`). */
+        const val MAX_BODY_BYTES = 256 * 1024L
     }
 }

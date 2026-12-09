@@ -22,8 +22,12 @@ data class AiProperties(
     val streamTimeout: Duration = Duration.ofMinutes(3),
     val requestsPerMinute: Int = 10,
     val requestsPerDay: Int = 100,
+    /** Requests per UTC day across all users: a spending cap however many accounts exist. */
+    val globalRequestsPerDay: Int = 500,
     /** Concurrent upstream streams across all users; more are refused with 503. */
     val maxConcurrentStreams: Int = 8,
+    /** Concurrent streams per user; more are refused with 429. */
+    val maxStreamsPerUser: Int = 1,
 ) {
     val isConfigured: Boolean get() = apiKey.isNotBlank()
 }

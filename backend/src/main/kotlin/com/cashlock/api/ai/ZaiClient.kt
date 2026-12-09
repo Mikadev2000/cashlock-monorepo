@@ -9,12 +9,16 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Duration
+import java.util.concurrent.CompletionException
+import java.util.concurrent.Flow
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 
-/** One message sent to the model. `reasoning` is sent back as `reasoning_content` for multi-turn. */
+/** One message sent to the model. */
 data class ZaiMessage(
     val role: String,
     val content: String,
-    val reasoning: String? = null,
 )
 
 /** One parsed piece of the upstream stream. */
@@ -40,10 +44,19 @@ class ZaiClient(
         .connectTimeout(props.connectTimeout)
         .build()
 
+    companion object {
+        /** How often a blocked read wakes up to check for cancellation and the deadline. */
+        private val POLL_INTERVAL: Duration = Duration.ofMillis(250)
+        private const val MAX_ERROR_LINES = 20
+    }
+
     /**
      * Streams a chat completion, calling [onDelta] for each piece of reasoning or answer text.
-     * Blocks until the stream ends, [isCancelled] turns true, or an error is thrown.
-     * Returns the upstream finish reason (`stop`, `length`, `sensitive`, …) if one was sent.
+     * Blocks until the stream ends, [isCancelled] turns true, [AiProperties.streamTimeout] passes
+     * or an error is thrown. Returns the upstream finish reason (`stop`, `length`, `sensitive`, …).
+     *
+     * `HttpRequest.timeout` only covers the response headers, so the body is pushed into a queue
+     * and read with a deadline: a stalled upstream can't hold the calling thread for ever.
      */
     fun streamChat(
         messages: List<ZaiMessage>,
@@ -64,33 +77,49 @@ class ZaiClient(
             props.model, props.reasoningEffort, messages.size,
         )
 
-        val response = http.send(request, HttpResponse.BodyHandlers.ofLines())
-        if (response.statusCode() != 200) {
-            // The error body is Z.AI's own error (code + explanation), not the user's data.
-            val body = response.body().use { lines -> lines.limit(20).toList().joinToString(" ") }
-            val (code, message) = describeError(body)
-            log.warn(
-                "Z.AI chat request failed: HTTP {} code={} message={}",
-                response.statusCode(), code, message,
-            )
-            throw ZaiException("Upstream returned HTTP ${response.statusCode()} ($code)", response.statusCode())
+        val upstream = LineQueue()
+        val future = http.sendAsync(request) { info ->
+            upstream.status(info.statusCode())
+            HttpResponse.BodySubscribers.fromLineSubscriber(upstream)
         }
+        future.whenComplete { _, error -> if (error != null) upstream.fail(error) }
 
+        val deadline = System.nanoTime() + props.streamTimeout.toNanos()
+        try {
+            val status = (upstream.next(deadline, isCancelled) ?: return null) as? Item.Status
+                ?: throw ZaiException("Upstream sent no status")
+            if (status.code != 200) {
+                val code = errorCode(upstream.errorBody(deadline, isCancelled))
+                log.warn("Z.AI chat request failed: HTTP {} code={}", status.code, code)
+                throw ZaiException("Upstream returned HTTP ${status.code} ($code)", status.code)
+            }
+            return readStream(upstream, deadline, isCancelled, onDelta)
+        } finally {
+            // Stops the upstream body (no-op once it has ended) so Z.AI stops generating.
+            upstream.cancel()
+            future.cancel(true)
+        }
+    }
+
+    private fun readStream(
+        upstream: LineQueue,
+        deadline: Long,
+        isCancelled: () -> Boolean,
+        onDelta: (ZaiChunk.Delta) -> Unit,
+    ): String? {
         var finishReason: String? = null
-        response.body().use { lines ->
-            val iterator = lines.iterator()
-            while (!isCancelled() && iterator.hasNext()) {
-                when (val chunk = parseLine(iterator.next())) {
-                    null -> continue
-                    ZaiChunk.Done -> break
-                    is ZaiChunk.Delta -> {
-                        chunk.finishReason?.let { finishReason = it }
-                        if (!chunk.reasoning.isNullOrEmpty() || !chunk.content.isNullOrEmpty()) onDelta(chunk)
-                    }
+        while (true) {
+            val line = upstream.next(deadline, isCancelled) ?: return finishReason
+            if (line !is Item.Line) return finishReason // Item.End
+            when (val chunk = parseLine(line.text)) {
+                null -> continue
+                ZaiChunk.Done -> return finishReason
+                is ZaiChunk.Delta -> {
+                    chunk.finishReason?.let { finishReason = it }
+                    if (!chunk.reasoning.isNullOrEmpty() || !chunk.content.isNullOrEmpty()) onDelta(chunk)
                 }
             }
         }
-        return finishReason
     }
 
     internal fun buildRequestBody(messages: List<ZaiMessage>): String {
@@ -105,15 +134,14 @@ class ZaiClient(
         root.put("reasoning_effort", props.reasoningEffort)
         root.putObject("thinking").apply {
             put("type", "enabled")
-            // Keep earlier turns' reasoning in context; the client sends it back with each message.
-            put("clear_thinking", false)
+            // Earlier turns' reasoning isn't sent back: the browser could forge it, and it costs tokens.
+            put("clear_thinking", true)
         }
         val array = root.putArray("messages")
         messages.forEach { m ->
             array.addObject().apply {
                 put("role", m.role)
                 put("content", m.content)
-                if (!m.reasoning.isNullOrEmpty()) put("reasoning_content", m.reasoning)
             }
         }
         return mapper.writeValueAsString(root)
@@ -129,7 +157,8 @@ class ZaiClient(
         val node: JsonNode = mapper.readTree(payload)
         node.get("error")?.let { error ->
             val code = error.textOrNull("code") ?: "unknown"
-            log.warn("Z.AI stream returned an error: code={} message={}", code, error.textOrNull("message"))
+            // Only the code: the provider's message can quote the request.
+            log.warn("Z.AI stream returned an error: code={}", code)
             throw ZaiException("Upstream stream error ($code)")
         }
 
@@ -142,14 +171,72 @@ class ZaiClient(
         )
     }
 
-    /** Pulls `error.code` and `error.message` out of an error body; falls back to the raw text, shortened. */
-    internal fun describeError(body: String): Pair<String, String> {
-        val error = runCatching { mapper.readTree(body).get("error") }.getOrNull()
-        val code = error?.textOrNull("code") ?: "unknown"
-        val message = error?.textOrNull("message") ?: body.take(300).ifBlank { "(empty body)" }
-        return code to message
-    }
+    /** Pulls `error.code` out of an error body, or `unknown`. The message is never read: it can quote the request. */
+    internal fun errorCode(body: String): String =
+        runCatching { mapper.readTree(body).get("error")?.textOrNull("code") }.getOrNull() ?: "unknown"
 
     private fun JsonNode.textOrNull(field: String): String? =
         get(field)?.takeUnless { it.isNull }?.asString()
+
+    private sealed interface Item {
+        data class Status(val code: Int) : Item
+        data class Line(val text: String) : Item
+        data object End : Item
+        data class Failed(val error: Throwable) : Item
+    }
+
+    /** Receives the upstream body on the HTTP client's threads and hands it over line by line. */
+    private class LineQueue : Flow.Subscriber<String> {
+        private val items = LinkedBlockingQueue<Item>()
+
+        @Volatile private var subscription: Flow.Subscription? = null
+        @Volatile private var cancelled = false
+
+        fun status(code: Int) = items.put(Item.Status(code))
+        fun fail(error: Throwable) = items.put(Item.Failed(error))
+
+        fun cancel() {
+            cancelled = true
+            subscription?.cancel()
+        }
+
+        override fun onSubscribe(s: Flow.Subscription) {
+            subscription = s
+            if (cancelled) s.cancel() else s.request(Long.MAX_VALUE)
+        }
+
+        override fun onNext(item: String) = items.put(Item.Line(item))
+        override fun onError(throwable: Throwable) = items.put(Item.Failed(throwable))
+        override fun onComplete() = items.put(Item.End)
+
+        /**
+         * Waits for the next item. Returns null if [isCancelled] turns true, throws on an upstream
+         * failure or once [deadline] (a `System.nanoTime` value) has passed.
+         */
+        fun next(deadline: Long, isCancelled: () -> Boolean): Item? {
+            while (true) {
+                if (isCancelled()) return null
+                val remaining = deadline - System.nanoTime()
+                if (remaining <= 0) throw ZaiException("Upstream timed out")
+                val item = items.poll(minOf(remaining, POLL_INTERVAL.toNanos()), TimeUnit.NANOSECONDS)
+                    ?: continue
+                if (item is Item.Failed) throw unwrap(item.error)
+                return item
+            }
+        }
+
+        /** Reads a short error body, giving up after a few lines. */
+        fun errorBody(deadline: Long, isCancelled: () -> Boolean): String {
+            val lines = mutableListOf<String>()
+            while (lines.size < MAX_ERROR_LINES) {
+                val item = runCatching { next(deadline, isCancelled) }.getOrNull()
+                if (item !is Item.Line) break
+                lines += item.text
+            }
+            return lines.joinToString(" ")
+        }
+
+        private fun unwrap(error: Throwable): Throwable =
+            if (error is CompletionException && error.cause != null) error.cause!! else error
+    }
 }
