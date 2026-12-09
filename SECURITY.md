@@ -17,7 +17,7 @@ Out of scope: a fully compromised backend host. It holds both the DB credentials
 
 ## 1. Encryption in transit and at rest
 
-- **Browser and Android → backend:** HTTPS only (Vercel and Render terminate TLS).
+- **Browser → backend:** HTTPS only (Vercel and Render terminate TLS).
 - **Backend → Postgres:** `sslmode` comes from `DATABASE_SSLMODE`. Use `require` or stronger in every deployed environment, and `verify-full` with Supabase's CA certificate where possible. Locally it defaults to `prefer`.
 - **Backend → Redis:** TLS via `REDIS_SSL=true` (Upstash).
 - **Postgres at rest:** Supabase encrypts storage with AES-256. That protects disks and backups at the infrastructure level. It does **not** protect against anyone who can run SQL, which is why the layers below exist.
@@ -35,7 +35,7 @@ Some columns are encrypted by the backend before they reach Postgres. Anyone rea
 ### What isn't encrypted, and why
 
 - **Amounts, dates, types and foreign keys.** Analytics, budgets and forecasts use them in SQL `SUM`/`GROUP BY` and range queries. Encrypting them would mean loading every row into the application to aggregate it. That is slower, more memory-hungry, and hard to justify given how well the row-level access controls protect them.
-- **Names of categories, brands, cards and locations.** Transactions sync from Android by name (`categoryName`, `locationName`, …), and the backend resolves them with an equality lookup. Randomised encryption makes equality lookups impossible. A keyed blind index (HMAC) would allow it, and is listed under future work.
+- **Names of categories, brands, cards and locations.** Transactions are created and updated by name (`categoryName`, `locationName`, …), and the backend resolves them with an equality lookup. Randomised encryption makes equality lookups impossible. A keyed blind index (HMAC) would allow it, and is listed under future work.
 - **Card data.** Only the last four digits are stored. Full card numbers, expiry dates and CVVs are never collected.
 
 ### How it works
@@ -62,7 +62,7 @@ Some columns are encrypted by the backend before they reach Postgres. Anyone rea
 
 ## 3. Authentication and authorization
 
-- **Identity:** Supabase Auth issues the JWTs for web and Android.
+- **Identity:** Supabase Auth issues the JWTs.
 - **Verifying a token** (`SupabaseJwtFilter`): the backend checks
   - the ES256 signature, against the project's JWKS public key;
   - the expiry;
