@@ -92,12 +92,13 @@
     margin-inline: auto;
   }
 
-  // Income on the left, the longer bills list on the right.
+  // Income on the left, the longer bills list on the right. Cards stretch to the
+  // taller one so there's no gap above the Reality Check section.
   &__split {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--cl-size-space-4);
-    align-items: start;
+    align-items: stretch;
 
     @include breakpoint-up(md) {
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);

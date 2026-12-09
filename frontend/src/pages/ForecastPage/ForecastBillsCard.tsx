@@ -50,7 +50,7 @@ export function ForecastBillsCard({ data, update, totalBills, fmt }: Readonly<Fo
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className="forecast-bills__content">
         {data.bills.length === 0 ? (
           <div className="forecast-bills__empty">No bills added yet. Click "Add bill" to get started.</div>
         ) : (
