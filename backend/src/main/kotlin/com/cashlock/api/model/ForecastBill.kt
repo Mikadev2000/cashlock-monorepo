@@ -26,6 +26,15 @@ class ForecastBill(
     @Column(name = "position", nullable = false)
     val position: Int,
 
+    @Column(name = "category_id")
+    val categoryId: UUID? = null,
+
+    @Column(name = "subcategory_id")
+    val subcategoryId: UUID? = null,
+
+    @Column(name = "brand_id")
+    val brandId: UUID? = null,
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant = Instant.now(),

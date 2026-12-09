@@ -1,6 +1,7 @@
 package com.cashlock.api
 
 import com.cashlock.api.crypto.generateKeysetJson
+import com.cashlock.api.repository.TransactionRepository
 import com.cashlock.api.service.SpendingSearchService
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -23,6 +24,20 @@ class CashlockApiApplicationTests {
 		val today = LocalDate.now()
 		val result = spendingSearch.search(UUID.randomUUID(), listOf("coffee"), today.minusDays(30), today)
 		assertEquals(0, result.transactionCount)
+	}
+
+	@Autowired
+	private lateinit var txRepo: TransactionRepository
+
+	@Test
+	fun billActivityQueriesRun() {
+		// Validates the three last-expense-date JPQL queries against the schema; a made-up user has no rows.
+		val ids = setOf(UUID.randomUUID())
+		val today = LocalDate.now()
+		val user = UUID.randomUUID()
+		assertEquals(0, txRepo.lastExpenseDateByCategory(user, ids, today).size)
+		assertEquals(0, txRepo.lastExpenseDateBySubcategory(user, ids, today).size)
+		assertEquals(0, txRepo.lastExpenseDateByBrand(user, ids, today).size)
 	}
 
 	@Test

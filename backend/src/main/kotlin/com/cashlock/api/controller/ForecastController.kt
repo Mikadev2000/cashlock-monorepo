@@ -1,5 +1,6 @@
 package com.cashlock.api.controller
 
+import com.cashlock.api.model.BillActivityDto
 import com.cashlock.api.model.ForecastDto
 import com.cashlock.api.model.UpdateForecastDto
 import com.cashlock.api.service.ForecastService
@@ -30,6 +31,12 @@ class ForecastController(
     fun get(@AuthenticationPrincipal userId: UUID): ResponseEntity<ForecastDto> {
         if (!rateLimitService.checkLimit(userId)) return tooMany()
         return ResponseEntity.ok(service.get(userId))
+    }
+
+    @GetMapping("/bill-activity")
+    fun billActivity(@AuthenticationPrincipal userId: UUID): ResponseEntity<List<BillActivityDto>> {
+        if (!rateLimitService.checkLimit(userId)) return tooMany()
+        return ResponseEntity.ok(service.billActivity(userId))
     }
 
     @PutMapping

@@ -1,0 +1,78 @@
+@use '@/styles/mixins' as *;
+
+.combobox {
+  &__input {
+    // Leave room for a leading adornment (icon / avatar) when the parent sets --combobox-adornment-width.
+    padding-left: calc(var(--cl-size-space-2) + var(--combobox-adornment-width, 0px));
+  }
+
+  &__content {
+    z-index: var(--cl-size-z-index-popout);
+    width: max(var(--anchor-width, 0px), 16rem);
+    max-height: min(var(--available-height, 360px), 360px);
+    overflow-y: auto;
+    border-radius: var(--cl-size-radius-4);
+    background-color: var(--cl-colour-panel-elevated, var(--cl-colour-panel));
+    border: 1px solid var(--cl-colour-border-muted);
+    filter: var(--cl-shadow-filter-medium);
+    color: var(--cl-colour-text);
+    outline: none;
+    transform-origin: var(--transform-origin);
+
+    &[data-open] {
+      animation: fade-in 100ms ease-out, zoom-in 100ms ease-out;
+      animation-fill-mode: both;
+    }
+
+    &[data-closed] {
+      animation: fade-out 80ms ease-in, zoom-out 80ms ease-in;
+      animation-fill-mode: both;
+    }
+  }
+
+  &__list {
+    padding: var(--cl-size-space-1);
+    outline: none;
+  }
+
+  &__label {
+    padding: var(--cl-size-space-1) 6px;
+    font-size: var(--cl-size-font-12);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    border-radius: var(--cl-size-radius-3);
+    padding: var(--cl-size-space-1) 6px;
+    font-size: var(--cl-size-font-14);
+    cursor: default;
+    user-select: none;
+    outline: none;
+
+    &[data-highlighted],
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+    }
+
+    &[data-selected] {
+      font-weight: var(--cl-font-weight-semi);
+    }
+  }
+
+  &__empty {
+    padding: var(--cl-size-space-3);
+    text-align: center;
+    font-size: var(--cl-size-font-14);
+    color: var(--cl-colour-text-muted);
+
+    &:empty {
+      display: none;
+    }
+  }
+}
