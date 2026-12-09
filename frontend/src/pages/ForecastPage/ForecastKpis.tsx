@@ -14,7 +14,8 @@ function billSummary(data: ForecastData): string {
   const rest = data.bills.length - shown.length
   const noun = data.bills.length === 1 ? 'bill' : 'bills'
   const names = shown.length > 0 ? `: ${shown.join(', ')}` : ''
-  return `${data.bills.length} active ${noun}${names}${rest > 0 && shown.length > 0 ? ` +${rest} more` : ''}`
+  const more = rest > 0 && shown.length > 0 ? ` +${rest} more` : ''
+  return `${data.bills.length} active ${noun}${names}${more}`
 }
 
 interface ForecastKpisProps {

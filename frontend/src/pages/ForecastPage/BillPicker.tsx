@@ -68,7 +68,7 @@ export function BillPicker({ bill, onChange }: Readonly<BillPickerProps>) {
   const selected = isLinked(bill) ? optionForBill(bill, groups) : null
 
   // Once an item is picked the input shows its label; reopening should list everything, not just that item.
-  const query = selected && bill.name === selected.name ? '' : bill.name
+  const query = bill.name === selected?.name ? '' : bill.name
   const filtered = useMemo<BillOptionGroup[]>(() => filterBillOptions(groups, query), [groups, query])
 
   return (

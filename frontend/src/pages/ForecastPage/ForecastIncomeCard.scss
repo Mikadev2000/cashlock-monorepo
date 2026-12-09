@@ -39,10 +39,8 @@
     font-size: var(--cl-size-font-14);
     color: var(--cl-colour-text-muted);
   }
-}
 
-// Extra named streams added with "Add income".
-.forecast-income {
+  // Extra named streams added with "Add income".
   &__stream {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

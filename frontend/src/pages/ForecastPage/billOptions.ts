@@ -78,13 +78,11 @@ export function linkFromOption(option: BillOption): BillLink {
 }
 
 export function optionForBill(bill: BillLink, groups: BillOptionGroup[]): BillOption | null {
-  const key = bill.subcategoryId
-    ? `subcategory:${bill.subcategoryId}`
-    : bill.brandId
-      ? `brand:${bill.brandId}`
-      : bill.categoryId
-        ? `category:${bill.categoryId}`
-        : null
+  // The most specific link wins.
+  let key: string | null = null
+  if (bill.subcategoryId) key = `subcategory:${bill.subcategoryId}`
+  else if (bill.brandId) key = `brand:${bill.brandId}`
+  else if (bill.categoryId) key = `category:${bill.categoryId}`
   if (!key) return null
   for (const g of groups) {
     const found = g.items.find(o => o.key === key)

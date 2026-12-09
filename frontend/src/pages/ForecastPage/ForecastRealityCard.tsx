@@ -25,7 +25,6 @@ export function ForecastRealityCard({ freeMoney, isNegative, fmt }: Readonly<For
   const { data: categoryData, isLoading: categoriesLoading } = useSpendingByCategory(from, to, { type: 'EXPENSE' })
 
   const avgMonthlySpend = totalsData ? totalsData.total / MONTHS : null
-  const difference = avgMonthlySpend === null ? null : freeMoney - avgMonthlySpend
 
   return (
     <Card>
@@ -39,47 +38,7 @@ export function ForecastRealityCard({ freeMoney, isNegative, fmt }: Readonly<For
         {totalsLoading ? (
           <div className="forecast-reality__skeleton" />
         ) : (
-          <div className="forecast-reality__tiles">
-            <div className="forecast-reality__tile">
-              <span className="forecast-reality__tile-label">Forecast free money</span>
-              <span className={cn('forecast-reality__tile-value', isNegative && 'forecast-reality__tile-value--negative')}>
-                {isNegative ? '−' : ''}
-                {fmt(freeMoney)}
-              </span>
-            </div>
-            <div className="forecast-reality__tile">
-              <span className="forecast-reality__tile-label">Actual avg spend</span>
-              <span className="forecast-reality__tile-value">
-                {avgMonthlySpend === null ? '—' : fmt(avgMonthlySpend)}
-              </span>
-            </div>
-            <div className="forecast-reality__tile">
-              <span className="forecast-reality__tile-label">Buffer / surplus</span>
-              {difference === null ? (
-                <span className="forecast-reality__tile-value">—</span>
-              ) : (
-                <span className="forecast-reality__tile-row">
-                  <span
-                    className={cn(
-                      'forecast-reality__tile-value',
-                      difference >= 0 ? 'forecast-reality__tile-value--positive' : 'forecast-reality__tile-value--negative',
-                    )}
-                  >
-                    {difference >= 0 ? '+' : '−'}
-                    {fmt(difference)}
-                  </span>
-                  <span
-                    className={cn(
-                      'forecast-reality__pill',
-                      difference >= 0 ? 'forecast-reality__pill--ok' : 'forecast-reality__pill--over',
-                    )}
-                  >
-                    {difference >= 0 ? 'On track, within budget' : 'Spending exceeds forecast'}
-                  </span>
-                </span>
-              )}
-            </div>
-          </div>
+          <StatTiles freeMoney={freeMoney} isNegative={isNegative} avgMonthlySpend={avgMonthlySpend} fmt={fmt} />
         )}
 
         <div className="forecast-reality__insights">
@@ -88,6 +47,59 @@ export function ForecastRealityCard({ freeMoney, isNegative, fmt }: Readonly<For
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+interface StatTilesProps {
+  freeMoney: number
+  isNegative: boolean
+  avgMonthlySpend: number | null
+  fmt: Fmt
+}
+
+function StatTiles({ freeMoney, isNegative, avgMonthlySpend, fmt }: Readonly<StatTilesProps>) {
+  const difference = avgMonthlySpend === null ? null : freeMoney - avgMonthlySpend
+
+  return (
+    <div className="forecast-reality__tiles">
+      <div className="forecast-reality__tile">
+        <span className="forecast-reality__tile-label">Forecast free money</span>
+        <span className={cn('forecast-reality__tile-value', isNegative && 'forecast-reality__tile-value--negative')}>
+          {isNegative ? '−' : ''}
+          {fmt(freeMoney)}
+        </span>
+      </div>
+      <div className="forecast-reality__tile">
+        <span className="forecast-reality__tile-label">Actual avg spend</span>
+        <span className="forecast-reality__tile-value">{avgMonthlySpend === null ? '—' : fmt(avgMonthlySpend)}</span>
+      </div>
+      <div className="forecast-reality__tile">
+        <span className="forecast-reality__tile-label">Buffer / surplus</span>
+        <BufferValue difference={difference} fmt={fmt} />
+      </div>
+    </div>
+  )
+}
+
+function BufferValue({ difference, fmt }: Readonly<{ difference: number | null; fmt: Fmt }>) {
+  if (difference === null) return <span className="forecast-reality__tile-value">—</span>
+
+  const onTrack = difference >= 0
+  return (
+    <span className="forecast-reality__tile-row">
+      <span
+        className={cn(
+          'forecast-reality__tile-value',
+          onTrack ? 'forecast-reality__tile-value--positive' : 'forecast-reality__tile-value--negative',
+        )}
+      >
+        {onTrack ? '+' : '−'}
+        {fmt(difference)}
+      </span>
+      <span className={cn('forecast-reality__pill', onTrack ? 'forecast-reality__pill--ok' : 'forecast-reality__pill--over')}>
+        {onTrack ? 'On track, within budget' : 'Spending exceeds forecast'}
+      </span>
+    </span>
   )
 }
 
