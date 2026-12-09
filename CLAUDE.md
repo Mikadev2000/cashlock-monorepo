@@ -92,6 +92,8 @@ ZAI_GLOBAL_REQUESTS_PER_DAY  # Z.AI calls per UTC day across all users (default 
 - Kotlin backend follows Controller → Service → Repository pattern
 - Frontend API layer: Axios client in `src/api/client.ts`, TanStack Query hooks in `src/api/`
 - UI components live in `src/components/ui/` — custom-built on `@base-ui/react` headless primitives, styled with SCSS using BEM naming and `--cl-*` design tokens (not shadcn/Tailwind)
+- Frontend folders: a page or component with more than one file gets its own folder (`X/X.tsx`, `X/X.scss`, plus its tests and helpers), and its sub-components go in `X/components/`, at every level. A component that is a single `.tsx` file needs no folder. Components with one user live with that user; only shared ones go in `src/components/`. Shared hooks go in `src/hooks/`
+- Frontend imports: `./` for the same folder or below, `@/` for everything else. No barrel (`index.ts`) files
 - Design tokens defined in `src/main.scss` (light) and `src/main-dark.scss` (dark, applied via `[data-mode="dark"]` on `<html>`); theme toggled via `ThemeContext`
 - Web client: supabase-js holds the session; `src/api/client.ts` sends the access token as `Authorization: Bearer`
 - Auth handled by Supabase — backend verifies Supabase-issued JWTs (ES256 via JWKS, issuer + audience checked), not self-managed tokens
