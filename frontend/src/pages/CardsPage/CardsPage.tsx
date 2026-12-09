@@ -8,7 +8,7 @@ import {
 } from 'ag-grid-community'
 import { Button } from '@/components/ui/Button/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
-import { CardModal } from '@/components/cards/CardModal/CardModal'
+import { CardModal } from './components/CardModal/CardModal'
 import { useCards, useArchiveCard, type CardDto } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { agTheme } from '@/lib/agTheme'

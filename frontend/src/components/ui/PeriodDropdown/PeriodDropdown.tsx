@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo } from 'react'
-import { useDismissOnOutside } from '@/components/ui/useDismissOnOutside'
+import { useDismissOnOutside } from '@/hooks/useDismissOnOutside'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { format, getYear, getMonth } from 'date-fns'

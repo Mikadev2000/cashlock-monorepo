@@ -14,10 +14,10 @@ import {
 import { Button } from '@/components/ui/Button/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
-import { CategoryModal } from '@/components/categories/CategoryModal/CategoryModal'
-import { SubcategoryModal } from '@/components/categories/SubcategoryModal/SubcategoryModal'
-import { BrandModal } from '@/components/categories/BrandModal/BrandModal'
-import { LocationModal } from '@/components/categories/LocationModal/LocationModal'
+import { CategoryModal } from '@/components/categories/CategoryModal'
+import { SubcategoryModal } from '@/components/categories/SubcategoryModal'
+import { BrandModal } from '@/components/categories/BrandModal'
+import { LocationModal } from '@/components/categories/LocationModal'
 import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal/DeleteConfirmationModal'
 import {
   useCategories,

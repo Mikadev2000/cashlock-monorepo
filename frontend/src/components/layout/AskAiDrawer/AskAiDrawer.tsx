@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronRight, Plus, X } from 'lucide-react'
 import { PromptInput } from '@/components/ui/PromptInput/PromptInput'
-import { SparklesIcon } from '@/components/ui/SparklesIcon/SparklesIcon'
+import { SparklesIcon } from '@/components/ui/SparklesIcon'
 import { AiChatError, streamAiChat } from '@/api/ai'
 import { buildHistory, type Exchange } from './history'
 import './AskAiDrawer.scss'
