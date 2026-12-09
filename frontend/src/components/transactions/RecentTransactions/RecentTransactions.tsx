@@ -32,7 +32,7 @@ export function RecentTransactions({ transactions, onAddTransaction }: RecentTra
     () =>
       [...transactions]
         .sort((a, b) => compareByDateThenCreated(b, a))
-        .slice(0, 10),
+        .slice(0, 7),
     [transactions],
   )
 
