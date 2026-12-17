@@ -12,9 +12,9 @@ interface AskAiDrawerProps {
 }
 
 const SUGGESTIONS = [
-  'How much did I spend this week?',
-  'What were my top categories this month?',
-  'How does this month compare to last month?',
+  'How much have I spent on coffee this year?',
+  'What changed most in my spending since last month?',
+  'Am I on track to spend more than last month?',
 ]
 
 export function AskAiDrawer({ isOpen, onClose }: AskAiDrawerProps) {
