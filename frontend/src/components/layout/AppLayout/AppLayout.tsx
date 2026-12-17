@@ -5,6 +5,7 @@ import { Sidebar } from '../Sidebar/Sidebar'
 import { AskAiDrawer } from '../AskAiDrawer/AskAiDrawer'
 import { Stack } from '../Stack/Stack'
 import { StackItem } from '../Stack/Stack.components'
+import { ServerStatusBanner } from './components/ServerStatusBanner/ServerStatusBanner'
 import { cn } from '@/lib/utils'
 import { withViewTransition } from '@/lib/viewTransition'
 import './AppLayout.scss'
@@ -71,6 +72,7 @@ export function AppLayout() {
           />
         )}
         <main className="app-layout__main">
+          <ServerStatusBanner />
           <Outlet />
         </main>
         {/* Like the sidebar slot: reserves the drawer's width in the row so the main
