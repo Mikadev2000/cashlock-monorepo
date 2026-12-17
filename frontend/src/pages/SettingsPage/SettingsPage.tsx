@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useCurrency, SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/context/CurrencyContext'
 import { Stack } from '@/components/layout/Stack/Stack'
 import { StackItem } from '@/components/layout/Stack/Stack.components'
+import { PayCycleCard } from './components/PayCycleCard/PayCycleCard'
 import './SettingsPage.scss'
 
 export function SettingsPage() {
@@ -117,6 +118,8 @@ export function SettingsPage() {
               </Button>
             </CardFooter>
           </Card>
+
+          <PayCycleCard />
 
           <Card>
             <CardHeader>

@@ -29,6 +29,7 @@ import { BrandModal } from '@/components/categories/BrandModal'
 import { LocationModal } from '@/components/categories/LocationModal'
 import type { Transaction, TransactionType } from '@/types/transaction'
 import { todayLocalISO } from '@/lib/dates'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
 import { useIdempotencyKey } from './useIdempotencyKey'
 import './TransactionModal.scss'
 
@@ -172,9 +173,9 @@ export function TransactionModal({ open, onOpenChange, initialData, forceCreate,
   const selectedCard = cards.find((c) => c.name === cardName)
   const derivedAccountName = selectedCard?.accountName ?? null
 
-  const today = useMemo(() => new Date(), [])
-  const currentYear  = today.getFullYear()
-  const currentMonth = today.getMonth() + 1
+  const { current: currentPeriod } = usePayPeriod()
+  const currentYear  = currentPeriod.year
+  const currentMonth = currentPeriod.month
   const selectedCategoryId = useMemo(
     () => type === 'EXPENSE' ? (categories.find((c) => c.name === categoryName)?.id ?? null) : null,
     [type, categoryName, categories],

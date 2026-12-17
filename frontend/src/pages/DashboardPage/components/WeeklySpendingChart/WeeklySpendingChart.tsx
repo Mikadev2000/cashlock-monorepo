@@ -4,7 +4,7 @@ import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
 import {
   addWeeks, startOfWeek, endOfWeek, eachDayOfInterval,
-  format, getMonth, getYear, getDaysInMonth, getDate,
+  format, getMonth, getYear,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -15,6 +15,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent }
 import { Button } from '@/components/ui/Button/Button'
 import { css, baseChartOptions, barChartTheme, barAxes, moneyTooltip } from '@/lib/chartOptions'
 import { useContentHeight } from '@/hooks/useContentHeight'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import { isSamePeriod, periodDayIndex, periodKeyFor, periodLength, periodRange } from '@/lib/periods'
 import './WeeklySpendingChart.scss'
 
 interface DayDatum {
@@ -37,6 +39,7 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
   const { contentRef, contentHeight } = useContentHeight(220)
 
   const today = useMemo(() => new Date(), [])
+  const { startDay } = usePayPeriod()
 
   const { weekStart, weekEnd } = useMemo(() => {
     const anchorDay = addWeeks(today, weekOffset)
@@ -63,6 +66,15 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
     `${weekEndYear}-01-01`, `${weekEndYear}-12-31`, { accountId }, { enabled: spansYears },
   )
   const isLoading = isYearLoading || (spansYears && isNextYearLoading)
+
+  // The average line covers the pay period the week starts in. That period can cross into
+  // another year, so fetch it on its own unless the year already loaded covers it.
+  const avgPeriod = useMemo(() => periodKeyFor(weekStart, startDay), [weekStart, startDay])
+  const avgRange = periodRange(avgPeriod, startDay)
+  const avgInLoadedYear = avgRange.from.startsWith(`${weekYear}-`) && avgRange.to.startsWith(`${weekYear}-`)
+  const { data: periodSums } = useSpendingByDay(
+    avgRange.from, avgRange.to, { accountId }, { enabled: !avgInLoadedYear },
+  )
 
   // Approaching the start of the year — warm the previous year so crossing Jan 1 is instant.
   useEffect(() => {
@@ -92,15 +104,15 @@ export function WeeklySpendingChart({ accountId }: WeeklySpendingChartProps = {}
   )
 
   const dailyAverage = useMemo(() => {
-    const monthPrefix = `${weekYear}-${String(weekMonth).padStart(2, '0')}-`
-    const total = (yearSums ?? [])
-      .filter(d => d.date.startsWith(monthPrefix))
+    const total = ((avgInLoadedYear ? yearSums : periodSums) ?? [])
+      .filter(d => d.date >= avgRange.from && d.date <= avgRange.to)
       .reduce((s, d) => s + d.total, 0)
-    const isCurrentMonth = weekYear === getYear(today) && weekMonth === getMonth(today) + 1
-    const daysInMonth  = getDaysInMonth(new Date(weekYear, weekMonth - 1, 1))
-    const daysElapsed  = isCurrentMonth ? getDate(today) : daysInMonth
+    const isCurrentPeriod = isSamePeriod(avgPeriod, periodKeyFor(today, startDay))
+    const daysElapsed = isCurrentPeriod
+      ? periodDayIndex(today, avgPeriod, startDay)
+      : periodLength(avgPeriod, startDay)
     return daysElapsed > 0 ? total / daysElapsed : 0
-  }, [yearSums, weekYear, weekMonth, today])
+  }, [avgInLoadedYear, yearSums, periodSums, avgRange.from, avgRange.to, avgPeriod, today, startDay])
 
   const chartData = useMemo<DayDatum[]>(() =>
     eachDayOfInterval({ start: weekStart, end: weekEnd }).map(day => ({

@@ -1,4 +1,7 @@
-import { differenceInCalendarMonths, format, getDate, getDaysInMonth, parseISO, startOfMonth, subMonths } from 'date-fns'
+import { addDays, format, parseISO } from 'date-fns'
+import {
+  periodDayIndex, periodKeyFor, periodLength, periodStart, shiftPeriod, type PeriodKey,
+} from '@/lib/periods'
 import type { ForecastData } from '@/api/forecast'
 import type { DaySum } from '@/api/analytics'
 
@@ -30,16 +33,25 @@ export function percentOf(part: number, income: number): number {
 }
 
 export interface BillActivityText {
-  /** True when a matching transaction exists in the current calendar month. */
+  /** True when a matching transaction exists in the current month (pay period). */
   addedThisMonth: boolean
   text: string
 }
 
-/** "Added 12 Nov · 1 month ago" for the newest matching transaction of a linked bill. */
-export function describeBillActivity(lastDate: string | null | undefined, today: Date): BillActivityText {
+const monthIndex = (k: PeriodKey) => k.year * 12 + k.month
+
+/**
+ * "Added 12 Nov · 1 month ago" for the newest matching transaction of a linked bill.
+ * Months follow the user's month start day (1 = calendar months).
+ */
+export function describeBillActivity(
+  lastDate: string | null | undefined,
+  today: Date,
+  startDay = 1,
+): BillActivityText {
   if (!lastDate) return { addedThisMonth: false, text: 'No matching transaction yet' }
   const date = parseISO(lastDate)
-  const months = differenceInCalendarMonths(today, date)
+  const months = monthIndex(periodKeyFor(today, startDay)) - monthIndex(periodKeyFor(date, startDay))
   let ago = ''
   if (months === 1) ago = ' · 1 month ago'
   else if (months > 1) ago = ` · ${months} months ago`
@@ -47,8 +59,13 @@ export function describeBillActivity(lastDate: string | null | undefined, today:
 }
 
 export interface CashFlowPoint {
-  /** Day of the month as a string, used as the category-axis key. */
+  /**
+   * Category-axis key: the day of the month ("12") for calendar months, otherwise the date
+   * ("15 Dec"), since a pay period can contain the same day number twice.
+   */
   label: string
+  /** The date this point is for, e.g. "12 Dec". */
+  dateLabel: string
   /** Free money spread evenly over the month, cumulative. */
   allowance: number
   /** Spending so far this month, cumulative; null for days that haven't happened. */
@@ -57,43 +74,46 @@ export interface CashFlowPoint {
   average: number | null
 }
 
-function cumulativeByDay(monthStart: Date, byDate: Map<string, number>): number[] {
-  const days = getDaysInMonth(monthStart)
+function cumulativeByDay(key: PeriodKey, startDay: number, byDate: Map<string, number>): number[] {
+  const start = periodStart(key, startDay)
   const out: number[] = []
   let running = 0
-  for (let d = 1; d <= days; d++) {
-    const key = format(new Date(monthStart.getFullYear(), monthStart.getMonth(), d), 'yyyy-MM-dd')
-    running += byDate.get(key) ?? 0
+  for (let i = 0; i < periodLength(key, startDay); i++) {
+    running += byDate.get(format(addDays(start, i), 'yyyy-MM-dd')) ?? 0
     out.push(running)
   }
   return out
 }
 
 /**
- * Day-by-day cumulative series for the current month: the forecast allowance, spending so far,
- * and the average pace over the previous [monthsBack] full months.
+ * Day-by-day cumulative series for the current month (pay period): the forecast allowance,
+ * spending so far, and the average pace over the previous [monthsBack] full months.
  */
 export function buildCashFlowSeries(
   freeMoney: number,
   today: Date,
   daySums: DaySum[],
   monthsBack = 3,
+  startDay = 1,
 ): CashFlowPoint[] {
   const byDate = new Map(daySums.map(d => [d.date, d.total]))
-  const thisMonth = startOfMonth(today)
-  const days = getDaysInMonth(thisMonth)
-  const todayDay = getDate(today)
-  const current = cumulativeByDay(thisMonth, byDate)
+  const thisPeriod = periodKeyFor(today, startDay)
+  const start = periodStart(thisPeriod, startDay)
+  const days = periodLength(thisPeriod, startDay)
+  const todayDay = periodDayIndex(today, thisPeriod, startDay)
+  const current = cumulativeByDay(thisPeriod, startDay, byDate)
   const previous = Array.from({ length: monthsBack }, (_, i) =>
-    cumulativeByDay(subMonths(thisMonth, i + 1), byDate),
+    cumulativeByDay(shiftPeriod(thisPeriod, -(i + 1)), startDay, byDate),
   )
   const budget = Math.max(freeMoney, 0)
 
   return Array.from({ length: days }, (_, i) => {
     const day = i + 1
+    const date = addDays(start, i)
     const avg = previous.reduce((sum, m) => sum + m[Math.min(day, m.length) - 1], 0) / (monthsBack || 1)
     return {
-      label: String(day),
+      label: startDay === 1 ? String(day) : format(date, 'd MMM'),
+      dateLabel: format(date, 'd MMM'),
       allowance: (budget * day) / days,
       actual: day <= todayDay ? current[i] : null,
       average: monthsBack > 0 ? avg : null,

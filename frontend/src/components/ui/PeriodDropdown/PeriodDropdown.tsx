@@ -2,14 +2,13 @@ import { useState, useRef, useCallback, useMemo } from 'react'
 import { useDismissOnOutside } from '@/hooks/useDismissOnOutside'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
-import { format, getYear, getMonth } from 'date-fns'
 import { cn } from '@/lib/utils'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import { formatPeriodLabel, isSamePeriod, shiftPeriod, type PeriodKey } from '@/lib/periods'
 import './PeriodDropdown.scss'
 
-export interface PeriodOption {
-  year: number
-  month: number // 1-indexed
-}
+/** A budgeting period, keyed by the month it starts in (see `@/lib/periods`). */
+export type PeriodOption = PeriodKey
 
 interface PeriodDropdownProps {
   selected: PeriodOption
@@ -22,19 +21,12 @@ export function PeriodDropdown({ selected, onSelect }: PeriodDropdownProps) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const today = useMemo(() => new Date(), [])
-  const todayYear  = getYear(today)
-  const todayMonth = getMonth(today) + 1
+  const { startDay, current } = usePayPeriod()
 
-  const months = useMemo<PeriodOption[]>(() => {
-    const result: PeriodOption[] = []
-    const cursor = new Date(todayYear, todayMonth - 1, 1)
-    for (let i = 0; i < 24; i++) {
-      result.push({ year: getYear(cursor), month: getMonth(cursor) + 1 })
-      cursor.setMonth(cursor.getMonth() - 1)
-    }
-    return result
-  }, [todayYear, todayMonth])
+  const months = useMemo<PeriodOption[]>(
+    () => Array.from({ length: 24 }, (_, i) => shiftPeriod(current, -i)),
+    [current],
+  )
 
   const open = useCallback(() => {
     if (triggerRef.current) {
@@ -50,7 +42,7 @@ export function PeriodDropdown({ selected, onSelect }: PeriodDropdownProps) {
 
   useDismissOnOutside(isOpen, setIsOpen, triggerRef, dropdownRef)
 
-  const triggerLabel = format(new Date(selected.year, selected.month - 1, 1), 'MMMM yyyy')
+  const triggerLabel = formatPeriodLabel(selected, startDay)
 
   return (
     <>
@@ -78,12 +70,9 @@ export function PeriodDropdown({ selected, onSelect }: PeriodDropdownProps) {
           >
             <div className="period-dropdown__list">
               {months.map((option) => {
-                const isSelected = option.year === selected.year && option.month === selected.month
-                const isCurrent  = option.year === todayYear && option.month === todayMonth
-                const monthDate  = new Date(option.year, option.month - 1, 1)
-                const label = isCurrent
-                  ? `This Month · ${format(monthDate, 'MMMM yyyy')}`
-                  : format(monthDate, 'MMMM yyyy')
+                const isSelected = isSamePeriod(option, selected)
+                const periodLabel = formatPeriodLabel(option, startDay)
+                const label = isSamePeriod(option, current) ? `This Month · ${periodLabel}` : periodLabel
                 return (
                   <button
                     key={`${option.year}-${option.month}`}

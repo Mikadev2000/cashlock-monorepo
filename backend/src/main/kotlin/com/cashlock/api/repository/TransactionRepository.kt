@@ -5,7 +5,6 @@ import com.cashlock.api.model.TransactionType
 import com.cashlock.api.model.analytics.DaySumProjection
 import com.cashlock.api.model.analytics.GroupSumProjection
 import com.cashlock.api.model.analytics.LastDateProjection
-import com.cashlock.api.model.analytics.MonthlySpendProjection
 import com.cashlock.api.model.analytics.YearSumProjection
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -207,21 +206,22 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("accountId") accountId: UUID? = null,
     ): List<GroupSumProjection>
 
+    /** Daily expense totals; callers bucket them into (possibly pay-cycle) periods. */
     @Query("""
-        SELECT YEAR(t.date) as year, MONTH(t.date) as month, COALESCE(SUM(t.amount), 0) as total
+        SELECT t.date as date, COALESCE(SUM(t.amount), 0) as total
         FROM Transaction t
         WHERE t.userId = :userId
           AND t.categoryId = :categoryId
           AND t.type = 'EXPENSE'
           AND t.date BETWEEN :from AND :to
-        GROUP BY YEAR(t.date), MONTH(t.date)
+        GROUP BY t.date
     """)
-    fun sumByCategoryMonthly(
+    fun sumByCategoryByDay(
         @Param("userId") userId: UUID,
         @Param("categoryId") categoryId: UUID,
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
-    ): List<MonthlySpendProjection>
+    ): List<DaySumProjection>
 
     @Query("""
         SELECT COALESCE(SUM(t.amount), 0)
@@ -273,21 +273,22 @@ interface TransactionRepository : JpaRepository<Transaction, UUID> {
         @Param("type") type: TransactionType,
     ): BigDecimal
 
+    /** Daily expense totals; callers bucket them into (possibly pay-cycle) periods. */
     @Query("""
-        SELECT YEAR(t.date) as year, MONTH(t.date) as month, COALESCE(SUM(t.amount), 0) as total
+        SELECT t.date as date, COALESCE(SUM(t.amount), 0) as total
         FROM Transaction t
         WHERE t.userId = :userId
           AND t.subcategoryId = :subcategoryId
           AND t.type = 'EXPENSE'
           AND t.date BETWEEN :from AND :to
-        GROUP BY YEAR(t.date), MONTH(t.date)
+        GROUP BY t.date
     """)
-    fun sumBySubcategoryMonthly(
+    fun sumBySubcategoryByDay(
         @Param("userId") userId: UUID,
         @Param("subcategoryId") subcategoryId: UUID,
         @Param("from") from: LocalDate,
         @Param("to") to: LocalDate,
-    ): List<MonthlySpendProjection>
+    ): List<DaySumProjection>
 
     @Query("""
         SELECT t FROM Transaction t

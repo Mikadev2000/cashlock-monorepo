@@ -1,0 +1,61 @@
+.pay-cycle-card {
+  &__days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--cl-size-space-1);
+  }
+
+  &__day {
+    padding: var(--cl-size-space-1) 0;
+    border-radius: var(--cl-size-radius-3);
+    border: 1px solid var(--cl-colour-border);
+    background: transparent;
+    font-size: var(--cl-size-font-14);
+    font-weight: var(--cl-font-weight-semi);
+    color: var(--cl-colour-text);
+    cursor: pointer;
+    transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+
+    &:hover {
+      background-color: var(--cl-colour-surface-secondary);
+    }
+
+    &--active {
+      border-color: var(--cl-colour-primary, #4f46e5);
+      background-color: var(--cl-colour-surface-secondary);
+      color: var(--cl-colour-primary, #4f46e5);
+    }
+  }
+
+  &__preview,
+  &__hint {
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-text-muted);
+    margin: var(--cl-size-space-3) 0 0;
+
+    strong {
+      color: var(--cl-colour-text);
+      font-weight: var(--cl-font-weight-semi);
+    }
+  }
+
+  &__hint {
+    margin-top: var(--cl-size-space-1);
+  }
+
+  &__error {
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-error-text);
+    margin: var(--cl-size-space-2) 0 0;
+  }
+
+  &__success {
+    font-size: var(--cl-size-font-12);
+    color: var(--cl-colour-success-text);
+    margin: var(--cl-size-space-2) 0 0;
+  }
+
+  &__footer {
+    justify-content: flex-end;
+  }
+}

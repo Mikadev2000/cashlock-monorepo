@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
-import { startOfMonth, format } from 'date-fns'
+import { format } from 'date-fns'
 import { useTopGroups } from '@/api/analytics'
 import { useCards } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -9,6 +9,8 @@ import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import { css, baseChartOptions, moneyTooltip } from '@/lib/chartOptions'
 import { useContentHeight } from '@/hooks/useContentHeight'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import { periodRange } from '@/lib/periods'
 import './CardBreakdownChart.scss'
 
 interface CardDatum {
@@ -29,7 +31,8 @@ export function CardBreakdownChart({ accountId }: CardBreakdownChartProps) {
   const { contentRef, contentHeight } = useContentHeight(280)
 
   const today = useMemo(() => new Date(), [])
-  const from = useMemo(() => format(startOfMonth(today), 'yyyy-MM-dd'), [today])
+  const { startDay, current } = usePayPeriod()
+  const from = periodRange(current, startDay).from
   const to = useMemo(() => format(today, 'yyyy-MM-dd'), [today])
 
   const { data: allCards } = useCards()

@@ -22,6 +22,7 @@ import java.util.UUID
 @Component
 class AiContextBuilder(
     private val analytics: AnalyticsService,
+    private val settings: UserSettingsService,
     private val mapper: JsonMapper,
 ) {
 
@@ -36,18 +37,20 @@ class AiContextBuilder(
         val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val lastWeekStart = weekStart.minusWeeks(1)
         val lastWeekEnd = weekStart.minusDays(1)
-        val thisMonth = YearMonth.from(today)
+        val periods = settings.periodsFor(userId)
+        val thisMonth = periods.keyFor(today)
         val lastMonth = thisMonth.minusMonths(1)
 
         val summary = linkedMapOf<String, Any>(
             "today" to today.toString(),
             "todayDayOfWeek" to today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK),
             "currency" to "GBP",
+            "monthStartDay" to periods.startDay,
             "thisWeek" to week(userId, weekStart, today),
             "lastWeek" to week(userId, lastWeekStart, lastWeekEnd),
-            "thisMonth" to month(userId, thisMonth.atDay(1), today, thisMonth),
-            "lastMonth" to month(userId, lastMonth.atDay(1), lastMonth.atEndOfMonth(), lastMonth),
-            "monthlyTrend" to monthlyTrend(userId, thisMonth, today),
+            "thisMonth" to month(userId, periods.start(thisMonth), today, thisMonth),
+            "lastMonth" to month(userId, periods.start(lastMonth), periods.end(lastMonth), lastMonth),
+            "monthlyTrend" to monthlyTrend(userId, periods, thisMonth, today),
         )
         return mapper.writeValueAsString(summary)
     }
@@ -72,14 +75,19 @@ class AiContextBuilder(
         "topBrandsByExpense" to groups(userId, from, to, GroupBy.BRAND, TOP_BRANDS, NO_BRAND),
     )
 
-    /** Expense and income per month for the last [TREND_MONTHS] months, oldest first. */
-    private fun monthlyTrend(userId: UUID, thisMonth: YearMonth, today: LocalDate) =
+    /**
+     * Expense and income per month for the last [TREND_MONTHS] months, oldest first.
+     * Months follow the user's month start day, so each entry carries its real dates.
+     */
+    private fun monthlyTrend(userId: UUID, periods: PayPeriods, thisMonth: YearMonth, today: LocalDate) =
         (TREND_MONTHS - 1 downTo 0).map { back ->
             val ym = thisMonth.minusMonths(back)
-            val from = ym.atDay(1)
-            val to = if (back == 0L) today else ym.atEndOfMonth()
+            val from = periods.start(ym)
+            val to = if (back == 0L) today else periods.end(ym)
             linkedMapOf(
                 "month" to ym.toString(),
+                "from" to from.toString(),
+                "to" to to.toString(),
                 "expenseTotal" to total(userId, from, to, TransactionType.EXPENSE),
                 "incomeTotal" to total(userId, from, to, TransactionType.INCOME),
             )

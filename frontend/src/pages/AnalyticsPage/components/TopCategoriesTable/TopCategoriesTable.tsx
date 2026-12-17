@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, type ColDef, type CellStyle } from 'ag-grid-community'
-import { format, startOfMonth, endOfMonth, getYear, getMonth } from 'date-fns'
 import { useInsights, useTopGroups, type GroupBy, type GroupSum } from '@/api/analytics'
 import { useCategoryIconMap, withIcon } from '@/api/reference'
 import { useCurrency } from '@/context/CurrencyContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card/Card'
 import { agTheme } from '@/lib/agTheme'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import { formatPeriodLabel, periodRange } from '@/lib/periods'
 import './TopCategoriesTable.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
@@ -65,16 +66,10 @@ export function TopCategoriesTable({ title, groupByField, columnLabel, barColor,
   const { currencySymbol } = useCurrency()
   const { catIconMap, subIconMap } = useCategoryIconMap()
 
-  const today = useMemo(() => new Date(), [])
-  const resolvedYear  = year  ?? getYear(today)
-  const resolvedMonth = month ?? (getMonth(today) + 1)
-  const selectedDate  = useMemo(
-    () => new Date(resolvedYear, resolvedMonth - 1, 1),
-    [resolvedYear, resolvedMonth],
-  )
-  const monthLabel = allTime ? 'All time' : format(selectedDate, 'MMMM yyyy')
-  const monthStart = format(startOfMonth(selectedDate), 'yyyy-MM-dd')
-  const monthEnd   = format(endOfMonth(selectedDate),   'yyyy-MM-dd')
+  const { startDay, current } = usePayPeriod()
+  const period = { year: year ?? current.year, month: month ?? current.month }
+  const monthLabel = allTime ? 'All time' : formatPeriodLabel(period, startDay)
+  const { from: monthStart, to: monthEnd } = periodRange(period, startDay)
 
   const { data: insightsData, isLoading: isInsightsLoading } = useInsights({ accountId }, { enabled: allTime })
   const { data: monthGroups, isLoading: isMonthLoading } = useTopGroups(

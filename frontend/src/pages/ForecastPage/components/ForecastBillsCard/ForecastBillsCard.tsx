@@ -10,6 +10,7 @@ import { BillPicker } from './components/BillPicker/BillPicker'
 import { isLinked } from './billOptions'
 import { describeBillActivity, parseAmount } from '@/pages/ForecastPage/forecastMath'
 import type { Fmt, UpdateFn } from '@/pages/ForecastPage/forecastShared'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
 import './ForecastBillsCard.scss'
 
 interface ForecastBillsCardProps {
@@ -23,6 +24,7 @@ export function ForecastBillsCard({ data, update, totalBills, fmt }: Readonly<Fo
   const { currencySymbol } = useCurrency()
   const { data: activity } = useBillActivity()
   const today = useMemo(() => new Date(), [])
+  const { startDay } = usePayPeriod()
 
   function addBill() {
     update(d => ({ ...d, bills: [...d.bills, { id: crypto.randomUUID(), name: '', amount: 0 }] }))
@@ -59,7 +61,7 @@ export function ForecastBillsCard({ data, update, totalBills, fmt }: Readonly<Fo
               // Only linked bills that have been saved have a "last added" date to show.
               const hasActivity = isLinked(bill) && (activity?.has(bill.id) ?? false)
               const lastDate = hasActivity ? (activity?.get(bill.id) ?? null) : null
-              const status = hasActivity ? describeBillActivity(lastDate, today) : null
+              const status = hasActivity ? describeBillActivity(lastDate, today, startDay) : null
               return (
                 <li key={bill.id} className="forecast-bills__row">
                   <div className="forecast-bills__main">

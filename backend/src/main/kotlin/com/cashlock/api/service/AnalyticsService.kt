@@ -33,6 +33,7 @@ class AnalyticsService(
     private val brandRepo: BrandRepository,
     private val accountRepo: AccountRepository,
     private val cardRepo: CardRepository,
+    private val settings: UserSettingsService,
 ) {
 
     companion object {
@@ -120,24 +121,25 @@ class AnalyticsService(
         userId: UUID, year: Int, month: Int,
         type: TransactionType, cardId: UUID?, accountId: UUID? = null,
     ): MonthStatsDto {
+        val periods    = settings.periodsFor(userId)
         val ym = YearMonth.of(year, month)
-        val monthStart = ym.atDay(1)
-        val monthEnd   = ym.atEndOfMonth()
+        val monthStart = periods.start(ym)
+        val monthEnd   = periods.end(ym)
         val today      = LocalDate.now()
-        val isCurrentMonth = ym == YearMonth.from(today)
+        val isCurrentMonth = ym == periods.keyFor(today)
         val cutoffDay  = if (isCurrentMonth) today else monthEnd
 
         val total = txRepo.sumForPeriod(userId, monthStart, cutoffDay, type, cardId, accountId)
 
         val prevYm = ym.minusMonths(1)
         val prevMonthTotal = txRepo.sumForPeriod(
-            userId, prevYm.atDay(1), prevYm.atEndOfMonth(), type, cardId, accountId
+            userId, periods.start(prevYm), periods.end(prevYm), type, cardId, accountId
         )
 
-        val yearStart = LocalDate.of(year, 1, 1)
+        val yearStart = periods.yearStart(year)
         val yearTotal = txRepo.sumForPeriod(userId, yearStart, cutoffDay, type, cardId, accountId)
 
-        val prevYearStart = LocalDate.of(year - 1, 1, 1)
+        val prevYearStart = periods.yearStart(year - 1)
         val prevYearCutoff = cutoffDay.minusYears(1)
         val prevYearSamePeriodTotal = txRepo.sumForPeriod(
             userId, prevYearStart, prevYearCutoff, type, cardId, accountId
@@ -163,9 +165,10 @@ class AnalyticsService(
     }
 
     fun savingsRate(userId: UUID, year: Int, month: Int): SavingsRateDto {
+        val periods = settings.periodsFor(userId)
         val ym = YearMonth.of(year, month)
-        val from = ym.atDay(1)
-        val to = ym.atEndOfMonth()
+        val from = periods.start(ym)
+        val to = periods.end(ym)
 
         val incomeTotal = txRepo.sumForPeriod(userId, from, to, TransactionType.INCOME, null)
 

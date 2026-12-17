@@ -23,6 +23,7 @@ class AccountBudgetService(
     private val budgetRepo: AccountBudgetRepository,
     private val accountRepo: AccountRepository,
     private val txRepo: TransactionRepository,
+    private val settings: UserSettingsService,
 ) {
 
     fun listForPeriod(userId: UUID, year: Int, month: Int): List<AccountBudgetDto> {
@@ -30,9 +31,10 @@ class AccountBudgetService(
         if (budgets.isEmpty()) return emptyList()
         val accountIds = budgets.map { it.accountId }.toSet()
         val accounts = accountRepo.findAllById(accountIds).associateBy { it.id }
+        val periods = settings.periodsFor(userId)
         return budgets.mapNotNull { budget ->
             val account = accounts[budget.accountId] ?: return@mapNotNull null
-            val progress = computeProgress(budget, userId, year, month)
+            val progress = computeProgress(budget, userId, year, month, periods)
             budget.toDto(account, progress)
         }
     }
@@ -41,6 +43,8 @@ class AccountBudgetService(
         if (budgetRepo.existsByUserIdAndAccountId(userId, dto.accountId)) return null
         val account = accountRepo.findById(dto.accountId).orElse(null) ?: return null
         if (account.userId != userId) return null
+        val periods = settings.periodsFor(userId)
+        val current = periods.keyFor(LocalDate.now())
         val budget = budgetRepo.save(
             AccountBudget(
                 userId     = userId,
@@ -48,11 +52,10 @@ class AccountBudgetService(
                 amount     = dto.amount,
                 budgetType = dto.budgetType,
                 period     = dto.period,
-                startDate  = LocalDate.now().withDayOfMonth(1),
+                startDate  = periods.start(current),
             )
         )
-        val today = LocalDate.now()
-        val progress = computeProgress(budget, userId, today.year, today.monthValue)
+        val progress = computeProgress(budget, userId, current.year, current.monthValue, periods)
         return budget.toDto(account, progress)
     }
 
@@ -71,8 +74,9 @@ class AccountBudgetService(
                 startDate  = existing.startDate,
             )
         )
-        val today = LocalDate.now()
-        val progress = computeProgress(updated, userId, today.year, today.monthValue)
+        val periods = settings.periodsFor(userId)
+        val current = periods.keyFor(LocalDate.now())
+        val progress = computeProgress(updated, userId, current.year, current.monthValue, periods)
         return updated.toDto(account, progress)
     }
 
@@ -83,11 +87,13 @@ class AccountBudgetService(
         return true
     }
 
-    private fun computeProgress(budget: AccountBudget, userId: UUID, year: Int, month: Int): BigDecimal {
+    private fun computeProgress(
+        budget: AccountBudget, userId: UUID, year: Int, month: Int, periods: PayPeriods,
+    ): BigDecimal {
         val (from, to) = when (budget.period) {
             AccountBudgetPeriod.MONTHLY -> {
                 val ym = YearMonth.of(year, month)
-                ym.atDay(1) to ym.atEndOfMonth()
+                periods.start(ym) to periods.end(ym)
             }
             AccountBudgetPeriod.WEEKLY -> {
                 val today = LocalDate.now()

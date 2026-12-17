@@ -14,20 +14,20 @@ import { AccountBudgetModal } from '@/components/AccountBudgetModal/AccountBudge
 import { useAccounts, useArchiveAccount, ACCOUNT_TYPE_LABELS, type AccountDto } from '@/api/reference'
 import { useAccountBudgets } from '@/api/accounts'
 import { useCurrency } from '@/context/CurrencyContext'
-import { getYear, getMonth } from 'date-fns'
 import { agTheme } from '@/lib/agTheme'
 import { Stack } from '@/components/layout/Stack/Stack'
 import { StackItem } from '@/components/layout/Stack/Stack.components'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
 import './AccountsPage.scss'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
 export function AccountsPage() {
   const navigate = useNavigate()
-  const today = useMemo(() => new Date(), [])
+  const { current } = usePayPeriod()
   const { data: accounts = [], isLoading } = useAccounts()
   const { mutate: archiveAccount } = useArchiveAccount()
-  const { data: budgets = [] } = useAccountBudgets(getYear(today), getMonth(today) + 1)
+  const { data: budgets = [] } = useAccountBudgets(current.year, current.month)
   const { currency } = useCurrency()
 
   const [addOpen, setAddOpen] = useState(false)

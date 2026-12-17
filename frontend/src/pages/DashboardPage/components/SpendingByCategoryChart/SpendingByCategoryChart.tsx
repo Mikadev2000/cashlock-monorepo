@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
-import { format, startOfMonth, endOfMonth, addMonths } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { spendingByCategoryOptions, useSpendingByCategory } from '@/api/analytics'
 import { useCategoryIconMap, withIcon } from '@/api/reference'
@@ -12,6 +11,8 @@ import { useTheme } from '@/context/ThemeContext'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/Card/Card'
 import { Button } from '@/components/ui/Button/Button'
 import { css } from '@/lib/chartOptions'
+import { formatPeriodLabel, periodRange, shiftPeriod } from '@/lib/periods'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
 import './SpendingByCategoryChart.scss'
 
 const SLICE_COLOUR_TOKENS = [
@@ -44,23 +45,18 @@ export function SpendingByCategoryChart({ accountId }: SpendingByCategoryChartPr
   const queryClient = useQueryClient()
   const [monthOffset, setMonthOffset] = useState(0)
 
-  const today = useMemo(() => new Date(), [])
-  const anchor = useMemo(() => addMonths(today, monthOffset), [today, monthOffset])
-  const monthStartKey = format(startOfMonth(anchor), 'yyyy-MM-dd')
-  const monthEndKey   = format(endOfMonth(anchor),   'yyyy-MM-dd')
+  const { startDay, current } = usePayPeriod()
+  const period = useMemo(() => shiftPeriod(current, monthOffset), [current, monthOffset])
+  const { from: monthStartKey, to: monthEndKey } = periodRange(period, startDay)
 
   const { data: groupSums, isLoading } = useSpendingByCategory(monthStartKey, monthEndKey, { accountId })
   const { catIconMap } = useCategoryIconMap()
 
   // Warm the previous month so stepping back is instant
   useEffect(() => {
-    const prev = addMonths(anchor, -1)
-    queryClient.prefetchQuery(spendingByCategoryOptions(
-      format(startOfMonth(prev), 'yyyy-MM-dd'),
-      format(endOfMonth(prev), 'yyyy-MM-dd'),
-      { accountId },
-    ))
-  }, [queryClient, anchor, accountId])
+    const prev = periodRange(shiftPeriod(period, -1), startDay)
+    queryClient.prefetchQuery(spendingByCategoryOptions(prev.from, prev.to, { accountId }))
+  }, [queryClient, period, startDay, accountId])
 
   const slices = useMemo<Slice[]>(() => {
     const rows = (groupSums ?? []).map(g => ({
@@ -89,7 +85,7 @@ export function SpendingByCategoryChart({ accountId }: SpendingByCategoryChartPr
   }, [groupSums, catIconMap])
 
   const monthTotal = slices.reduce((s, d) => s + d.value, 0)
-  const monthLabel = format(anchor, 'MMMM yyyy')
+  const monthLabel = formatPeriodLabel(period, startDay)
   const canGoForward = monthOffset < 0
 
   const resolvedFills = useMemo(
