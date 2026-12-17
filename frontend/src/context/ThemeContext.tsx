@@ -20,7 +20,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme])
 
   function toggleTheme() {
-    setTheme((t) => (t === 'light' ? 'dark' : 'light'))
+    const next = theme === 'light' ? 'dark' : 'light'
+    // Set before the state, not only in the effect: charts read the CSS tokens while
+    // rendering, and the effect runs after that, so they would get the old theme's colours.
+    document.documentElement.dataset.mode = next
+    setTheme(next)
   }
 
   return (

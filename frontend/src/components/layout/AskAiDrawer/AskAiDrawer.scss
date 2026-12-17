@@ -114,6 +114,10 @@
     background-repeat: no-repeat;
     background-position: center top;
     background-size: cover;
+
+    [data-mode="dark"] & {
+      background-image: url('../../../assets/ask-ai-background-dark.svg');
+    }
   }
 
   // Empty state: the intro centres in the space left above the suggestions,
