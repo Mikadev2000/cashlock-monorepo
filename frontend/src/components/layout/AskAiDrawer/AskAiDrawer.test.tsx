@@ -50,9 +50,9 @@ describe('AskAiDrawer', () => {
     const user = userEvent.setup()
     render(<AskAiDrawer isOpen onClose={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'How much did I spend this week?' }))
+    await user.click(screen.getByRole('button', { name: 'How much have I spent on coffee this year?' }))
 
-    expect(streamMock.mock.calls[0][0]).toEqual([{ role: 'user', content: 'How much did I spend this week?' }])
+    expect(streamMock.mock.calls[0][0]).toEqual([{ role: 'user', content: 'How much have I spent on coffee this year?' }])
   })
 
   it('shows the error and leaves the failed exchange out of the history', async () => {
