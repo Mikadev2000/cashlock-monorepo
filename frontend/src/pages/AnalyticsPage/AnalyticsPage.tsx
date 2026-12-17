@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { getYear, getMonth } from 'date-fns'
 import { Tabs, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/Tabs/Tabs'
 import { MonthlySpendingChart } from './components/MonthlySpendingChart/MonthlySpendingChart'
 import { MonthStatsRow } from './components/MonthStatsRow/MonthStatsRow'
@@ -9,15 +8,16 @@ import { BudgetAnalyticsPanel } from './components/BudgetAnalyticsPanel/BudgetAn
 import { AccountDropdown } from '@/components/ui/AccountDropdown/AccountDropdown'
 import { useAccounts } from '@/api/reference'
 import { Stack } from '@/components/layout/Stack/Stack'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import type { PeriodKey } from '@/lib/periods'
 import './AnalyticsPage.scss'
 
 export function AnalyticsPage() {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
-  const today = useMemo(() => new Date(), [])
-  const [selectedPeriod, setSelectedPeriod] = useState({
-    year: getYear(today),
-    month: getMonth(today) + 1,
-  })
+  const { current } = usePayPeriod()
+  // null follows the current period, so it stays right once settings load or change.
+  const [pickedPeriod, setPickedPeriod] = useState<PeriodKey | null>(null)
+  const selectedPeriod = pickedPeriod ?? current
   const { data: accountsData = [] } = useAccounts()
 
   const accountOptions = useMemo(
@@ -62,7 +62,7 @@ export function AnalyticsPage() {
                 accountId={selectedAccountId}
                 year={selectedPeriod.year}
                 selectedMonth={selectedPeriod.month}
-                onSelectPeriod={setSelectedPeriod}
+                onSelectPeriod={setPickedPeriod}
               />
             </div>
             <TopCategoriesTable

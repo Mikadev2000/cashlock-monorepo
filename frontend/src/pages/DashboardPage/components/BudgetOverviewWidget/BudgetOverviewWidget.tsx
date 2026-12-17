@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router'
-import { getYear, getMonth } from 'date-fns'
 import { PiggyBank } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card/Card'
 import { useBudgets } from '@/api/budgets'
 import { useCurrency } from '@/context/CurrencyContext'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
 import './BudgetOverviewWidget.scss'
 
 const SIZE = 72
@@ -19,11 +19,8 @@ function progressStatus(percentUsed: number): 'warning' | 'danger' | undefined {
 }
 
 export function BudgetOverviewWidget() {
-  const today = useMemo(() => new Date(), [])
-  const year = getYear(today)
-  const month = getMonth(today) + 1
-
-  const { data: budgets = [], isLoading } = useBudgets(year, month)
+  const { current } = usePayPeriod()
+  const { data: budgets = [], isLoading } = useBudgets(current.year, current.month)
   const { currency } = useCurrency()
   const navigate = useNavigate()
 

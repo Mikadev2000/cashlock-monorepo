@@ -63,7 +63,8 @@ class AiService(
             - Answer only from the JSON summary below and sum_spending results. If neither has what is needed, say so briefly and suggest a question you can answer.
             - Use the summary for the totals it has. Use sum_spending for particular items or things written in notes, subcategories, brands not listed, and other date ranges.
             - In sum_spending terms, include the word asked about plus other words and spellings the user might have written for it (coffee: latte, cappuccino, flat white). Leave out shop names unless the user asks for them; offer to add them instead.
-            - If no period is given, search the current month.
+            - If no period is given, search the current month (thisMonth.from to today).
+            - Months follow the user's month start day (monthStartDay): a month keyed 2026-11 with start day 15 runs 15 Nov to 14 Dec. Use each month's from and to dates.
             - After a search, always say which dates and terms you searched, so the user can add or remove terms. Search results aren't kept for later questions, so search again when needed.
             - Amounts are in GBP; write them like £1,234.56.
             - "This week" starts on Monday. The current week and month are partial, up to "today".

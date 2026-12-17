@@ -124,3 +124,31 @@ describe('buildCashFlowSeries', () => {
     expect(buildCashFlowSeries(-50, today, [])[10].allowance).toBe(0)
   })
 })
+
+describe('pay-cycle months (start day 15)', () => {
+  const today = new Date(2026, 11, 3) // 3 Dec 2026: inside the 15 Nov – 14 Dec period
+
+  it('counts months by pay period for bill activity', () => {
+    expect(describeBillActivity('2026-11-20', today, 15)).toEqual({ addedThisMonth: true, text: 'Added 20 Nov' })
+    expect(describeBillActivity('2026-11-14', today, 15)).toEqual({ addedThisMonth: false, text: 'Added 14 Nov · 1 month ago' })
+  })
+
+  it('runs the cash-flow series over the pay period', () => {
+    const sums = [
+      { date: '2026-11-14', total: 99 }, // previous period: not in this one
+      { date: '2026-11-15', total: 10 },
+      { date: '2026-12-03', total: 5 },
+      { date: '2026-10-16', total: 30 }, // previous periods' 2nd day
+      { date: '2026-09-16', total: 30 },
+      { date: '2026-08-16', total: 30 },
+    ]
+    const series = buildCashFlowSeries(300, today, sums, 3, 15)
+
+    expect(series).toHaveLength(30) // 15 Nov – 14 Dec
+    expect(series[0]).toMatchObject({ label: '15 Nov', dateLabel: '15 Nov', actual: 10 })
+    expect(series[18]).toMatchObject({ label: '3 Dec', actual: 15 }) // today, day 19
+    expect(series[19].actual).toBeNull()
+    expect(series[1].average).toBe(30)
+    expect(series[29].allowance).toBeCloseTo(300)
+  })
+})

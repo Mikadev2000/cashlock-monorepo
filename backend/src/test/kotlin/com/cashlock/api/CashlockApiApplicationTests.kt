@@ -3,6 +3,7 @@ package com.cashlock.api
 import com.cashlock.api.crypto.generateKeysetJson
 import com.cashlock.api.repository.TransactionRepository
 import com.cashlock.api.service.SpendingSearchService
+import com.cashlock.api.service.UserSettingsService
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -38,6 +39,24 @@ class CashlockApiApplicationTests {
 		assertEquals(0, txRepo.lastExpenseDateByCategory(user, ids, today).size)
 		assertEquals(0, txRepo.lastExpenseDateBySubcategory(user, ids, today).size)
 		assertEquals(0, txRepo.lastExpenseDateByBrand(user, ids, today).size)
+	}
+
+	@Test
+	fun budgetDailySpendQueriesRun() {
+		// Validates the per-day budget spend queries (bucketed into pay periods in Kotlin); a made-up user has no rows.
+		val user = UUID.randomUUID()
+		val today = LocalDate.now()
+		assertEquals(0, txRepo.sumByCategoryByDay(user, UUID.randomUUID(), today.minusMonths(2), today).size)
+		assertEquals(0, txRepo.sumBySubcategoryByDay(user, UUID.randomUUID(), today.minusMonths(2), today).size)
+	}
+
+	@Autowired
+	private lateinit var userSettings: UserSettingsService
+
+	@Test
+	fun userSettingsDefaultToCalendarMonths() {
+		// Reads app.user_settings through the backend role; a user without a row starts months on the 1st.
+		assertEquals(1, userSettings.get(UUID.randomUUID()).monthStartDay)
 	}
 
 	@Test

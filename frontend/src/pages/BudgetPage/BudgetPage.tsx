@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { getYear, getMonth } from 'date-fns'
 import { Plus, PiggyBank, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/Button/Button'
 import { PeriodDropdown } from '@/components/ui/PeriodDropdown/PeriodDropdown'
@@ -14,14 +13,15 @@ import { useAccounts } from '@/api/reference'
 import type { BudgetDto } from '@/api/budgets'
 import type { AccountDto } from '@/api/reference'
 import { Stack } from '@/components/layout/Stack/Stack'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import type { PeriodKey } from '@/lib/periods'
 import './BudgetPage.scss'
 
 export function BudgetPage() {
-  const today = useMemo(() => new Date(), [])
-  const [selectedPeriod, setSelectedPeriod] = useState({
-    year: getYear(today),
-    month: getMonth(today) + 1,
-  })
+  const { current } = usePayPeriod()
+  // null follows the current period, so it stays right once settings load or change.
+  const [pickedPeriod, setPickedPeriod] = useState<PeriodKey | null>(null)
+  const selectedPeriod = pickedPeriod ?? current
 
   const { data: budgets = [], isLoading } = useBudgets(selectedPeriod.year, selectedPeriod.month)
   const { mutate: deleteBudget } = useDeleteBudget()
@@ -75,7 +75,7 @@ export function BudgetPage() {
           <Stack justifyContent="space-between" alignItems="flex-start" gap="var(--cl-size-space-3)" className="budget-page__header-top">
             <h1 className="budget-page__title">Budgets</h1>
             <Stack alignItems="center" gap="var(--cl-size-space-2)" className="budget-page__actions">
-              <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
+              <PeriodDropdown selected={selectedPeriod} onSelect={setPickedPeriod} />
               {activeTab === 'categories' ? (
                 <Button size="sm" onClick={() => setAddOpen(true)}>
                   <Plus size={14} />

@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
 import { AgCharts } from 'ag-charts-react'
 import type { AgChartOptions } from 'ag-charts-community'
-import { format, startOfMonth, subMonths } from 'date-fns'
+import { format } from 'date-fns'
 import { useSpendingByDay } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useTheme } from '@/context/ThemeContext'
 import { buildCashFlowSeries, type CashFlowPoint } from '@/pages/ForecastPage/forecastMath'
 import { css, baseChartOptions, moneyTooltip } from '@/lib/chartOptions'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import { periodRange, shiftPeriod } from '@/lib/periods'
 import './ForecastCashFlowChart.scss'
 
 const MONTHS_BACK = 3
@@ -21,13 +23,14 @@ export function ForecastCashFlowChart({ freeMoney }: Readonly<ForecastCashFlowCh
   const { currencySymbol } = useCurrency()
   const { theme } = useTheme()
   const today = useMemo(() => new Date(), [])
-  const from = useMemo(() => format(startOfMonth(subMonths(today, MONTHS_BACK)), 'yyyy-MM-dd'), [today])
+  const { startDay, current } = usePayPeriod()
+  const from = periodRange(shiftPeriod(current, -MONTHS_BACK), startDay).from
   const to = useMemo(() => format(today, 'yyyy-MM-dd'), [today])
   const { data: daySums, isLoading } = useSpendingByDay(from, to, { type: 'EXPENSE' })
 
   const series = useMemo(
-    () => buildCashFlowSeries(freeMoney, today, daySums ?? [], MONTHS_BACK),
-    [freeMoney, today, daySums],
+    () => buildCashFlowSeries(freeMoney, today, daySums ?? [], MONTHS_BACK, startDay),
+    [freeMoney, today, daySums, startDay],
   )
 
   const chartOptions = useMemo<AgChartOptions>(() => {
@@ -36,7 +39,7 @@ export function ForecastCashFlowChart({ freeMoney }: Readonly<ForecastCashFlowCh
     const averageColour = css('--cl-colour-text-muted')
     const tip = (name: string, key: 'allowance' | 'actual' | 'average') =>
       ({ datum }: { datum: CashFlowPoint }) =>
-        moneyTooltip(`${name} · day ${datum.label}`, datum[key] ?? 0, currencySymbol)
+        moneyTooltip(`${name} · ${datum.dateLabel}`, datum[key] ?? 0, currencySymbol)
 
     return {
       ...baseChartOptions(series, CHART_HEIGHT),

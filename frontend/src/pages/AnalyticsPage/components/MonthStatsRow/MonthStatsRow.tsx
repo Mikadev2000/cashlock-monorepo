@@ -1,14 +1,43 @@
-import { useMemo } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
-import { getYear, getMonth, getDate, getDaysInMonth, format } from 'date-fns'
+import { format } from 'date-fns'
 import { useMonthStats } from '@/api/analytics'
 import { useCurrency } from '@/context/CurrencyContext'
+import { usePayPeriod } from '@/hooks/usePayPeriod'
+import {
+  isSamePeriod, periodDayIndex, periodEnd, periodLength, periodStart, shiftPeriod, yearStart,
+  type PeriodKey,
+} from '@/lib/periods'
 import { Card, CardContent } from '@/components/ui/Card/Card'
 import './MonthStatsRow.scss'
 
 function fmt(symbol: string, amount: number): string {
   if (amount >= 1000) return `${symbol}${(amount / 1000).toFixed(amount % 1000 === 0 ? 0 : 1)}k`
   return `${symbol}${amount.toFixed(2)}`
+}
+
+/**
+ * Labels for the month cards. Calendar months keep their month names ("Jan–Nov 2026");
+ * pay-cycle periods show their real dates ("15 Jan–3 Dec 2026").
+ */
+function periodLabels(period: PeriodKey, startDay: number, isCurrent: boolean, today: Date) {
+  const start = periodStart(period, startDay)
+  const end = periodEnd(period, startDay)
+  const prevEnd = periodEnd(shiftPeriod(period, -1), startDay)
+
+  if (startDay === 1) {
+    return {
+      sinceLabel: `end-${format(prevEnd, 'MMM')}`,
+      ytdLabel: `Jan–${format(start, 'MMM')} ${period.year}`,
+      statLabel: isCurrent ? 'This Month' : format(start, 'MMM yyyy'),
+    }
+  }
+
+  const ytdEnd = isCurrent ? today : end
+  return {
+    sinceLabel: format(prevEnd, 'd MMM'),
+    ytdLabel: `${format(yearStart(period.year, startDay), 'd MMM')}–${format(ytdEnd, 'd MMM yyyy')}`,
+    statLabel: isCurrent ? 'This Month' : `${format(start, 'd MMM')} – ${format(end, 'd MMM yyyy')}`,
+  }
 }
 
 interface MonthStatsRowProps {
@@ -20,17 +49,16 @@ interface MonthStatsRowProps {
 export function MonthStatsRow({ accountId, year, month }: MonthStatsRowProps = {}) {
   const { currencySymbol } = useCurrency()
 
-  const today = useMemo(() => new Date(), [])
-  const todayYear  = getYear(today)
-  const todayMonth = getMonth(today) + 1
+  const { startDay, current } = usePayPeriod()
+  const today = new Date()
 
-  const currentYear  = year  ?? todayYear
-  const currentMonth = month ?? todayMonth
+  const currentYear  = year  ?? current.year
+  const currentMonth = month ?? current.month
+  const period = { year: currentYear, month: currentMonth }
 
-  const isCurrentMonth = currentYear === todayYear && currentMonth === todayMonth
-  const selectedDate   = new Date(currentYear, currentMonth - 1, 1)
-  const daysInMonth    = getDaysInMonth(selectedDate)
-  const daysElapsed    = isCurrentMonth ? getDate(today) : daysInMonth
+  const isCurrentMonth = isSamePeriod(period, current)
+  const daysInMonth    = periodLength(period, startDay)
+  const daysElapsed    = isCurrentMonth ? periodDayIndex(today, period, startDay) : daysInMonth
 
   const { data, isLoading } = useMonthStats(currentYear, currentMonth, { accountId })
 
@@ -48,9 +76,7 @@ export function MonthStatsRow({ accountId, year, month }: MonthStatsRowProps = {
     )
   }
 
-  const lastMonthName    = format(new Date(currentYear, currentMonth - 2, 1), 'MMM')
-  const currentMonthName = format(selectedDate, 'MMM')
-  const statLabel        = isCurrentMonth ? 'This Month' : format(selectedDate, 'MMM yyyy')
+  const { sinceLabel, ytdLabel, statLabel } = periodLabels(period, startDay, isCurrentMonth, today)
 
   const pctVsLast = data.prevMonthTotal > 0
     ? ((data.total - data.prevMonthTotal) / data.prevMonthTotal) * 100
@@ -69,7 +95,7 @@ export function MonthStatsRow({ accountId, year, month }: MonthStatsRowProps = {
       value: fmt(currencySymbol, data.yearTotal),
       valueClass: 'month-stat-card__value--spend',
       desc: pctVsLastYear === null
-        ? `Jan–${currentMonthName} ${currentYear}`
+        ? ytdLabel
         : (() => {
             const up  = pctVsLastYear >= 0
             const pct = Math.abs(pctVsLastYear).toFixed(0)
@@ -89,7 +115,7 @@ export function MonthStatsRow({ accountId, year, month }: MonthStatsRowProps = {
             const sign  = up ? '+' : '−'
             return {
               up,
-              text: `${pct}% (${sign}${fmt(currencySymbol, diff)}) since end-${lastMonthName}`,
+              text: `${pct}% (${sign}${fmt(currencySymbol, diff)}) since ${sinceLabel}`,
             }
           })(),
     },

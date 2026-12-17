@@ -19,8 +19,11 @@ class AiContextBuilderTest {
 
     private val userId = UUID.randomUUID()
     private val analytics = mockk<AnalyticsService>()
+    private val settings = mockk<UserSettingsService> {
+        every { periodsFor(any()) } returns PayPeriods.CALENDAR
+    }
     private val mapper = JsonMapper()
-    private val builder = AiContextBuilder(analytics, mapper)
+    private val builder = AiContextBuilder(analytics, settings, mapper)
 
     // Wednesday 9 December 2026: the week started on Monday the 7th.
     private val today = LocalDate.of(2026, 12, 9)
@@ -63,6 +66,27 @@ class AiContextBuilderTest {
         assertEquals("2026-12", trend.get(trend.size() - 1).get("month").asString())
 
         verify { analytics.totals(userId, LocalDate.of(2026, 12, 1), today, TransactionType.EXPENSE, null) }
+    }
+
+    @Test
+    fun `months follow the user's month start day`() {
+        stubAnalytics()
+        every { settings.periodsFor(userId) } returns PayPeriods(15)
+
+        // 9 Dec falls in the period that started on 15 Nov.
+        val summary = mapper.readTree(builder.build(userId, today))
+
+        assertEquals(15, summary.get("monthStartDay").asInt())
+        assertEquals("2026-11", summary.get("thisMonth").get("month").asString())
+        assertEquals("2026-11-15", summary.get("thisMonth").get("from").asString())
+        assertEquals("2026-12-09", summary.get("thisMonth").get("to").asString())
+        assertEquals("2026-10-15", summary.get("lastMonth").get("from").asString())
+        assertEquals("2026-11-14", summary.get("lastMonth").get("to").asString())
+
+        val trend = summary.get("monthlyTrend")
+        assertEquals("2026-06", trend.get(0).get("month").asString())
+        assertEquals("2026-06-15", trend.get(0).get("from").asString())
+        assertEquals("2026-07-14", trend.get(0).get("to").asString())
     }
 
     @Test

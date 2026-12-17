@@ -24,6 +24,7 @@ class BudgetService(
     private val subcategoryRepo: SubcategoryRepository,
     private val txRepo: TransactionRepository,
     private val ownership: OwnershipGuard,
+    private val settings: UserSettingsService,
 ) {
 
     fun listForMonth(userId: UUID, year: Int, month: Int): List<BudgetDto> {
@@ -40,11 +41,12 @@ class BudgetService(
         subcategories.values.forEach { categoryIds += it.categoryId }
 
         val categories = categoryRepo.findAllById(categoryIds).associateBy { it.id }
+        val periods = settings.periodsFor(userId)
 
         return budgets.mapNotNull { budget ->
             val (category, subcategory) = resolveTargets(budget, categories, subcategories)
                 ?: return@mapNotNull null
-            val result = computeRollover(budget, userId, year, month)
+            val result = computeRollover(budget, userId, year, month, periods)
             budget.toDto(category, subcategory, result.effectiveAmount, result.spent, result.rolloverBalance)
         }
     }
@@ -71,6 +73,8 @@ class BudgetService(
     fun create(dto: CreateBudgetDto, userId: UUID): BudgetDto? {
         val subcategoryId = dto.subcategoryId
         val categoryId = dto.categoryId
+        val periods = settings.periodsFor(userId)
+        val current = periods.keyFor(LocalDate.now())
 
         return when {
             subcategoryId != null -> {
@@ -84,9 +88,9 @@ class BudgetService(
                     amount = dto.amount,
                     rollover = dto.rollover,
                     rolloverCap = dto.rolloverCap,
-                    startDate = LocalDate.now().withDayOfMonth(1),
+                    startDate = periods.start(current),
                 ))
-                val result = computeRollover(budget, userId, LocalDate.now().year, LocalDate.now().monthValue)
+                val result = computeRollover(budget, userId, current.year, current.monthValue, periods)
                 budget.toDto(category, subcategory, result.effectiveAmount, result.spent, result.rolloverBalance)
             }
             categoryId != null -> {
@@ -99,9 +103,9 @@ class BudgetService(
                     amount = dto.amount,
                     rollover = dto.rollover,
                     rolloverCap = dto.rolloverCap,
-                    startDate = LocalDate.now().withDayOfMonth(1),
+                    startDate = periods.start(current),
                 ))
-                val result = computeRollover(budget, userId, LocalDate.now().year, LocalDate.now().monthValue)
+                val result = computeRollover(budget, userId, current.year, current.monthValue, periods)
                 budget.toDto(category, null, result.effectiveAmount, result.spent, result.rolloverBalance)
             }
             else -> null
@@ -124,8 +128,9 @@ class BudgetService(
         ))
 
         val subcategoryId = existing.subcategoryId
-        val today = LocalDate.now()
-        val result = computeRollover(updated, userId, today.year, today.monthValue)
+        val periods = settings.periodsFor(userId)
+        val current = periods.keyFor(LocalDate.now())
+        val result = computeRollover(updated, userId, current.year, current.monthValue, periods)
 
         return if (subcategoryId != null) {
             val subcategory = subcategoryRepo.findById(subcategoryId).orElse(null) ?: return null
@@ -166,7 +171,15 @@ class BudgetService(
         }
     }
 
-    private fun computeRollover(budget: Budget, userId: UUID, year: Int, month: Int): RolloverResult {
+    /**
+     * Walks the user's periods from the budget's first one to [year]/[month], carrying any
+     * unspent (or overspent) amount forward when rollover is on. Periods follow the user's
+     * month start day; the budget's first period is keyed by the month of its start date.
+     */
+    private fun computeRollover(
+        budget: Budget, userId: UUID, year: Int, month: Int,
+        periods: PayPeriods = settings.periodsFor(userId),
+    ): RolloverResult {
         val targetYm = YearMonth.of(year, month)
         val startYm = YearMonth.from(budget.startDate)
 
@@ -174,15 +187,17 @@ class BudgetService(
             return RolloverResult(budget.amount, BigDecimal.ZERO, BigDecimal.ZERO)
         }
 
-        val from = startYm.atDay(1)
-        val to = targetYm.atEndOfMonth()
+        val from = periods.start(startYm)
+        val to = periods.end(targetYm)
 
         val subcategoryId = budget.subcategoryId
         val spendMap = if (subcategoryId != null) {
-            txRepo.sumBySubcategoryMonthly(userId, subcategoryId, from, to)
+            txRepo.sumBySubcategoryByDay(userId, subcategoryId, from, to)
         } else {
-            txRepo.sumByCategoryMonthly(userId, budget.categoryId!!, from, to)
-        }.associate { YearMonth.of(it.year, it.month) to it.total }
+            txRepo.sumByCategoryByDay(userId, budget.categoryId!!, from, to)
+        }
+            .groupBy({ periods.keyFor(it.date) }, { it.total })
+            .mapValues { (_, totals) -> totals.fold(BigDecimal.ZERO, BigDecimal::add) }
 
         var accumulatedRollover = BigDecimal.ZERO
         var cursor = startYm
