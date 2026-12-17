@@ -1,0 +1,35 @@
+.server-status-banner {
+  padding: var(--cl-size-space-4) var(--cl-size-space-5) 0;
+
+  // Lines up with the page's centred column
+  &__box {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-size-space-2);
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: var(--cl-size-space-3) var(--cl-size-space-4);
+    border: 1px solid var(--cl-colour-base-yellow-6);
+    border-radius: var(--cl-size-radius-4);
+    background-color: var(--cl-colour-base-yellow-2);
+    color: var(--cl-colour-base-yellow-12);
+    font-size: var(--cl-size-font-14);
+    line-height: 1.4;
+  }
+
+  &__spinner {
+    flex-shrink: 0;
+    color: var(--cl-colour-base-yellow-11);
+    animation: server-status-banner-spin 1s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes server-status-banner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
