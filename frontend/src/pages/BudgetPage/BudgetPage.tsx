@@ -20,7 +20,7 @@ import './BudgetPage.scss'
 export function BudgetPage() {
   const { current } = usePayPeriod()
   // null follows the current period, so it stays right once settings load or change.
-  const [pickedPeriod, setSelectedPeriod] = useState<PeriodKey | null>(null)
+  const [pickedPeriod, setPickedPeriod] = useState<PeriodKey | null>(null)
   const selectedPeriod = pickedPeriod ?? current
 
   const { data: budgets = [], isLoading } = useBudgets(selectedPeriod.year, selectedPeriod.month)
@@ -75,7 +75,7 @@ export function BudgetPage() {
           <Stack justifyContent="space-between" alignItems="flex-start" gap="var(--cl-size-space-3)" className="budget-page__header-top">
             <h1 className="budget-page__title">Budgets</h1>
             <Stack alignItems="center" gap="var(--cl-size-space-2)" className="budget-page__actions">
-              <PeriodDropdown selected={selectedPeriod} onSelect={setSelectedPeriod} />
+              <PeriodDropdown selected={selectedPeriod} onSelect={setPickedPeriod} />
               {activeTab === 'categories' ? (
                 <Button size="sm" onClick={() => setAddOpen(true)}>
                   <Plus size={14} />

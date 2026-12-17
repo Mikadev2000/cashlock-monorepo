@@ -16,7 +16,7 @@ export function AnalyticsPage() {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const { current } = usePayPeriod()
   // null follows the current period, so it stays right once settings load or change.
-  const [pickedPeriod, setSelectedPeriod] = useState<PeriodKey | null>(null)
+  const [pickedPeriod, setPickedPeriod] = useState<PeriodKey | null>(null)
   const selectedPeriod = pickedPeriod ?? current
   const { data: accountsData = [] } = useAccounts()
 
@@ -62,7 +62,7 @@ export function AnalyticsPage() {
                 accountId={selectedAccountId}
                 year={selectedPeriod.year}
                 selectedMonth={selectedPeriod.month}
-                onSelectPeriod={setSelectedPeriod}
+                onSelectPeriod={setPickedPeriod}
               />
             </div>
             <TopCategoriesTable

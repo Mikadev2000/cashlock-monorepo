@@ -5,6 +5,7 @@ import { useCurrency } from '@/context/CurrencyContext'
 import { usePayPeriod } from '@/hooks/usePayPeriod'
 import {
   isSamePeriod, periodDayIndex, periodEnd, periodLength, periodStart, shiftPeriod, yearStart,
+  type PeriodKey,
 } from '@/lib/periods'
 import { Card, CardContent } from '@/components/ui/Card/Card'
 import './MonthStatsRow.scss'
@@ -12,6 +13,31 @@ import './MonthStatsRow.scss'
 function fmt(symbol: string, amount: number): string {
   if (amount >= 1000) return `${symbol}${(amount / 1000).toFixed(amount % 1000 === 0 ? 0 : 1)}k`
   return `${symbol}${amount.toFixed(2)}`
+}
+
+/**
+ * Labels for the month cards. Calendar months keep their month names ("Jan–Nov 2026");
+ * pay-cycle periods show their real dates ("15 Jan–3 Dec 2026").
+ */
+function periodLabels(period: PeriodKey, startDay: number, isCurrent: boolean, today: Date) {
+  const start = periodStart(period, startDay)
+  const end = periodEnd(period, startDay)
+  const prevEnd = periodEnd(shiftPeriod(period, -1), startDay)
+
+  if (startDay === 1) {
+    return {
+      sinceLabel: `end-${format(prevEnd, 'MMM')}`,
+      ytdLabel: `Jan–${format(start, 'MMM')} ${period.year}`,
+      statLabel: isCurrent ? 'This Month' : format(start, 'MMM yyyy'),
+    }
+  }
+
+  const ytdEnd = isCurrent ? today : end
+  return {
+    sinceLabel: format(prevEnd, 'd MMM'),
+    ytdLabel: `${format(yearStart(period.year, startDay), 'd MMM')}–${format(ytdEnd, 'd MMM yyyy')}`,
+    statLabel: isCurrent ? 'This Month' : `${format(start, 'd MMM')} – ${format(end, 'd MMM yyyy')}`,
+  }
 }
 
 interface MonthStatsRowProps {
@@ -31,8 +57,6 @@ export function MonthStatsRow({ accountId, year, month }: MonthStatsRowProps = {
   const period = { year: currentYear, month: currentMonth }
 
   const isCurrentMonth = isSamePeriod(period, current)
-  const selectedStart  = periodStart(period, startDay)
-  const selectedEnd    = periodEnd(period, startDay)
   const daysInMonth    = periodLength(period, startDay)
   const daysElapsed    = isCurrentMonth ? periodDayIndex(today, period, startDay) : daysInMonth
 
@@ -52,18 +76,7 @@ export function MonthStatsRow({ accountId, year, month }: MonthStatsRowProps = {
     )
   }
 
-  // Calendar months keep their month names; pay-cycle periods show their real dates.
-  const isCalendar = startDay === 1
-  const prevEnd    = periodEnd(shiftPeriod(period, -1), startDay)
-  const sinceLabel = isCalendar ? `end-${format(prevEnd, 'MMM')}` : format(prevEnd, 'd MMM')
-  const ytdLabel   = isCalendar
-    ? `Jan–${format(selectedStart, 'MMM')} ${currentYear}`
-    : `${format(yearStart(currentYear, startDay), 'd MMM')}–${format(isCurrentMonth ? today : selectedEnd, 'd MMM yyyy')}`
-  const statLabel  = isCurrentMonth
-    ? 'This Month'
-    : isCalendar
-      ? format(selectedStart, 'MMM yyyy')
-      : `${format(selectedStart, 'd MMM')} – ${format(selectedEnd, 'd MMM yyyy')}`
+  const { sinceLabel, ytdLabel, statLabel } = periodLabels(period, startDay, isCurrentMonth, today)
 
   const pctVsLast = data.prevMonthTotal > 0
     ? ((data.total - data.prevMonthTotal) / data.prevMonthTotal) * 100
